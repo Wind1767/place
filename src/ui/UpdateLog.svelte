@@ -43,7 +43,7 @@
         >
             <img draggable="false" src="/ui/corner/updatelog.png" alt="" />
             {#if unread}
-                <span class="badge" aria-hidden="true">!</span>
+                <img class="badge" draggable="false" src="/ui/corner/exMark.png" alt="" aria-hidden="true" />
             {/if}
         </button>
 
@@ -103,26 +103,17 @@
         pointer-events: auto;
     }
 
-    /* red "!" while the newest entry has not been opened yet */
-    .badge {
+    /* shown while the newest entry has not been opened yet. */
+    /* GD's exMark_001 sprite (GJ_GameSheet03) instead of a number / "!" in a circle */
+    .corner_btn > img.badge {
         position: absolute;
-        top: -3px;
-        right: -3px;
-        width: 40%;
-        height: 40%;
-        min-width: 18px;
-        min-height: 18px;
-        display: grid;
-        place-items: center;
-        border-radius: 50%;
-        border: 2px solid #fff;
-        background: #e8372d;
-        box-shadow: 0 0 0 2px #000;
-        color: #fff;
-        font: 13px/1 Pusab, ChatFont, sans-serif;
-        -webkit-text-stroke: 0.8px #000;
-        paint-order: stroke fill;
+        top: -6px;
+        right: -4px;
+        width: auto;
+        height: 46%;
+        object-fit: contain;
         pointer-events: none;
+        filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6));
     }
 
     .overlay {
