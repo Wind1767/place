@@ -24,17 +24,9 @@ The **Copy / Duplicate** tool in the Edit tab (key `C`) is inspired by the Web D
 The green play button in the left column of corner buttons runs the **Web Dashers game engine** on the shared level:
 it fetches the objects from the left edge of your screen onwards (up to about 400 cells), converts them to a Geometry Dash
 level string and plays them in a full-screen iframe (`public/playtest/playtest.html`, level sent by `postMessage`). Press Esc
-or the red Close button to leave.
+or the stop button to leave.
 
-`public/playtest/` is **not committed** (Web Dashers has no license file). It is built by `npm run build`. It is made from a Web Dashers checkout, only with the files the playtest really loads (about 32 MB):
-
-```bash
-node scripts/build-playtest.mjs                          # clones Web Dashers from GitHub
-node scripts/build-playtest.mjs ./web-dashers.github.io  # or use a checkout you already have
-```
-
-It also runs by itself before `npm run build` (`prebuild`), so a deploy that builds from this repo gets the playtest as long
-as the build machine can reach GitHub. If it cannot, the Playtest button says that it is not installed.
+`public/playtest/` is a **fork of the Web Dashers engine committed in this repo** (about 45 MB, only the files the playtest loads, plus our `playtest.html`/`playtest.js`). Nothing is downloaded at build time. Keep the credit to Web Dashers and check their terms before redistributing.
 
 Notes: the playtest only shows objects that exist on the server (staged objects are not included), and triggers and groups
 are not part of the shared level, so they do not exist here. The Worker allows same-origin framing (`X-Frame-Options: SAMEORIGIN`)

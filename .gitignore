@@ -2,5 +2,3 @@ node_modules
 dist
 .wrangler
 .DS_Store
-# built by scripts/build-playtest.mjs from a Web Dashers checkout (Web Dashers has no license file)
-/public/playtest/

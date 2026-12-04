@@ -42,7 +42,7 @@
 		busy = true
 		try {
 			if (!(await playtestInstalled())) {
-				toast.push("Playtest is not installed on this server (it is built by npm run build from Web Dashers).", toastErrorTheme)
+				toast.push("Playtest is not installed on this server (public/playtest is missing).", toastErrorTheme)
 				return
 			}
 			// start where the left edge of the screen is
