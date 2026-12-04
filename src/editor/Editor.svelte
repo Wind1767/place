@@ -1374,67 +1374,44 @@
                     </div>
                 {:else}
                     <button
-                        class="invis_button wiggle_button"
-                        style:opacity={currentMenu == EditorMenu.Build
-                            ? 1
-                            : 0.25}
+                        class="gd_tab wiggle_button"
+                        class:active={currentMenu == EditorMenu.Build}
                         on:click={() => {
                             switchMenu(EditorMenu.Build)
                         }}
                     >
-                        <img
-                            draggable="false"
-                            src="/gd/editor/side/build.svg"
-                            alt=""
-                            class="side_panel_button_icon"
-                        />
+                        <img draggable="false" src="/gd/editor/side/build.svg" alt="" class="gd_tab_icon" />
+                        <span class="gd_tab_label">Build</span>
                         {#if placeTimeLeft != 0}
                             <div
                                 class="radial_timer"
-                                style:background={gradientFunc(
-                                    1 - placeTimeLeft / placeTimerMax
-                                )}
+                                style:background={gradientFunc(1 - placeTimeLeft / placeTimerMax)}
                             />
                         {/if}
                     </button>
                     <button
-                        class="invis_button wiggle_button"
+                        class="gd_tab wiggle_button"
+                        class:active={currentMenu == EditorMenu.Edit}
                         on:click={() => {
                             switchMenu(EditorMenu.Edit)
                         }}
-                        style:opacity={currentMenu == EditorMenu.Edit
-                            ? 1
-                            : 0.25}
                     >
-                        <img
-                            draggable="false"
-                            src="/gd/editor/side/edit.svg"
-                            alt=""
-                            class="side_panel_button_icon"
-                        />
+                        <img draggable="false" src="/gd/editor/side/edit.svg" alt="" class="gd_tab_icon" />
+                        <span class="gd_tab_label">Edit</span>
                     </button>
                     <button
-                        class="invis_button wiggle_button"
-                        style:opacity={currentMenu == EditorMenu.Delete
-                            ? 1
-                            : 0.25}
+                        class="gd_tab wiggle_button"
+                        class:active={currentMenu == EditorMenu.Delete}
                         on:click={() => {
                             switchMenu(EditorMenu.Delete)
                         }}
                     >
-                        <img
-                            draggable="false"
-                            src="/gd/editor/side/delete.svg"
-                            alt=""
-                            class="side_panel_button_icon"
-                        />
-
+                        <img draggable="false" src="/gd/editor/side/delete.svg" alt="" class="gd_tab_icon" />
+                        <span class="gd_tab_label">Delete</span>
                         {#if deleteTimeLeft != 0}
                             <div
                                 class="radial_timer"
-                                style:background={gradientFunc(
-                                    1 - deleteTimeLeft / deleteTimerMax
-                                )}
+                                style:background={gradientFunc(1 - deleteTimeLeft / deleteTimerMax)}
                             />
                         {/if}
                     </button>
@@ -2332,6 +2309,9 @@
 
     .side_panel {
         min-width: min(120px, 10vh);
+        padding-inline: 6px;
+        box-sizing: border-box;
+        gap: 6px;
         height: 100%;
         display: flex;
         flex-direction: column;
@@ -3408,5 +3388,41 @@
         .login_requirement_message {
             font-size: calc(var(--font-large) - 6px);
         }
+    }
+
+    /* ---------- Geometry Dash style Build / Edit / Delete buttons (desktop side panel) ---------- */
+    .gd_tab {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        width: 100%;
+        min-height: 64px;
+        padding: 6px 4px;
+        cursor: pointer;
+        font-family: Pusab, sans-serif;
+        color: #fff;
+        border: 3px solid #fff;
+        border-radius: 8px;
+        background: linear-gradient(#8a8a8a, #4a4a4a); /* inactive: grey like the GD editor */
+        box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5);
+        opacity: 0.85;
+    }
+    .gd_tab.active {
+        background: linear-gradient(#b7ff3c, #3cb40c); /* active: GD green */
+        opacity: 1;
+    }
+    .gd_tab_icon {
+        width: 34px;
+        height: 34px;
+        object-fit: contain;
+        pointer-events: none;
+    }
+    .gd_tab_label {
+        font-size: 15px;
+        line-height: 1;
+        text-shadow: -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000;
     }
 </style>
