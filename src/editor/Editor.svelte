@@ -1284,6 +1284,7 @@
         <div class="menu" style="--cell: {trayCell}px; --rows: {trayRows}">
             <div
                 class="side_panel menu_panel"
+                class:gd_grid={!mobileScreen}
                 style={mobileScreen
                     ? "justify-content: center; margin: 0;"
                     : ""}
@@ -1380,8 +1381,7 @@
                             switchMenu(EditorMenu.Build)
                         }}
                     >
-                        <img draggable="false" src="/gd/editor/side/build.svg" alt="" class="gd_tab_icon" />
-                        <span class="gd_tab_label">Build</span>
+                        <img draggable="false" src={"/gd/editor/btn/buildBtn" + (currentMenu == EditorMenu.Build ? "On" : "Off") + ".png"} alt="Build" class="gd_tab_icon" />
                         {#if placeTimeLeft != 0}
                             <div
                                 class="radial_timer"
@@ -1396,8 +1396,7 @@
                             switchMenu(EditorMenu.Edit)
                         }}
                     >
-                        <img draggable="false" src="/gd/editor/side/edit.svg" alt="" class="gd_tab_icon" />
-                        <span class="gd_tab_label">Edit</span>
+                        <img draggable="false" src={"/gd/editor/btn/editBtn" + (currentMenu == EditorMenu.Edit ? "On" : "Off") + ".png"} alt="Edit" class="gd_tab_icon" />
                     </button>
                     <button
                         class="gd_tab wiggle_button"
@@ -1406,8 +1405,7 @@
                             switchMenu(EditorMenu.Delete)
                         }}
                     >
-                        <img draggable="false" src="/gd/editor/side/delete.svg" alt="" class="gd_tab_icon" />
-                        <span class="gd_tab_label">Delete</span>
+                        <img draggable="false" src={"/gd/editor/btn/deleteBtn" + (currentMenu == EditorMenu.Delete ? "On" : "Off") + ".png"} alt="Delete" class="gd_tab_icon" />
                         {#if deleteTimeLeft != 0}
                             <div
                                 class="radial_timer"
@@ -3390,73 +3388,31 @@
         }
     }
 
-    /* ---------- Geometry Dash style Build / Edit / Delete buttons (desktop side panel) ---------- */
+    /* ---------- Build / Edit / Delete: the real Geometry Dash editor button images (from the Web Dashers sheet) ---------- */
+    .side_panel.gd_grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        align-content: center;
+        justify-items: center;
+        gap: 4px;
+        min-width: 160px;
+    }
     .gd_tab {
         position: relative;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 2px;
+        display: block;
         width: 100%;
-        min-height: 64px;
-        padding: 6px 4px;
+        max-width: 84px;
+        padding: 0;
+        border: 0;
+        background: none;
         cursor: pointer;
-        font-family: Pusab, sans-serif;
-        color: #fff;
-        border: 3px solid #fff;
-        border-radius: 8px;
-        background: linear-gradient(#8a8a8a, #4a4a4a); /* inactive: grey like the GD editor */
-        box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5);
-        opacity: 0.85;
-    }
-    .gd_tab.active {
-        background: linear-gradient(#b7ff3c, #3cb40c); /* active: GD green */
-        opacity: 1;
+        line-height: 0;
     }
     .gd_tab_icon {
-        width: 34px;
-        height: 34px;
-        object-fit: contain;
+        display: block;
+        width: 100%;
+        height: auto;
         pointer-events: none;
-    }
-    .gd_tab_label {
-        font-size: 15px;
-        line-height: 1;
-        text-shadow: -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000;
-    }
-
-    /* ---------- Geometry Dash / Web Dashers look for the whole editor menu (overrides, kept at the end) ---------- */
-    .menu_panel {
-        background: linear-gradient(#2b2b2b, #141414);
-        border: 3px solid #0a0a0a;
-        border-radius: 6px;
-        box-shadow: inset 0 0 0 2px #5a5a5a, 0 6px 12px 0 #000a;
-        backdrop-filter: none;
-        -webkit-backdrop-filter: none;
-    }
-    .tab_button {
-        background: linear-gradient(#5d5d5d, #2f2f2f);
-        border: 3px solid #0a0a0a;
-        border-bottom: none;
-        border-radius: 8px 8px 0 0;
-        backdrop-filter: none;
-        -webkit-backdrop-filter: none;
-    }
-    .tabs .edit_tab_button {
-        opacity: 1;
-        filter: brightness(0.7);
-    }
-    .tabs .edit_tab_button.active {
-        background: linear-gradient(#b7ff3c, #3cb40c);
-        filter: none;
-    }
-    .obj_tab_button {
-        background: url("/gd/ui/GJ_button_04-category-clean.png") center / 100% 100% no-repeat;
-        border: none;
-    }
-    .objects_grid_container {
-        background: repeating-linear-gradient(0deg, #00000022 0 2px, transparent 2px 4px);
-        border-radius: 4px;
+        filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45));
     }
 </style>
