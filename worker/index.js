@@ -167,12 +167,15 @@ async function gdLogin(env, username, password) {
       lastRaw = text;
       if (looksBlocked(res, text)) {
         blocked = true;
+        // for diagnosis (visible in the Cloudflare logs / wrangler tail): which server answered what. No credentials here.
+        console.warn(`GD login blocked: ${server} -> HTTP ${res.status} ${text.replace(/\s+/g, " ").slice(0, 120)}`);
         continue; // try the next server
       }
       return { ok: false, raw: text, blocked: false }; // GD replied clearly (wrong name/password...)
     } catch (e) {
       blocked = true;
       lastRaw = String(e);
+      console.warn(`GD login failed: ${server} -> ${lastRaw.slice(0, 120)}`);
     }
   }
   return { ok: false, raw: lastRaw, blocked };
