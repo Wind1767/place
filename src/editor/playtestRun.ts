@@ -66,6 +66,9 @@ export class Playtest {
 		this.cube = cube
 		const zoom = window.innerHeight / VIEW_HEIGHT
 		ed.zoomLevel = 8 * Math.log2(zoom)
+		// performance: nothing is clicked while playing, so skip hit-testing every sprite
+		ed.world.interactiveChildren = false
+		ed.selectableWorld.interactiveChildren = false
 		this.respawn()
 		this.state = "running"
 		pixiApp.app.ticker.add(this.tick)
@@ -80,8 +83,11 @@ export class Playtest {
 	stop() {
 		if (this.state === "idle") return
 		pixiApp.app.ticker.remove(this.tick)
+		const ed0 = pixiApp.editorNode
 		this.state = "idle"
 		this.left = this.right = this.jump = false
+		ed0.world.interactiveChildren = true
+		ed0.selectableWorld.interactiveChildren = true
 		this.cube?.destroy()
 		this.cube = null
 		const ed = pixiApp.editorNode

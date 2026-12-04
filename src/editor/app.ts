@@ -170,6 +170,8 @@ export class EditorApp {
             })
         loadProgress.set(0)
         PIXI.settings.FAIL_IF_MAJOR_PERFORMANCE_CAVEAT = false
+        // performance: bigger sprite batches = fewer draw calls when thousands of objects are on screen
+        PIXI.settings.SPRITE_BATCH_SIZE = 8192
         try {
             this.app = makeApp()
         } catch (e1) {

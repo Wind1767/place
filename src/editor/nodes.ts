@@ -1062,6 +1062,18 @@ export class ObjectNode extends PIXI.Container {
 
         this.addChild(detailSprite)
 
+        // performance: most objects have no detail image. A sprite that draws nothing should not be hit-tested on
+        // every pointer move, so it only becomes interactive once (and if) its texture really loaded.
+        {
+            const dt = detailSprite.texture
+            if (!dt.valid) {
+                detailSprite.interactive = false
+                dt.baseTexture.once("loaded", () => {
+                    if (dt.valid && !detailSprite.destroyed) detailSprite.interactive = true
+                })
+            }
+        }
+
         this.update(obj)
         if (settings.showHitboxes?.enabled) this.setHitbox(true)
     }
