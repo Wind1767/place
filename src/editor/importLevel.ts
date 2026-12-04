@@ -47,7 +47,32 @@ export async function levelStringFromFile(text: string): Promise<string> {
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v))
 const num = (n: number) => String(Number(n.toFixed(2)))
 
-type Channel = { hex: string; blending: boolean; opacity: number }
+type Channel = {
+	hex: string
+	blending: boolean
+	opacity: number
+	copy?: string // channel this one copies its colour from
+	copyOpacity?: boolean
+	hsv?: { h: number; s: number; v: number; addS: boolean; addV: boolean }
+}
+
+// GD's built-in channels that levels use without defining them (1005 / 1006 = the player colours)
+const DEFAULT_CHANNELS: Record<string, string> = { "1005": "7dff00", "1006": "00ffff", "1007": "ffffff", "1004": "ffffff" }
+
+function rgbToHsv(hex: string): [number, number, number] {
+	const r = parseInt(hex.slice(0, 2), 16) / 255, g = parseInt(hex.slice(2, 4), 16) / 255, b = parseInt(hex.slice(4, 6), 16) / 255
+	const max = Math.max(r, g, b), d = max - Math.min(r, g, b)
+	let h = 0
+	if (d > 1e-5) h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4
+	return [h * 60, max ? d / max : 0, max]
+}
+function hsvToHex(h: number, s: number, v: number): string {
+	const f = (n: number) => {
+		const k = (n + h / 60) % 6
+		return Math.round((v - v * s * Math.max(0, Math.min(k, 4 - k, 1))) * 255).toString(16).padStart(2, "0")
+	}
+	return f(5) + f(3) + f(1)
+}
 
 function parseChannels(header: string): Map<string, Channel> {
 	const map = new Map<string, Channel>()
@@ -60,13 +85,39 @@ function parseChannels(header: string): Map<string, Channel> {
 		for (let i = 0; i + 1 < f.length; i += 2) kv[f[i]] = f[i + 1]
 		if (kv["6"] === undefined) continue
 		const h = (n: string) => clamp(parseInt(kv[n] ?? "255") || 0, 0, 255).toString(16).padStart(2, "0")
-		map.set(kv["6"], {
+		const ch: Channel = {
 			hex: h("1") + h("2") + h("3"),
 			blending: kv["5"] === "1",
 			opacity: kv["7"] === undefined ? 1 : parseFloat(kv["7"]),
-		})
+		}
+		if (kv["9"] && kv["9"] !== "0" && kv["9"] !== "-1") {
+			ch.copy = kv["9"]
+			ch.copyOpacity = kv["17"] === "1"
+			const v = (kv["10"] ?? "").split("a")
+			if (v.length >= 5) ch.hsv = { h: parseFloat(v[0]), s: parseFloat(v[1]), v: parseFloat(v[2]), addS: v[3] === "1", addV: v[4] === "1" }
+		}
+		map.set(kv["6"], ch)
 	}
 	return map
+}
+
+// follows "copy colour" links (with their HSV shift) until a channel that owns its colour
+function resolveChannel(channels: Map<string, Channel>, id: string, depth = 0): Channel | undefined {
+	const c = channels.get(id)
+	if (!c) return DEFAULT_CHANNELS[id] ? { hex: DEFAULT_CHANNELS[id], blending: false, opacity: 1 } : undefined
+	if (!c.copy || depth > 10) return c
+	const base = resolveChannel(channels, c.copy, depth + 1)
+	if (!base) return c
+	let hex = base.hex
+	if (c.hsv) {
+		const [h, s, v] = rgbToHsv(base.hex)
+		hex = hsvToHex(
+			(((h + c.hsv.h) % 360) + 360) % 360,
+			clamp(c.hsv.addS ? s + c.hsv.s : s * c.hsv.s, 0, 1),
+			clamp(c.hsv.addV ? v + c.hsv.v : v * c.hsv.v, 0, 1)
+		)
+	}
+	return { hex, blending: c.blending, opacity: c.copyOpacity ? base.opacity : c.opacity }
 }
 
 export function parseLevelString(level: string, info: Map<number, ObjectInfo>): Parsed {
@@ -102,7 +153,7 @@ export function parseLevelString(level: string, info: Map<number, ObjectInfo>): 
 		const z = clamp(parseInt(p["25"] ?? "0") || 0, -1, 121)
 		const color = (key: string): [string, number, number] => {
 			if (!meta.tintable) return ["ffffff", 0, 1]
-			const c = channels.get(p[key] ?? "")
+			const c = resolveChannel(channels, p[key] ?? "")
 			if (!c) return ["ffffff", 0, 1]
 			const opacity = clamp(Number.isFinite(c.opacity) ? c.opacity : 1, 0.2, 1)
 			const blending = c.blending && c.hex !== "000000" ? 1 : 0 // blending + black would be invisible
