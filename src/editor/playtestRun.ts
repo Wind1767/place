@@ -5,6 +5,7 @@ import HITBOXES from "../hitboxes.json"
 import { pixiApp } from "./app"
 import { vec } from "../utils/vector"
 import { settings } from "../settings/settings"
+import PARTS from "../playerParts.json"
 
 const SPEED = 311.58 // units per second (GD normal speed)
 const GRAVITY = 2794
@@ -140,17 +141,36 @@ export class Playtest {
 		}
 		const G = 0x7dff00,
 			C = 0x00ffff
+		// robot / spider: all their parts (legs, head, torso) placed like in the game's idle pose
+		const rig = (kind: "robot" | "spider") => {
+			for (const p of (PARTS as any)[kind]) {
+				const holder = new PIXI.Container()
+				holder.position.set(p.p[0], p.p[1])
+				holder.rotation = (-p.r * Math.PI) / 180 // the file turns clockwise, the editor world is y-up
+				holder.scale.set(p.s[0] * (p.f ? -1 : 1), p.s[1])
+				for (const [name, off, tint] of [[p.t, p.o, G], [p.t2, p.o2, C]] as any) {
+					if (!name) continue
+					const s = PIXI.Sprite.from(`/gd/player/parts/${name}`)
+					s.anchor.set(0.5)
+					s.scale.set(0.5, -0.5)
+					s.position.set(off[0] / 2, off[1] / 2)
+					s.tint = tint
+					holder.addChild(s)
+				}
+				this.cube!.addChild(holder)
+			}
+		}
 		if (mode === "cube") (part("cube_1", G), part("cube_2", C))
 		else if (mode === "ship") (part("cube_1", G, 3, 7, 0.27), part("cube_2", C, 3, 7, 0.27), part("ship_1", G, 0, -3))
 		else if (mode === "ball") (part("ball_1", G), part("ball_2", C))
 		else if (mode === "ufo") {
-			part("cube_1", G, 0, 9, 0.24)
-			part("cube_2", C, 0, 9, 0.24)
-			part("ufo_3", 0xffffff, 0, 10, 0.5, 0.55)
-			part("ufo_1", G, 0, -3)
-			part("ufo_2", C, 0, -2)
-		} else if (mode === "robot") (part("robot_1", G), part("robot_2", C))
-		else (part("spider_1", G), part("spider_2", C, 6, 1))
+			// saucer first, then the little cube in front of it, then the glass dome (shifted up 14.5 units like the game does)
+			part("ufo_1", G)
+			part("ufo_2", C)
+			part("cube_1", G, 0, 14, 0.26)
+			part("cube_2", C, 0, 14, 0.26)
+			part("ufo_3", 0xffffff, 0, 14.5, 0.5, 0.6)
+		} else rig(mode === "robot" ? "robot" : "spider")
 		if (settings.showHitboxes?.enabled) {
 			const hb = new PIXI.Graphics()
 			hb.lineStyle(1, 0xff0000, 1).drawRect(-HALF, -HALF, HALF * 2, HALF * 2)
