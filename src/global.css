@@ -204,3 +204,11 @@ body.playtesting .username_display,
 body.playtesting .corner_btn:not(.keep) {
     display: none !important;
 }
+
+/* "View" button of the editor: hide the build menu */
+body.viewing .menu {
+    display: none !important;
+}
+body.playtesting .tool_col {
+    display: none !important;
+}

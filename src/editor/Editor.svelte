@@ -892,6 +892,19 @@
             menuIndex++ % 3
         ]
     }
+
+    // ---------- GD editor tool buttons (zoom, copy, deselect, view) ----------
+    let viewMode = false // "View": hides the build menu so the whole level can be looked at
+    $: if (typeof document !== "undefined") document.body.classList.toggle("viewing", viewMode)
+    const zoomBy = (d: number) => {
+        const n = pixiApp?.editorNode
+        if (!n) return
+        n.zoomLevel = Math.min(MIN_ZOOM, Math.max(MAX_ZOOM, n.zoomLevel + d))
+    }
+    const deselectAll = () => {
+        setSelectedObject(0)
+        pixiApp?.editorNode?.clearMulti()
+    }
 </script>
 
 <svelte:window
@@ -1277,6 +1290,26 @@
                     </div>
                 {/await}
             {/await}
+        </div>
+    {/if}
+
+    {#if $appReady && $canEdit && !settings.hideMenu.enabled}
+        <div class="tool_col">
+            <button class="tool_btn invis_button wiggle_button" aria-label="Zoom in" on:click={() => zoomBy(6)}>
+                <img draggable="false" src="/gd/editor/btn/GJ_zoomInBtn_001.png" alt="" />
+            </button>
+            <button class="tool_btn invis_button wiggle_button" aria-label="Zoom out" on:click={() => zoomBy(-6)}>
+                <img draggable="false" src="/gd/editor/btn/GJ_zoomOutBtn_001.png" alt="" />
+            </button>
+            <button class="tool_btn invis_button wiggle_button" aria-label="Copy" title="Copy the selected object (C)" on:click={duplicateObject}>
+                <img draggable="false" src="/gd/editor/btn/GJ_duplicateObjectBtn2_001.png" alt="" />
+            </button>
+            <button class="tool_btn invis_button wiggle_button" aria-label="Deselect" title="Deselect" on:click={deselectAll}>
+                <img draggable="false" src="/gd/editor/btn/GJ_deSelBtn2_001.png" alt="" />
+            </button>
+            <button class="tool_btn invis_button wiggle_button" aria-label="View" title="Hide / show the build menu" on:click={() => (viewMode = !viewMode)}>
+                <img draggable="false" src={"/gd/editor/btn/viewBtn" + (viewMode ? "On" : "Off") + ".png"} alt="" />
+            </button>
         </div>
     {/if}
 
@@ -3412,6 +3445,30 @@
         display: block;
         width: 100%;
         height: auto;
+        pointer-events: none;
+        filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45));
+    }
+
+    /* GD editor tool column (zoom in / out, copy, deselect, view) under the top-right corner buttons */
+    .tool_col {
+        position: fixed;
+        z-index: 15;
+        right: calc(env(safe-area-inset-right, 0px) + var(--corner-gap));
+        top: calc(env(safe-area-inset-top, 0px) + var(--corner-gap) * 2 + var(--corner-size));
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+    .tool_btn {
+        width: calc(var(--corner-size) * 0.9);
+        padding: 0;
+        line-height: 0;
+        cursor: pointer;
+    }
+    .tool_btn img {
+        width: 100%;
+        height: auto;
+        display: block;
         pointer-events: none;
         filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45));
     }
