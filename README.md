@@ -10,7 +10,7 @@ Based on [PlaceGD/gd-place-2022](https://github.com/PlaceGD/gd-place-2022) (MIT,
 ## Credits
 
 - **[PlaceGD/gd-place-2022](https://github.com/PlaceGD/gd-place-2022)** (MIT, © Spu7Nix, FlowVix, DexterHill0, GDColon): the original GD Place this project is based on.
-- **[Web Dashers](https://github.com/web-dashers/web-dashers.github.io)** ([web-dashers.github.io](https://web-dashers.github.io/)): the extra editor objects in this fork (136 blocks, 51 hazards and 1310 decoration objects) come from the Web Dashers editor (`assets/scripts/game/allObjects.js` and the `GJ_GameSheet*` sprite sheets). Thanks to the Web Dashers team and contributors.
+- **[Web Dashers](https://github.com/web-dashers/web-dashers.github.io)** ([web-dashers.github.io](https://web-dashers.github.io/)): the extra editor objects and their hitbox sizes in this fork (136 blocks, 51 hazards and 1310 decoration objects) come from the Web Dashers editor (`assets/scripts/game/allObjects.js` and the `GJ_GameSheet*` sprite sheets). Thanks to the Web Dashers team and contributors.
 - **Playtest**: the game engine and sprites in `public/playtest/` are copied from Web Dashers (see below). Web Dashers has no license file, so ask the Web Dashers team before hosting this publicly.
 - *Geometry Dash* and all of its art belong to **RobTop Games**. This is a fan project and is not affiliated with RobTop.
 
@@ -36,6 +36,12 @@ scripts/build-playtest.sh ./web-dashers.github.io
 Notes: the playtest only shows objects that exist on the server (staged objects are not included), and triggers and groups
 are not part of the shared level, so they do not exist here. The Worker allows same-origin framing (`X-Frame-Options: SAMEORIGIN`)
 for this iframe.
+
+## Playtest controls, hitboxes and level import / export
+
+- **Playtest** is a platformer: `A` / `D` or the arrow keys move, `Space` / `Up` / `W` / a click jumps. On a phone use the on-screen buttons (the arrow button is `PBtn_Move_001`, the jump button `PBtn_Jump_001`). The music button (`GJ_playMusicBtn_001`) turns the level music on and off.
+- **Show hitboxes** (Settings, Game view) draws the hitbox of hazards (red), solid blocks (blue), pads and rings (yellow). The sizes come from the Web Dashers object table; `scripts/gen-hitboxes.mjs` rebuilds `src/hitboxes.json`. Slopes use their bounding box.
+- **Admin import / export** (Admin panel): `Import .gdlvl / .gmd` reads a Geometry Dash level file, `Export .gdlvl` and `Export .gmd` write the whole level. On import unknown objects, objects outside the build area and invalid values are skipped, and "Replace the current level" deletes everything first. `.gdlvl` is the `.gmd` XML gzip-compressed and base64url-encoded.
 
 ## Run it
 

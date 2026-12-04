@@ -67,6 +67,14 @@ const DEFAULT_SETTINGS = {
             pixiApp?.editorNode?.toggleDangerObjects()
         },
     },
+    showHitboxes: {
+        group: "Game view",
+        enabled: false,
+        label: "Show hitboxes",
+        cb: () => {
+            pixiApp?.editorNode?.toggleHitboxes()
+        },
+    },
     hideMenu: {
         group: "Interface",
         enabled: false,

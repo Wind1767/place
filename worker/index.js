@@ -903,6 +903,49 @@ async function admin(req, env) {
       const { results } = await env.DB.prepare("SELECT data FROM objects ORDER BY id").all();
       return json({ objects: results.map((r) => r.data) });
     }
+    case "importLevel": {
+      // admin level import (.gdlvl / .gmd parsed in the browser). Up to 95 objects per request; the objects that
+      // do not pass the normal object checks (unknown id, outside the build area ...) are skipped and counted.
+      const texts = b.texts;
+      if (!Array.isArray(texts) || texts.length < 1 || texts.length > 95) return err(400, "Send 1 to 95 objects at a time");
+      const st = await getSettings(env);
+      const now = Date.now();
+      const good = [];
+      let skipped = 0;
+      for (const text of texts) {
+        if (typeof text !== "string" || text.length > 200) { skipped++; continue; }
+        const props = text.split(";");
+        if (validateObject(props, st)) { skipped++; continue; }
+        good.push({ text, chunk: `${Math.floor(parseFloat(props[1]) / CHUNK)},${Math.floor(parseFloat(props[2]) / CHUNK)}` });
+      }
+      if (b.clear === true) {
+        await env.DB.prepare("DELETE FROM objects").run();
+        await env.DB.prepare("DELETE FROM changes").run();
+      }
+      let imported = 0;
+      try {
+        for (let i = 0; i < good.length; i += 19) { // 19 rows x 5 binds stays under D1's 100 parameters per statement
+          const group = good.slice(i, i + 19);
+          const binds = [];
+          for (const item of group) binds.push(item.chunk, item.text, u.account_id, u.username, now);
+          const res = await env.DB.prepare(
+            `INSERT INTO objects(chunk,data,account_id,username,placed_at) VALUES ${group.map(() => "(?,?,?,?,?)").join(",")} RETURNING id, chunk, data`
+          ).bind(...binds).run();
+          const rows = res.results || [];
+          imported += rows.length;
+          await env.DB.batch(
+            rows.flatMap((row) => [
+              env.DB.prepare("INSERT INTO changes(chunk,key,kind,data,by,at) VALUES(?,?,'add',?,?,?)").bind(row.chunk, String(row.id), row.data, u.username, now),
+              env.DB.prepare("INSERT INTO obj_history(kind,key,chunk,data,account_id,username,at) VALUES('place',?,?,?,?,?,?)").bind(String(row.id), row.chunk, row.data, u.account_id, u.username, now),
+            ])
+          );
+        }
+      } catch (e) {
+        console.error("Level import failed", e);
+        return err(500, "Database error");
+      }
+      return json({ ok: true, imported, skipped });
+    }
     case "reloadAll": {
       // every open page notices the new id on its next state refresh and reloads (keeping its progress)
       await env.DB.prepare("INSERT INTO settings(k,v) VALUES('reloadId',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").bind(String(Date.now())).run();

@@ -19,6 +19,7 @@ import { MAX_ZOOM, MIN_ZOOM, toastErrorTheme, toastSuccessTheme } from "../const
 import { api } from "../backend/init"
 import { getTexture, pixiApp, rgbToHexnum, selectedObject } from "./app"
 import { settings } from "../settings/settings"
+import HITBOXES from "../hitboxes.json"
 import { LazyHowl } from "../utils/audio"
 
 const SONG_LENGTH = 250
@@ -156,6 +157,15 @@ export class EditorNode extends PIXI.Container {
                     }
                 }
             }
+        }
+    }
+
+    toggleHitboxes() {
+        const show = !!settings.showHitboxes?.enabled
+        for (const chunk of this.world.children) {
+            const c = chunk as ChunkNode
+            if (!c.loaded) continue
+            for (const object of c.children) (object as ObjectNode).setHitbox?.(show)
         }
     }
 
@@ -1053,6 +1063,31 @@ export class ObjectNode extends PIXI.Container {
         this.addChild(detailSprite)
 
         this.update(obj)
+        if (settings.showHitboxes?.enabled) this.setHitbox(true)
+    }
+
+    // Hitbox overlay (setting "Show hitboxes"). The Graphics lives in the object's own space, so it is rotated, scaled
+    // and flipped together with the object. Red = hazard, blue = solid, yellow = pad / ring.
+    hitboxGfx: PIXI.Graphics | null = null
+    setHitbox(show: boolean) {
+        const box = (HITBOXES as any)[this.obj.id]
+        if (!show || !box) {
+            if (this.hitboxGfx) this.hitboxGfx.visible = false
+            return
+        }
+        if (!this.hitboxGfx) {
+            const color = box.k === "hazard" ? 0xff3b30 : box.k === "solid" ? 0x2f8bff : 0xffd84d
+            const g = new PIXI.Graphics()
+            g.lineStyle(1.5, color, 1)
+            g.beginFill(color, 0.25)
+            if (box.r) g.drawCircle(0, 0, box.r)
+            else g.drawRect(-box.w / 2, -box.h / 2, box.w, box.h)
+            g.endFill()
+            g.interactive = false
+            this.hitboxGfx = g
+            this.addChild(g)
+        }
+        this.hitboxGfx.visible = true
     }
 
     getObjInfo(): ObjectInfo {

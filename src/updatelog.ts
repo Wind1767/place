@@ -10,6 +10,18 @@ export type UpdateEntry = {
 
 export const UPDATE_LOG: UpdateEntry[] = [
     {
+        version: "1.2.0",
+        date: "Dec 4, 2026",
+        title: "Playtest, Web Dashers objects & level import",
+        changes: [
+            "New Playtest button: play the level from the left edge of your screen as a platformer. Move with A / D, the arrows or the on-screen buttons, jump with Space, and turn the level music on or off.",
+            "1497 more objects (blocks, hazards and decoration) from the Web Dashers editor, in the block, spike and new 'wd_deco' tabs.",
+            "New Copy tool (key C) and an HSV + hex colour picker.",
+            "New setting: Show hitboxes.",
+            "Admins can import a level from .gdlvl or .gmd, and export to .gdlvl or .gmd.",
+        ],
+    },
+    {
         version: "1.1.0",
         date: "Oct 26, 2026",
         title: "Floating notices & gradient names",

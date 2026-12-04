@@ -26,7 +26,7 @@ async function makeEnv(extra = {}) {
     bind(...a) { this.args = a; return this; }
     async first() { return db.prepare(this.sql).get(...this.args) ?? null; }
     async all() { return { results: db.prepare(this.sql).all(...this.args) }; }
-    async run() { const r = db.prepare(this.sql).run(...this.args); return { success: true, meta: { changes: r.changes, last_row_id: Number(r.lastInsertRowid) } }; }
+    async run() { if (/RETURNING/i.test(this.sql)) { const rows = db.prepare(this.sql).all(...this.args); return { success: true, results: rows, meta: { changes: rows.length } }; } const r = db.prepare(this.sql).run(...this.args); return { success: true, meta: { changes: r.changes, last_row_id: Number(r.lastInsertRowid) } }; }
   }
   const DB = {
     prepare: (sql) => new Stmt(sql),
@@ -90,6 +90,16 @@ t("Alice cannot un-admin herself", (await A(alice, { action: "removeAdmin", user
 t("owner removes Alice admin", (await A(owner, { action: "removeAdmin", username: "Alice" })).status === 200);
 t("demoted Alice loses admin immediately", (await A(alice, { action: "set", key: "placeTimer", value: "1" })).status === 403, "still works after demotion");
 t("demoted Alice cannot re-admin herself", (await A(alice, { action: "makeAdmin", username: "Alice" })).status === 403);
+
+console.log("--- admin level import ---");
+const OBJ = (id, x, y) => `${id};${x};${y};0;0;1;0;ffffff;0;1;ffffff;0;1`;
+t("normal user cannot import a level", (await A(eve, { action: "importLevel", texts: [OBJ(1, 45, 15)] })).status === 403);
+const imp = await A(owner, { action: "importLevel", texts: [OBJ(1, 45, 15), OBJ(1, 75, 15), OBJ(99999, 1, 1), OBJ(1, 99999999, 1), "junk"] });
+t("import keeps the valid objects and skips the rest", imp.status === 200 && imp.json.imported === 2 && imp.json.skipped === 3, imp.text);
+t("imported objects are in the database", env.db.prepare("SELECT COUNT(*) n FROM objects").get().n === 2);
+t("import is refused above 95 objects", (await A(owner, { action: "importLevel", texts: Array(96).fill(OBJ(1, 45, 15)) })).status === 400);
+const rep = await A(owner, { action: "importLevel", clear: true, texts: [OBJ(1, 105, 15)] });
+t("import with clear replaces the level", rep.status === 200 && env.db.prepare("SELECT COUNT(*) n FROM objects").get().n === 1, rep.text);
 await A(owner, { action: "makeAdmin", username: "Alice" });
 await A(owner, { action: "ban", username: "Alice" });
 t("banned admin can't run admin commands", (await A(alice, { action: "unban", username: "Alice" })).status >= 400, "banned admin unbanned herself");

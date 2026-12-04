@@ -41,7 +41,7 @@ export function buildHeader(channelStrings: string[]) {
     )
 }
 
-export async function exportGdlvl() {
+export async function exportLevel(format: "gdlvl" | "gmd") {
     // admin-only: the server checks the admin session
     const { objects } = (await api("admin", { action: "exportLevel" })) as { objects: string[] }
 
@@ -90,13 +90,13 @@ export async function exportGdlvl() {
         `<k>k4</k><s>${levelString}</s><k>k5</k><s>gdplace</s><k>k13</k><t /><k>k21</k><i>2</i>` +
         `<k>k16</k><i>1</i><k>k80</k><i>0</i><k>k50</k><i>45</i></dict></plist>`
 
-    // .gdlvl: gzip + base64url of the whole .gmd XML
-    const gdlvl = b64url(await gzip(gmd))
+    // .gdlvl: gzip + base64url of the whole .gmd XML; .gmd: the plain plist XML
+    const file = format === "gmd" ? gmd : b64url(await gzip(gmd))
 
-    const url = URL.createObjectURL(new Blob([gdlvl], { type: "application/octet-stream" }))
+    const url = URL.createObjectURL(new Blob([file], { type: format === "gmd" ? "application/xml" : "application/octet-stream" }))
     const a = document.createElement("a")
     a.href = url
-    a.download = `${LEVEL_NAME}.gdlvl`
+    a.download = `${LEVEL_NAME}.${format}`
     document.body.appendChild(a)
     a.click()
     a.remove()
@@ -104,5 +104,5 @@ export async function exportGdlvl() {
     return parts.length
 }
 
-// backwards-compatible alias for existing callers
-export const exportGmd = exportGdlvl
+export const exportGdlvl = () => exportLevel("gdlvl")
+export const exportGmd = () => exportLevel("gmd")

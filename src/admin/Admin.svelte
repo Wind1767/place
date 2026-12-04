@@ -15,7 +15,9 @@
     import GDText from "../ui/GDText.svelte"
     import GDButton from "../ui/GDButton.svelte"
     import FramePanel from "../ui/FramePanel.svelte"
-    import { exportGdlvl } from "../editor/exportGmd"
+    import { exportLevel } from "../editor/exportGmd"
+    import { levelStringFromFile, parseLevelString } from "../editor/importLevel"
+    import objectList from "../objects.json"
     import {
         MAX_STOPS,
         defaultStyle,
@@ -108,16 +110,62 @@
     }
 
     let exporting = false
-    async function doExport() {
+    async function doExport(format: "gdlvl" | "gmd") {
         if (exporting) return
         exporting = true
         try {
-            const n = await exportGdlvl()
-            toast.push(`Exported ${n} objects to gdplace.gdlvl`, toastSuccessTheme)
+            const n = await exportLevel(format)
+            toast.push(`Exported ${n} objects to gdplace.${format}`, toastSuccessTheme)
         } catch (err) {
             toast.push(`Export failed! (${err?.message ?? "error"})`, toastErrorTheme)
         }
         exporting = false
+    }
+
+    // ---- level import (.gdlvl / .gmd) ----
+    let importing = false
+    let importProgress = ""
+    let replaceLevel = false
+    let importInput: HTMLInputElement
+    const objectInfo = new Map<number, { tintable: boolean; solid: boolean }>(
+        (objectList as any[]).map((o) => [o.id, { tintable: !!o.tintable, solid: !!o.solid }])
+    )
+
+    async function doImport(e: Event) {
+        const input = e.currentTarget as HTMLInputElement
+        const file = input.files?.[0]
+        input.value = ""
+        if (!file || importing) return
+        importing = true
+        try {
+            if (file.size > 40_000_000) throw new Error("File is too big")
+            const level = await levelStringFromFile(await file.text())
+            const { texts, unknown, total } = parseLevelString(level, objectInfo)
+            if (!texts.length) throw new Error(`No usable objects (${total} read, ${unknown} unknown)`)
+            const warn = replaceLevel ? "\n\nThis REPLACES the whole current level. This cannot be undone." : ""
+            if (!confirm(`Import ${texts.length} objects from ${file.name}?${unknown ? ` (${unknown} unknown objects are skipped)` : ""}${warn}`)) return
+            let imported = 0
+            let skipped = 0
+            for (let i = 0; i < texts.length; i += 95) {
+                importProgress = `${Math.min(i + 95, texts.length)} / ${texts.length}`
+                const res = (await api("admin", {
+                    action: "importLevel",
+                    texts: texts.slice(i, i + 95),
+                    clear: replaceLevel && i === 0,
+                })) as { imported: number; skipped: number }
+                imported += res.imported
+                skipped += res.skipped
+            }
+            await api("admin", { action: "reloadAll" }) // everybody loads the new level
+            toast.push(
+                `Imported ${imported} objects${skipped + unknown ? `, skipped ${skipped + unknown} (unknown or outside the build area)` : ""}`,
+                toastSuccessTheme
+            )
+        } catch (err: any) {
+            toast.push(`Import failed! (${err?.message ?? "error"})`, toastErrorTheme)
+        }
+        importing = false
+        importProgress = ""
     }
 
     async function call(body: any, okMsg: string) {
@@ -428,10 +476,40 @@
                         <div class="btns">
                             <GDButton
                                 color="green"
-                                label={exporting ? "Exporting..." : "Export level (.gdlvl)"}
+                                label={exporting ? "Exporting..." : "Export .gdlvl"}
                                 disabled={exporting}
                                 textSize={22}
-                                on:click={doExport}
+                                on:click={() => doExport("gdlvl")}
+                            />
+                            <GDButton
+                                color="green"
+                                label={exporting ? "Exporting..." : "Export .gmd"}
+                                disabled={exporting}
+                                textSize={22}
+                                on:click={() => doExport("gmd")}
+                            />
+                        </div>
+                        <div class="btns">
+                            <GDButton
+                                color="purple"
+                                label={importing ? `Importing ${importProgress}` : "Import .gdlvl / .gmd"}
+                                disabled={importing}
+                                textSize={22}
+                                on:click={() => importInput.click()}
+                            />
+                            <input
+                                bind:this={importInput}
+                                type="file"
+                                accept=".gdlvl,.gmd,.txt"
+                                style="display:none"
+                                on:change={doImport}
+                            />
+                        </div>
+                        <div class="btns">
+                            <GDCheckbox
+                                label="Replace the current level"
+                                checked={replaceLevel}
+                                on:toggle={(e) => (replaceLevel = e.detail)}
                             />
                         </div>
                         <div class="field">
