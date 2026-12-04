@@ -37,7 +37,7 @@ export class Playtest {
 	private spin = 0
 	private used = new Set<number>() // pads/orbs touched this jump
 	private jumpEdge = false
-	private cube: PIXI.Graphics | null = null
+	private cube: PIXI.Container | null = null
 	private saved: { zoom: number; cam: PIXI.Point | { x: number; y: number } } | null = null
 	private tick = (d: number) => this.step(Math.min(d / 60, 1 / 20))
 	private onEnd: () => void
@@ -52,13 +52,23 @@ export class Playtest {
 		this.saved = { zoom: ed.zoomLevel, cam: { x: ed.cameraPos.x, y: ed.cameraPos.y } }
 		const size = vec(window.innerWidth, window.innerHeight)
 		this.startX = Math.max(30, ed.toWorld(vec(0, 0), size).x + 60)
-		const cube = new PIXI.Graphics()
-		cube.lineStyle(3, 0x000000, 1).beginFill(0x5cff00).drawRect(-HALF, -HALF, HALF * 2, HALF * 2).endFill()
-		cube.lineStyle(3, 0x000000, 1).beginFill(0x00e5ff).drawRect(-8, -8, 16, 16).endFill()
+		// the real Geometry Dash cube icon (white body tinted green, inner square tinted cyan)
+		const cube = new PIXI.Container()
+		const body = PIXI.Sprite.from("/gd/player/cube_1.png")
+		body.anchor.set(0.5)
+		body.scale.set(0.5, -0.5) // the editor world is drawn upside down; this flips the icon upright
+		body.tint = 0x7dff00
+		const inner = PIXI.Sprite.from("/gd/player/cube_2.png")
+		inner.anchor.set(0.5)
+		inner.scale.set(0.5, -0.5)
+		inner.tint = 0x00ffff
+		cube.addChild(body, inner)
 		if (settings.showHitboxes?.enabled) {
 			// player hitboxes like in GD: outer box and the smaller one used against hazards
-			cube.lineStyle(1, 0xff0000, 1).drawRect(-HALF, -HALF, HALF * 2, HALF * 2)
-			cube.lineStyle(1, 0x0000ff, 1).drawRect(-HURT, -HURT, HURT * 2, HURT * 2)
+			const hb = new PIXI.Graphics()
+			hb.lineStyle(1, 0xff0000, 1).drawRect(-HALF, -HALF, HALF * 2, HALF * 2)
+			hb.lineStyle(1, 0x0000ff, 1).drawRect(-HURT, -HURT, HURT * 2, HURT * 2)
+			cube.addChild(hb)
 		}
 		cube.parentGroup = ed.layerGroup
 		cube.zOrder = 400
@@ -66,6 +76,7 @@ export class Playtest {
 		this.cube = cube
 		const zoom = window.innerHeight / VIEW_HEIGHT
 		ed.zoomLevel = 8 * Math.log2(zoom)
+		document.body.classList.add("playtesting")
 		// performance: nothing is clicked while playing, so skip hit-testing every sprite
 		ed.world.interactiveChildren = false
 		ed.selectableWorld.interactiveChildren = false
@@ -84,6 +95,7 @@ export class Playtest {
 		if (this.state === "idle") return
 		pixiApp.app.ticker.remove(this.tick)
 		const ed0 = pixiApp.editorNode
+		document.body.classList.remove("playtesting")
 		this.state = "idle"
 		this.left = this.right = this.jump = false
 		ed0.world.interactiveChildren = true

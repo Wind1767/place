@@ -194,3 +194,11 @@ button {
         --na-off: 360deg;
     }
 }
+
+/* while the playtest runs, only the stop / pause buttons stay: the build menu and the other buttons are hidden */
+body.playtesting .menu,
+body.playtesting .obj_info,
+body.playtesting .livestream_link,
+body.playtesting .corner_btn:not(.keep) {
+    display: none !important;
+}

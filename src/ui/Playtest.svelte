@@ -57,7 +57,7 @@
 </script>
 
 <button
-	class="corner_btn left invis_button wiggle_button"
+	class="corner_btn left invis_button wiggle_button keep"
 	class:above={state !== "idle"}
 	style="--row: {row}"
 	aria-label={state === "running" ? "Pause" : state === "paused" ? "Resume" : "Playtest"}
@@ -73,7 +73,7 @@
 
 {#if state !== "idle"}
 	<button
-		class="corner_btn left above invis_button wiggle_button second"
+		class="corner_btn left above invis_button wiggle_button second keep"
 		style="--row: {row}"
 		aria-label="End playtest"
 		title="End the playtest"
