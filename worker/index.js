@@ -107,6 +107,19 @@ const gdHeaders = (env) => {
   return h;
 };
 const looksBlocked = (res, text) => res.status === 403 || res.status === 429 || res.status >= 500 || /error code|1020|1015|1008|cloudflare|banned|<html/i.test(text);
+// Virtual admin account: logs in with the name "admin" and the password in the secret ADMIN_PW, without Geometry Dash.
+// Its account id is negative, so it can never clash with a real GD account. Switched off when ADMIN_PW is missing or
+// shorter than 12 characters (a login password is at most 40 characters). Set it with: npx wrangler secret put ADMIN_PW
+const VIRTUAL_ADMIN_ID = -1;
+const VIRTUAL_ADMIN_NAME = "admin";
+const virtualAdminEnabled = (env) => typeof env.ADMIN_PW === "string" && env.ADMIN_PW.length >= 12 && env.ADMIN_PW.length <= 40;
+// compares two strings in constant time (through their SHA-256 digests)
+async function safeEqual(a, b) {
+  const [x, y] = await Promise.all([digest("SHA-256", a), digest("SHA-256", b)]);
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) diff |= x.charCodeAt(i) ^ y.charCodeAt(i);
+  return diff === 0;
+}
 const adminNames = (env) =>
   String(env.ADMIN_USERS || "")
     .split(",")
@@ -115,6 +128,7 @@ const adminNames = (env) =>
 // ADMIN_USERS entries are GD usernames ("Name") or, safer, GD account ids ("id:12345").
 // A username can change hands (GD renames), an account id never does.
 const isOwner = (env, accountId, username) => {
+  if (accountId === VIRTUAL_ADMIN_ID) return true; // the virtual "admin" account (secret ADMIN_PW) is always an owner
   const list = adminNames(env);
   return list.includes(String(username).toLowerCase()) || list.includes(`id:${accountId}`);
 };
@@ -247,10 +261,17 @@ async function login(req, env) {
   if (typeof username !== "string" || typeof password !== "string" || !username || !password || username.length > 20 || password.length > 40)
     return err(400, "Missing or malformed username / password");
   let r;
-  try {
-    r = await gdLogin(env, username.trim(), password);
-  } catch {
-    return err(502, "Could not reach the Geometry Dash servers");
+  const virtual = virtualAdminEnabled(env) && username.trim().toLowerCase() === VIRTUAL_ADMIN_NAME;
+  if (virtual) {
+    // the name "admin" is reserved for the virtual account while ADMIN_PW is set: it never goes to GD
+    if (!(await safeEqual(password, env.ADMIN_PW))) return err(401, "Wrong username or password");
+    r = { ok: true, accountID: VIRTUAL_ADMIN_ID, userID: VIRTUAL_ADMIN_ID, server: null };
+  } else {
+    try {
+      r = await gdLogin(env, username.trim(), password);
+    } catch {
+      return err(502, "Could not reach the Geometry Dash servers");
+    }
   }
   if (!r.ok) {
     return err(
@@ -260,7 +281,7 @@ async function login(req, env) {
         : "Wrong Geometry Dash username or password"
     );
   }
-  const name = await gdUserName(env, r.accountID, username.trim(), r.server);
+  const name = virtual ? VIRTUAL_ADMIN_NAME : await gdUserName(env, r.accountID, username.trim(), r.server);
   const now = Date.now();
   const token = randHex(32);
   await env.DB.batch([

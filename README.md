@@ -70,6 +70,7 @@ npm run deploy
 | Worker name (decides your `*.workers.dev` address) | `wrangler.jsonc` → `name` |
 | Default cooldowns and object limit | `wrangler.jsonc` → `vars.PLACE_TIMER`, `DELETE_TIMER`, `CHUNK_OBJECT_LIMIT` (admins can also change them live in the Admin panel) |
 | GD server or proxy (use a proxy if GD blocks Cloudflare IPs) | `wrangler.jsonc` → `vars.GD_SERVER`, secret `GD_PROXY_TOKEN` (`npx wrangler secret put GD_PROXY_TOKEN`) |
+| **Virtual admin account**: log in as `admin` with a password that is not a Geometry Dash account (works even when GD blocks the server). 12 to 40 characters; shorter or missing turns it off | secret `ADMIN_PW` (`npx wrangler secret put ADMIN_PW`) |
 | Login rate limit | `wrangler.jsonc` → `ratelimits` (`LOGIN_LIMITER`, 10 tries per minute per IP) |
 | Site title and link preview | `index.html` (`<title>` and `og:*` tags) |
 | Logo and favicon | `logo.svg`, `public/favicon.png` |
@@ -105,6 +106,7 @@ The stream link (a Twitch/YouTube link) is shown at the top of the editor. It mu
 - Login is rate limited (Cloudflare `LOGIN_LIMITER`, plus a built-in limiter if the binding is missing).
 - Every API request is checked for same-origin (`Origin` and `Sec-Fetch-Site`), bodies above 64 KB are refused, and every object is validated field by field on the server.
 - Cooldowns are enforced on the server; a timer of 5 s or less no longer gets a free 5 s grace.
+- The virtual `admin` account (secret `ADMIN_PW`) is always an owner and has the reserved account id -1. While `ADMIN_PW` is set, the name `admin` never goes to Geometry Dash. Keep the password long and private, and remove the secret (`npx wrangler secret delete ADMIN_PW`) if you do not need it.
 - Prefer `id:<account id>` in `ADMIN_USERS`: a GD name can be renamed and re-used by somebody else.
 
 ## Tests

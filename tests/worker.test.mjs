@@ -52,7 +52,7 @@ globalThis.fetch = async (url, init) => {
 async function client(worker, env, origin = "https://site.test") {
   let cookie = "";
   const call = async (path, body, opts = {}) => {
-    const headers = { "content-type": "application/json", ...(opts.noOrigin ? {} : { origin: opts.origin ?? origin }), ...(cookie && !opts.noCookie ? { cookie } : {}) };
+    const headers = { "content-type": "application/json", ...(opts.ip ? { "cf-connecting-ip": opts.ip } : {}), ...(opts.noOrigin ? {} : { origin: opts.origin ?? origin }), ...(cookie && !opts.noCookie ? { cookie } : {}) };
     const res = await worker.fetch(new Request(origin + path, { method: body === undefined ? "GET" : "POST", headers, body: body === undefined ? undefined : JSON.stringify(body) }), env, { waitUntil() {} });
     const sc = res.headers.get("set-cookie"); if (sc) cookie = sc.split(";")[0];
     let json = null; const text = await res.text(); try { json = JSON.parse(text); } catch {}
@@ -90,6 +90,27 @@ t("Alice cannot un-admin herself", (await A(alice, { action: "removeAdmin", user
 t("owner removes Alice admin", (await A(owner, { action: "removeAdmin", username: "Alice" })).status === 200);
 t("demoted Alice loses admin immediately", (await A(alice, { action: "set", key: "placeTimer", value: "1" })).status === 403, "still works after demotion");
 t("demoted Alice cannot re-admin herself", (await A(alice, { action: "makeAdmin", username: "Alice" })).status === 403);
+
+console.log("--- virtual admin account (ADMIN_PW) ---");
+{
+  const venv = await makeEnv({ ADMIN_PW: "correct-horse-battery" });
+  const v = await client(worker, venv), v2 = await client(worker, venv), off = await client(worker, env);
+  t("wrong ADMIN_PW is refused", (await v.call("/api/login", { username: "admin", password: "nope-nope-nope-1" }, { ip: "10.9.0.1" })).status === 401);
+  t("the name is case-insensitive but the password is not", (await v.call("/api/login", { username: "ADMIN", password: "Correct-horse-battery" }, { ip: "10.9.0.1" })).status === 401);
+  const ok = await v.call("/api/login", { username: "Admin", password: "correct-horse-battery" }, { ip: "10.9.0.1" });
+  t("admin logs in with ADMIN_PW", ok.status === 200 && ok.json.me.username === "admin", ok.text);
+  t("the virtual account is an admin", ok.json?.me?.admin === true);
+  t("and can use the admin API", (await A(v, { action: "set", key: "placeTimer", value: "120" })).status === 200);
+  t("it cannot be banned from the panel", (await A(v, { action: "ban", username: "admin" })).status >= 400);
+  const vv = await v2.call("/api/login", { username: "admin", password: "correct-horse-battery" }, { ip: "10.9.0.2" });
+  t("a second login works (same account)", vv.status === 200);
+  const weak = await makeEnv({ ADMIN_PW: "short" });
+  const w = await client(worker, weak);
+  const wr = await w.call("/api/login", { username: "admin", password: "short" }, { ip: "10.9.0.3" });
+  t("a short ADMIN_PW turns the feature off (goes to GD, which refuses)", wr.status !== 200, wr.text);
+  const nopw = await off.call("/api/login", { username: "admin", password: "correct-horse-battery" }, { ip: "10.9.0.4" });
+  t("without ADMIN_PW the name admin is a normal GD login", nopw.status !== 200, nopw.text);
+}
 
 console.log("--- admin level import ---");
 const OBJ = (id, x, y) => `${id};${x};${y};0;0;1;0;ffffff;0;1;ffffff;0;1`;
