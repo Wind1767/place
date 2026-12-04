@@ -4,6 +4,7 @@ import * as PIXI from "pixi.js"
 import HITBOXES from "../hitboxes.json"
 import { pixiApp } from "./app"
 import { vec } from "../utils/vector"
+import { settings } from "../settings/settings"
 
 const SPEED = 311.58 // units per second (GD normal speed)
 const GRAVITY = 2794
@@ -54,6 +55,11 @@ export class Playtest {
 		const cube = new PIXI.Graphics()
 		cube.lineStyle(3, 0x000000, 1).beginFill(0x5cff00).drawRect(-HALF, -HALF, HALF * 2, HALF * 2).endFill()
 		cube.lineStyle(3, 0x000000, 1).beginFill(0x00e5ff).drawRect(-8, -8, 16, 16).endFill()
+		if (settings.showHitboxes?.enabled) {
+			// player hitboxes like in GD: outer box and the smaller one used against hazards
+			cube.lineStyle(1, 0xff0000, 1).drawRect(-HALF, -HALF, HALF * 2, HALF * 2)
+			cube.lineStyle(1, 0x0000ff, 1).drawRect(-HURT, -HURT, HURT * 2, HURT * 2)
+		}
 		cube.parentGroup = ed.layerGroup
 		cube.zOrder = 400
 		ed.addChild(cube)
@@ -211,7 +217,7 @@ export class Playtest {
 		}
 		// hazards, pads and rings
 		for (const b of things) {
-			if (b.kind === "hazard" && this.touches(b, HURT)) return this.die()
+			if (b.kind === "hazard" && !settings.noclip?.enabled && this.touches(b, HURT)) return this.die()
 			if (b.kind === "special") {
 				const key = Math.round(b.cx * 7 + b.cy * 13)
 				const hit = this.touches(b, HALF)

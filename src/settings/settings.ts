@@ -75,6 +75,12 @@ const DEFAULT_SETTINGS = {
             pixiApp?.editorNode?.toggleHitboxes()
         },
     },
+    noclip: {
+        group: "Playtest",
+        enabled: false,
+        label: "Noclip (hazards do not kill)",
+        cb: () => {},
+    },
     hideMenu: {
         group: "Interface",
         enabled: false,
