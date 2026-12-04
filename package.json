@@ -6,6 +6,7 @@
     "scripts": {
         "dev": "vite --host",
         "dev:api": "wrangler dev",
+        "prebuild": "node scripts/build-playtest.mjs",
         "build": "vite build",
         "preview": "vite preview",
         "check": "svelte-check --tsconfig ./tsconfig.json",

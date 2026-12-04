@@ -1,15 +1,17 @@
 <script lang="ts">
-	// Playtest button (left column of corner buttons) + full-screen player. The game is the Web Dashers engine,
-	// running in an iframe from /playtest/playtest.html; it gets the level through postMessage.
+	// Playtest button + pause button (left column of corner buttons) and the full-screen player. The game is the Web
+	// Dashers engine, running in an iframe from /playtest/playtest.html; it gets the level through postMessage.
+	// While it runs the play button turns into a stop button (GJ_stopEditorBtn_001) and a pause button
+	// (GJ_pauseEditorBtn_001) shows up next to it; both stay above the player.
 	import { pixiApp } from "../editor/app"
 	import { buildPlaytestLevel } from "../editor/playtest"
 	import { currentUserData } from "../backend/auth"
 	import { toastErrorTheme } from "../const"
 	import { vec } from "../utils/vector"
 	import { toast } from "./notify"
-	import GDButton from "./GDButton.svelte"
 
 	let isOpen = false
+	let paused = false
 	let busy = false
 	let level = ""
 	let frame: HTMLIFrameElement | null = null
@@ -19,7 +21,19 @@
 
 	const close = () => {
 		isOpen = false
+		paused = false
 		level = ""
+	}
+
+	// The engine is copied in at build time (npm run build). If it is missing the server answers with a 404 page or the
+	// app itself, which looks like a white screen, so check that the real file is there before opening the player.
+	const playtestInstalled = async () => {
+		try {
+			const res = await fetch("/playtest/playtest.js", { cache: "no-store" })
+			return res.ok && (await res.text()).includes("gdplace-playtest")
+		} catch {
+			return false
+		}
 	}
 
 	const start = async () => {
@@ -27,6 +41,10 @@
 		if (!n || busy) return
 		busy = true
 		try {
+			if (!(await playtestInstalled())) {
+				toast.push("Playtest is not installed on this server (it is built by npm run build from Web Dashers).", toastErrorTheme)
+				return
+			}
 			// start where the left edge of the screen is
 			const startX = Math.max(0, n.toWorld(vec(0, 0), pixiApp.canvasSize()).x)
 			const res = await buildPlaytestLevel(startX)
@@ -35,12 +53,18 @@
 				return
 			}
 			level = res.level
+			paused = false
 			isOpen = true
 		} catch (e) {
 			toast.push("Could not load the level for the playtest", toastErrorTheme)
 		} finally {
 			busy = false
 		}
+	}
+
+	const togglePause = () => {
+		paused = !paused
+		frame?.contentWindow?.postMessage({ type: "gdplace-playtest-pause", paused }, location.origin)
 	}
 
 	const onMessage = (e: MessageEvent) => {
@@ -57,16 +81,27 @@
 
 <button
 	class="corner_btn left invis_button wiggle_button"
+	class:above={isOpen}
 	style="--row: {row}"
-	aria-label="Playtest"
-	title="Playtest from the left edge of the screen"
+	aria-label={isOpen ? "Stop playtest" : "Playtest"}
+	title={isOpen ? "Stop the playtest" : "Playtest from the left edge of the screen"}
 	disabled={busy}
-	on:click={start}
+	on:click={isOpen ? close : start}
 >
-	<img draggable="false" src="/ui/corner/playtest.png" alt="" />
+	<img draggable="false" src={isOpen ? "/ui/corner/playtest_stop.png" : "/ui/corner/playtest.png"} alt="" />
 </button>
 
 {#if isOpen}
+	<button
+		class="corner_btn left above invis_button wiggle_button pause_btn"
+		style="--row: {row}"
+		aria-label={paused ? "Resume playtest" : "Pause playtest"}
+		title={paused ? "Resume" : "Pause"}
+		on:click={togglePause}
+	>
+		<img draggable="false" src={paused ? "/ui/corner/playtest.png" : "/ui/corner/playtest_pause.png"} alt="" />
+	</button>
+
 	<div class="playtest_overlay">
 		<iframe
 			bind:this={frame}
@@ -76,9 +111,6 @@
 			allow="autoplay"
 			on:load={() => frame?.focus()}
 		/>
-		<div class="playtest_close">
-			<GDButton color="red" label="Close" textSize={22} on:click={close} />
-		</div>
 	</div>
 {/if}
 
@@ -95,10 +127,12 @@
 		border: 0;
 		display: block;
 	}
-	.playtest_close {
-		position: absolute;
-		top: calc(env(safe-area-inset-top, 0px) + 10px);
-		left: calc(env(safe-area-inset-left, 0px) + 10px);
-		opacity: 0.85;
+	/* the stop and pause buttons stay on top of the player */
+	.above {
+		z-index: 90;
+	}
+	/* next to the stop button */
+	.pause_btn {
+		margin-left: calc(var(--corner-size) + var(--corner-gap));
 	}
 </style>

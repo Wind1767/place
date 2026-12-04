@@ -26,12 +26,15 @@ it fetches the objects from the left edge of your screen onwards (up to about 40
 level string and plays them in a full-screen iframe (`public/playtest/playtest.html`, level sent by `postMessage`). Press Esc
 or the red Close button to leave.
 
-`public/playtest/` is **not committed** (Web Dashers has no license file). Build it before `npm run build` / deploy. It is made from a Web Dashers checkout, only with the files the playtest really loads (about 32 MB):
+`public/playtest/` is **not committed** (Web Dashers has no license file). It is built by `npm run build`. It is made from a Web Dashers checkout, only with the files the playtest really loads (about 32 MB):
 
 ```bash
-git clone https://github.com/web-dashers/web-dashers.github.io
-scripts/build-playtest.sh ./web-dashers.github.io
+node scripts/build-playtest.mjs                          # clones Web Dashers from GitHub
+node scripts/build-playtest.mjs ./web-dashers.github.io  # or use a checkout you already have
 ```
+
+It also runs by itself before `npm run build` (`prebuild`), so a deploy that builds from this repo gets the playtest as long
+as the build machine can reach GitHub. If it cannot, the Playtest button says that it is not installed.
 
 Notes: the playtest only shows objects that exist on the server (staged objects are not included), and triggers and groups
 are not part of the shared level, so they do not exist here. The Worker allows same-origin framing (`X-Frame-Options: SAMEORIGIN`)

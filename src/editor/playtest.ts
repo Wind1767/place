@@ -1,5 +1,5 @@
 // Playtest: turns the part of the shared level from a given x onwards into a Geometry Dash level string, so the
-// Web Dashers game engine (public/playtest, see scripts/build-playtest.sh) can run it.
+// Web Dashers game engine (public/playtest, see scripts/build-playtest.mjs) can run it.
 import { get } from "svelte/store"
 import { api } from "../backend/init"
 import { levelSize } from "../backend/state"

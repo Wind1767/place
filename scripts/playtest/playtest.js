@@ -140,6 +140,22 @@
 			} catch (err) {}
 		}, 1000);
 	})();
+
+	// ---------- pause / resume (the pause button of the parent page) ----------
+	window.addEventListener("message", function (e) {
+		var d = e.data;
+		if (!d || d.type !== "gdplace-playtest-pause" || !window.__gdGame) return;
+		try {
+			if (d.paused) {
+				window.__gdGame.scene.pause("GameScene");
+				window.__gdGame.sound.pauseAll();
+				held.left = held.right = false;
+			} else {
+				window.__gdGame.scene.resume("GameScene");
+				window.__gdGame.sound.resumeAll();
+			}
+		} catch (err) {}
+	});
 	parent.postMessage({ type: "gdplace-playtest-ready" }, "*");
 	window.addEventListener("keydown", function (e) {
 		if (e.key === "Escape" && !e.defaultPrevented) parent.postMessage({ type: "gdplace-playtest-exit" }, "*");
