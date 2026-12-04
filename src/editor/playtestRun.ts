@@ -164,11 +164,11 @@ export class Playtest {
 		else if (mode === "ship") (part("cube_1", G, 3, 7, 0.27), part("cube_2", C, 3, 7, 0.27), part("ship_1", G, 0, -3))
 		else if (mode === "ball") (part("ball_1", G), part("ball_2", C))
 		else if (mode === "ufo") {
-			// saucer first, then the little cube in front of it, then the glass dome (shifted up 14.5 units like the game does)
+			// the little cube sits BEHIND the saucer (a bit lower), the glass dome goes over everything
+			part("cube_1", G, 0, 10, 0.26)
+			part("cube_2", C, 0, 10, 0.26)
 			part("ufo_1", G)
 			part("ufo_2", C)
-			part("cube_1", G, 0, 14, 0.26)
-			part("cube_2", C, 0, 14, 0.26)
 			part("ufo_3", 0xffffff, 0, 14.5, 0.5, 0.6)
 		} else rig(mode === "robot" ? "robot" : "spider")
 		if (settings.showHitboxes?.enabled) {

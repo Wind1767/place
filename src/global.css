@@ -199,6 +199,8 @@ button {
 body.playtesting .menu,
 body.playtesting .obj_info,
 body.playtesting .livestream_link,
+body.playtesting .scrubber,
+body.playtesting .username_display,
 body.playtesting .corner_btn:not(.keep) {
     display: none !important;
 }
