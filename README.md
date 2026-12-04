@@ -11,7 +11,7 @@ Based on [PlaceGD/gd-place-2022](https://github.com/PlaceGD/gd-place-2022) (MIT,
 
 - **[PlaceGD/gd-place-2022](https://github.com/PlaceGD/gd-place-2022)** (MIT, © Spu7Nix, FlowVix, DexterHill0, GDColon): the original GD Place this project is based on.
 - **[Web Dashers](https://github.com/web-dashers/web-dashers.github.io)** ([web-dashers.github.io](https://web-dashers.github.io/)): the extra editor objects and their hitbox sizes in this fork (136 blocks, 51 hazards and 1310 decoration objects) come from the Web Dashers editor (`assets/scripts/game/allObjects.js` and the `GJ_GameSheet*` sprite sheets). Thanks to the Web Dashers team and contributors.
-- **Playtest**: the game engine and sprites in `public/playtest/` are copied from Web Dashers (see below). Web Dashers has no license file, so ask the Web Dashers team before hosting this publicly.
+- **Playtest**: our own platformer in `src/editor/playtestRun.ts`; it only uses the hitbox sizes taken from Web Dashers.
 - *Geometry Dash* and all of its art belong to **RobTop Games**. This is a fan project and is not affiliated with RobTop.
 
 Objects imported from Web Dashers are marked `"source": "web-dashers"` in `src/objects.json` and load on demand
@@ -21,16 +21,13 @@ The **Copy / Duplicate** tool in the Edit tab (key `C`) is inspired by the Web D
 
 ## Playtest
 
-The green play button in the left column of corner buttons runs the **Web Dashers game engine** on the shared level:
-it fetches the objects from the left edge of your screen onwards (up to about 400 cells), converts them to a Geometry Dash
-level string and plays them in a full-screen iframe (`public/playtest/playtest.html`, level sent by `postMessage`). Press Esc
-or the stop button to leave.
+The play button in the left column of corner buttons starts a platformer **right inside the editor** (`src/editor/playtestRun.ts`, our own
+code: simple cube physics using `src/hitboxes.json`, nothing is borrowed from Web Dashers at runtime). It starts at the left edge
+of your screen. Press the same button again to pause / resume; the button next to it ends the playtest (Esc also does).
+Controls: **A / D** or the **arrow keys** move, **W / Up / Space** or a click / tap anywhere jumps. Touch screens also show two move buttons.
+Hazards send you back to the start; yellow / pink / red pads and rings are supported.
 
-`public/playtest/` is a **fork of the Web Dashers engine committed in this repo** (about 45 MB, only the files the playtest loads, plus our `playtest.html`/`playtest.js`). Nothing is downloaded at build time. Keep the credit to Web Dashers and check their terms before redistributing.
-
-Notes: the playtest only shows objects that exist on the server (staged objects are not included), and triggers and groups
-are not part of the shared level, so they do not exist here. The Worker allows same-origin framing (`X-Frame-Options: SAMEORIGIN`)
-for this iframe.
+Notes: the playtest uses the objects the editor has loaded (staged objects are not included). Triggers and groups do not exist yet.
 
 ## Playtest controls, hitboxes and level import / export
 

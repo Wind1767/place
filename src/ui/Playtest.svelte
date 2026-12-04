@@ -1,138 +1,148 @@
 <script lang="ts">
-	// Playtest button + pause button (left column of corner buttons) and the full-screen player. The game is the Web
-	// Dashers engine, running in an iframe from /playtest/playtest.html; it gets the level through postMessage.
-	// While it runs the play button turns into a stop button (GJ_stopEditorBtn_001) and a pause button
-	// (GJ_pauseEditorBtn_001) shows up next to it; both stay above the player.
-	import { pixiApp } from "../editor/app"
-	import { buildPlaytestLevel } from "../editor/playtest"
+	// Playtest buttons (left column of corner buttons). The game runs right in the editor (src/editor/playtestRun.ts):
+	// play starts it, pressing the same button again pauses / resumes, the button next to it ends it.
+	// Keyboard: A / D or the arrow keys move, W / Up / Space or a click / tap anywhere jumps. Touch screens also get
+	// two move buttons.
+	import { onDestroy } from "svelte"
 	import { currentUserData } from "../backend/auth"
-	import { toastErrorTheme } from "../const"
-	import { vec } from "../utils/vector"
-	import { toast } from "./notify"
+	import { Playtest, type PlaytestState } from "../editor/playtestRun"
 
-	let isOpen = false
-	let paused = false
-	let busy = false
-	let level = ""
-	let frame: HTMLIFrameElement | null = null
+	let state: PlaytestState = "idle"
+	const game = new Playtest(() => (state = "idle"))
+	const touch = typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches
 
 	// admins use row 2, so everybody else gets that row and admins the next one
 	$: row = $currentUserData?.data?.admin ? 3 : 2
 
-	const close = () => {
-		isOpen = false
-		paused = false
-		level = ""
-	}
-
-	// The engine is copied in at build time (npm run build). If it is missing the server answers with a 404 page or the
-	// app itself, which looks like a white screen, so check that the real file is there before opening the player.
-	const playtestInstalled = async () => {
-		try {
-			const res = await fetch("/playtest/playtest.js", { cache: "no-store" })
-			return res.ok && (await res.text()).includes("gdplace-playtest")
-		} catch {
-			return false
+	const main = () => {
+		if (state === "idle") {
+			game.start()
+			state = game.state
+		} else {
+			game.pause(state === "running")
+			state = game.state
 		}
 	}
+	const end = () => game.stop()
 
-	const start = async () => {
-		const n = pixiApp?.editorNode
-		if (!n || busy) return
-		busy = true
-		try {
-			if (!(await playtestInstalled())) {
-				toast.push("Playtest is not installed on this server (public/playtest is missing).", toastErrorTheme)
-				return
-			}
-			// start where the left edge of the screen is
-			const startX = Math.max(0, n.toWorld(vec(0, 0), pixiApp.canvasSize()).x)
-			const res = await buildPlaytestLevel(startX)
-			if (!res.count) {
-				toast.push("There is nothing to play from here. Move the camera to where objects are.", toastErrorTheme)
-				return
-			}
-			level = res.level
-			paused = false
-			isOpen = true
-		} catch (e) {
-			toast.push("Could not load the level for the playtest", toastErrorTheme)
-		} finally {
-			busy = false
-		}
+	const KEYS: Record<string, "left" | "right" | "jump"> = {
+		a: "left", arrowleft: "left", d: "right", arrowright: "right", w: "jump", arrowup: "jump", " ": "jump",
 	}
-
-	const togglePause = () => {
-		paused = !paused
-		frame?.contentWindow?.postMessage({ type: "gdplace-playtest-pause", paused }, location.origin)
+	const onKey = (e: KeyboardEvent, down: boolean) => {
+		if (state === "idle") return
+		if (e.key === "Escape" && down) return end()
+		const k = KEYS[e.key.toLowerCase()]
+		if (!k) return
+		e.preventDefault()
+		e.stopImmediatePropagation()
+		if (k === "jump") down ? game.pressJump() : (game.jump = false)
+		else game[k] = down
 	}
+	const kd = (e: KeyboardEvent) => onKey(e, true)
+	const ku = (e: KeyboardEvent) => onKey(e, false)
+	if (typeof window !== "undefined") {
+		window.addEventListener("keydown", kd, true)
+		window.addEventListener("keyup", ku, true)
+	}
+	onDestroy(() => {
+		window.removeEventListener("keydown", kd, true)
+		window.removeEventListener("keyup", ku, true)
+		game.stop()
+	})
 
-	const onMessage = (e: MessageEvent) => {
-		if (!isOpen || !frame || e.source !== frame.contentWindow || e.origin !== location.origin) return
-		if (e.data?.type === "gdplace-playtest-ready") {
-			frame.contentWindow?.postMessage({ type: "gdplace-playtest", level }, location.origin)
-		} else if (e.data?.type === "gdplace-playtest-exit") {
-			close()
-		}
+	const hold = (side: "left" | "right", on: boolean) => (e: Event) => {
+		e.stopPropagation()
+		game[side] = on
 	}
 </script>
 
-<svelte:window on:message={onMessage} />
-
 <button
 	class="corner_btn left invis_button wiggle_button"
-	class:above={isOpen}
+	class:above={state !== "idle"}
 	style="--row: {row}"
-	aria-label={isOpen ? "Stop playtest" : "Playtest"}
-	title={isOpen ? "Stop the playtest" : "Playtest from the left edge of the screen"}
-	disabled={busy}
-	on:click={isOpen ? close : start}
+	aria-label={state === "running" ? "Pause" : state === "paused" ? "Resume" : "Playtest"}
+	title={state === "running" ? "Pause" : state === "paused" ? "Resume" : "Playtest from the left edge of the screen"}
+	on:click={main}
 >
-	<img draggable="false" src={isOpen ? "/ui/corner/playtest_stop.png" : "/ui/corner/playtest.png"} alt="" />
+	<img
+		draggable="false"
+		src={state === "running" ? "/ui/corner/playtest_pause.png" : "/ui/corner/playtest.png"}
+		alt=""
+	/>
 </button>
 
-{#if isOpen}
+{#if state !== "idle"}
 	<button
-		class="corner_btn left above invis_button wiggle_button pause_btn"
+		class="corner_btn left above invis_button wiggle_button second"
 		style="--row: {row}"
-		aria-label={paused ? "Resume playtest" : "Pause playtest"}
-		title={paused ? "Resume" : "Pause"}
-		on:click={togglePause}
+		aria-label="End playtest"
+		title="End the playtest"
+		on:click={end}
 	>
-		<img draggable="false" src={paused ? "/ui/corner/playtest.png" : "/ui/corner/playtest_pause.png"} alt="" />
+		<img draggable="false" src="/ui/corner/playtest_stop.png" alt="" />
 	</button>
 
-	<div class="playtest_overlay">
-		<iframe
-			bind:this={frame}
-			class="playtest_frame"
-			title="Playtest"
-			src="/playtest/playtest.html"
-			allow="autoplay"
-			on:load={() => frame?.focus()}
-		/>
+	<!-- clicking or tapping anywhere jumps; it also keeps the editor underneath from being touched -->
+	<div
+		class="playtest_layer"
+		on:pointerdown|preventDefault={() => state === "running" && game.pressJump()}
+		on:pointerup={() => (game.jump = false)}
+		on:pointercancel={() => (game.jump = false)}
+		on:wheel|preventDefault|stopPropagation
+		on:contextmenu|preventDefault
+	>
+		{#if touch && state === "running"}
+			<button class="move left_move" aria-label="Move left"
+				on:pointerdown|preventDefault={hold("left", true)} on:pointerup={hold("left", false)}
+				on:pointercancel={hold("left", false)} on:pointerleave={hold("left", false)}>
+				<img draggable="false" src="/ui/pbtn_move.png" alt="" />
+			</button>
+			<button class="move right_move" aria-label="Move right"
+				on:pointerdown|preventDefault={hold("right", true)} on:pointerup={hold("right", false)}
+				on:pointercancel={hold("right", false)} on:pointerleave={hold("right", false)}>
+				<img draggable="false" src="/ui/pbtn_move.png" alt="" />
+			</button>
+		{/if}
 	</div>
 {/if}
 
 <style>
-	.playtest_overlay {
+	.playtest_layer {
 		position: fixed;
 		inset: 0;
-		z-index: 80; /* above Settings (40), login (50) and the other overlays (60) */
-		background: #000;
+		z-index: 80; /* above the editor UI, below the stop / pause buttons */
+		touch-action: none;
+		user-select: none;
 	}
-	.playtest_frame {
-		width: 100%;
-		height: 100%;
-		border: 0;
-		display: block;
-	}
-	/* the stop and pause buttons stay on top of the player */
 	.above {
 		z-index: 90;
 	}
-	/* next to the stop button */
-	.pause_btn {
+	.second {
 		margin-left: calc(var(--corner-size) + var(--corner-gap));
+	}
+	.move {
+		position: absolute;
+		bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
+		width: 96px;
+		padding: 0;
+		border: 0;
+		background: none;
+		opacity: 0.75;
+		touch-action: none;
+	}
+	.move img {
+		width: 100%;
+		display: block;
+		pointer-events: none;
+	}
+	.left_move {
+		left: calc(env(safe-area-inset-left, 0px) + 24px);
+	}
+	/* the arrow in the file points left; the right button is the same arrow mirrored */
+	.right_move {
+		left: calc(env(safe-area-inset-left, 0px) + 24px + 96px + 16px);
+	}
+	.right_move img {
+		transform: scaleX(-1);
 	}
 </style>
