@@ -14,6 +14,9 @@
     --corner-gap: clamp(8px, 1.6vmin, 14px);
     --gd-gold-top: #fff25a;
     --gd-gold-bottom: #f99a0c;
+    /* Geometry Dash green used for active buttons */
+    --gd-green-top: #b7ff3c;
+    --gd-green-bottom: #3cb40c;
 }
 
 /* @font-face {

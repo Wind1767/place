@@ -3425,4 +3425,38 @@
         line-height: 1;
         text-shadow: -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000;
     }
+
+    /* ---------- Geometry Dash / Web Dashers look for the whole editor menu (overrides, kept at the end) ---------- */
+    .menu_panel {
+        background: linear-gradient(#2b2b2b, #141414);
+        border: 3px solid #0a0a0a;
+        border-radius: 6px;
+        box-shadow: inset 0 0 0 2px #5a5a5a, 0 6px 12px 0 #000a;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+    .tab_button {
+        background: linear-gradient(#5d5d5d, #2f2f2f);
+        border: 3px solid #0a0a0a;
+        border-bottom: none;
+        border-radius: 8px 8px 0 0;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+    .tabs .edit_tab_button {
+        opacity: 1;
+        filter: brightness(0.7);
+    }
+    .tabs .edit_tab_button.active {
+        background: linear-gradient(#b7ff3c, #3cb40c);
+        filter: none;
+    }
+    .obj_tab_button {
+        background: url("/gd/ui/GJ_button_04-category-clean.png") center / 100% 100% no-repeat;
+        border: none;
+    }
+    .objects_grid_container {
+        background: repeating-linear-gradient(0deg, #00000022 0 2px, transparent 2px 4px);
+        border-radius: 4px;
+    }
 </style>
