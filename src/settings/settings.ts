@@ -9,26 +9,31 @@ const DEFAULT_SETTINGS = {
         group: "Information",
         enabled: true,
         label: "Show who deleted an object",
+        info: "Shows the name of the player who deleted an object when you hover it.",
     },
     showFloaters: {
         group: "Information",
         enabled: true,
         label: "Show 'Placed by' / 'Deleted by' texts",
+        info: "Shows small floating 'Placed by' and 'Deleted by' texts when someone builds near you.",
     },
     showTooltips: {
         group: "Information",
         enabled: true,
         label: "Show who placed an object",
+        info: "Shows who placed an object when you hover or tap it.",
     },
     disableBG: {
         group: "Game view",
         enabled: false,
         label: "Disable background colors",
+        info: "Turns off the colour changes of the background.",
     },
     showGrid: {
         group: "Game view",
         enabled: true,
         label: "Show grid lines",
+        info: "Draws the grid lines over the build area.",
         cb: () => {
             pixiApp?.editorNode?.toggleGrid()
         },
@@ -37,6 +42,7 @@ const DEFAULT_SETTINGS = {
         group: "Game view",
         enabled: false,
         label: "Hide ground",
+        info: "Hides the ground so you can see the bottom of the level.",
         cb: () => {
             pixiApp?.editorNode?.toggleGround()
         },
@@ -45,16 +51,19 @@ const DEFAULT_SETTINGS = {
         group: "Information",
         enabled: false,
         label: "Show object info on select",
+        info: "Shows the id, position, rotation and colours of the selected object.",
     },
     showObjectOutline: {
         group: "Game view",
         enabled: false,
         label: "Show outline around objects",
+        info: "Draws an outline around every object.",
     },
     hideDecoObjects: {
         group: "Game view",
         enabled: false,
         label: "Hide decoration objects",
+        info: "Hides decoration objects, only blocks and hazards stay.",
         cb: () => {
             pixiApp?.editorNode?.toggleDecoObjects()
         },
@@ -63,6 +72,7 @@ const DEFAULT_SETTINGS = {
         group: "Game view",
         enabled: false,
         label: "Reveal dangerous objects",
+        info: "Highlights the objects that can kill the player.",
         cb: () => {
             pixiApp?.editorNode?.toggleDangerObjects()
         },
@@ -71,6 +81,7 @@ const DEFAULT_SETTINGS = {
         group: "Game view",
         enabled: false,
         label: "Show hitboxes",
+        info: "Shows hitboxes: red = hazard, blue = solid, green = pad, ring or portal.",
         cb: () => {
             pixiApp?.editorNode?.toggleHitboxes()
         },
@@ -79,12 +90,14 @@ const DEFAULT_SETTINGS = {
         group: "Playtest",
         enabled: false,
         label: "Noclip (hazards do not kill)",
+        info: "The player does not die from hazards in the playtest. Solid blocks still stop you.",
         cb: () => {},
     },
     hideMenu: {
         group: "Interface",
         enabled: false,
         label: "Hide menu",
+        info: "Hides the build menu. Use the View button to get it back.",
     },
 }
 

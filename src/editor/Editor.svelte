@@ -3450,7 +3450,8 @@
         position: fixed;
         z-index: 15;
         right: calc(env(safe-area-inset-right, 0px) + var(--corner-gap));
-        top: calc(env(safe-area-inset-top, 0px) + var(--corner-gap) * 2 + var(--corner-size));
+        /* below the profile / settings buttons AND the player name that sits under them */
+        top: calc(env(safe-area-inset-top, 0px) + var(--corner-gap) * 2 + var(--corner-size) + 34px);
         display: flex;
         flex-direction: column;
         gap: 6px;

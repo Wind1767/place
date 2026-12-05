@@ -26,6 +26,7 @@
 
     let settingsOpen = false
     let tab = TABS[0]
+    let infoText: string | null = null // the text of the open "i" popup
 
     const toggle = (key: string, value: boolean, event: Event) => {
         settings[key].enabled = value
@@ -54,52 +55,71 @@
     {#if settingsOpen}
         <!-- svelte-ignore a11y-click-events-have-key-events -->
         <div class="overlay" on:click|self={() => (settingsOpen = false)}>
-            <GDPanel variant="blue" w={341} h={160}>
-            <div class="gd_options">
-                <button class="gd_close invis_button wiggle_button" aria-label="Close" on:click={() => (settingsOpen = false)}>
+            <GDPanel variant="blue" w={400} h={278} noScroll>
+                <div class="gd_options">
+                    <div class="gd_tabs">
+                        {#each TABS as name}
+                            <button class="gd_tabbtn" class:active={tab === name} on:click={() => (tab = name)}>{name}</button>
+                        {/each}
+                    </div>
+
+                    <div class="gd_pane">
+                        {#if tab === "Audio"}
+                            <div class="gd_row_label">Music volume</div>
+                            <div class="slider_row">
+                                <GDSlider
+                                    value={$musicVolume}
+                                    on:input={(e) => ($musicVolume = Math.round(e.detail * 100) / 100)}
+                                />
+                            </div>
+                        {:else}
+                            <div class="gd_grid">
+                                {#each Object.keys(settings).filter((k) => settings[k].group === tab) as key}
+                                    <div class="gd_item">
+                                        <button class="gd_info" aria-label="Info" on:click={() => (infoText = settings[key].info ?? "")}>
+                                            <img draggable="false" alt="" src="/ui/panel/info.png" />
+                                        </button>
+                                        <button
+                                            class="gd_check"
+                                            role="checkbox"
+                                            aria-checked={$settings_writable[key].enabled}
+                                            on:click={(e) => toggle(key, !$settings_writable[key].enabled, e)}
+                                        >
+                                            <img
+                                                draggable="false"
+                                                alt=""
+                                                src={$settings_writable[key].enabled ? "/ui/CheckboxON.png" : "/ui/CheckboxOFF.png"}
+                                            />
+                                            <span>{settings[key].label.trim()}</span>
+                                        </button>
+                                    </div>
+                                {/each}
+                            </div>
+                        {/if}
+                    </div>
+
+                    <div class="gd_footer">
+                        <GDButton label="Reset" color="red" textSize={20} on:click={resetSettings} />
+                    </div>
+                </div>
+
+                <!-- the green X sits on the top-left corner of the window, half outside, like in the game -->
+                <button slot="corner" class="gd_close invis_button wiggle_button" aria-label="Close" on:click={() => (settingsOpen = false)}>
                     <img draggable="false" src="/ui/Close.png" alt="" />
                 </button>
 
-                <div class="gd_tabs">
-                    {#each TABS as name}
-                        <button class="gd_tabbtn" class:active={tab === name} on:click={() => (tab = name)}>{name}</button>
-                    {/each}
-                </div>
-
-                <div class="gd_pane">
-                    {#if tab === "Audio"}
-                        <div class="gd_row_label">Music volume</div>
-                        <div class="slider_row">
-                            <GDSlider
-                                value={$musicVolume}
-                                on:input={(e) => ($musicVolume = Math.round(e.detail * 100) / 100)}
-                            />
-                        </div>
-                    {:else}
-                        <div class="gd_grid" style:--cols={Object.keys(settings).filter((k) => settings[k].group === tab).length > 5 ? 2 : 1}>
-                            {#each Object.keys(settings).filter((k) => settings[k].group === tab) as key}
-                                <button
-                                    class="gd_check"
-                                    role="checkbox"
-                                    aria-checked={$settings_writable[key].enabled}
-                                    on:click={(e) => toggle(key, !$settings_writable[key].enabled, e)}
-                                >
-                                    <img
-                                        draggable="false"
-                                        alt=""
-                                        src={$settings_writable[key].enabled ? "/ui/CheckboxON.png" : "/ui/CheckboxOFF.png"}
-                                    />
-                                    <span>{settings[key].label.trim()}</span>
-                                </button>
-                            {/each}
-                        </div>
-                    {/if}
-                </div>
-
-                <div class="gd_footer">
-                    <GDButton label="Reset" color="red" textSize={20} on:click={resetSettings} />
-                </div>
-            </div>
+                {#if infoText !== null}
+                    <!-- svelte-ignore a11y-click-events-have-key-events -->
+                    <div class="gd_alert_back" on:click|self={() => (infoText = null)}>
+                        <GDPanel variant="brown" width="min(420px, 90%)">
+                            <div class="gd_alert">
+                                <div class="gd_alert_title">Info</div>
+                                <div class="gd_alert_text">{infoText}</div>
+                                <GDButton label="OK" color="green" on:click={() => (infoText = null)} />
+                            </div>
+                        </GDPanel>
+                    </div>
+                {/if}
             </GDPanel>
         </div>
     {/if}
@@ -207,16 +227,19 @@
     /* ---------- GD options window: blue-grey panel, tabs on top, two columns of checkboxes ---------- */
     .gd_options {
         position: relative;
+        height: 100%;
         display: flex;
         flex-direction: column;
-        gap: 12px;
-        padding: 0 6px 4px;
+        justify-content: space-between;
+        gap: 1vh;
     }
     .gd_close {
-        align-self: flex-start;
-        width: 46px;
-        height: 48px;
-        margin-bottom: -6px;
+        position: absolute;
+        top: calc(var(--bw, 24px) * -1.7);
+        left: calc(var(--bw, 24px) * -1.7);
+        width: 9.5vh;
+        height: 9.8vh;
+        z-index: 3;
         cursor: pointer;
     }
     .gd_close img {
@@ -228,16 +251,16 @@
         display: flex;
         flex-wrap: wrap;
         justify-content: center;
-        gap: 8px;
+        gap: 1.2vh;
     }
     .gd_tabbtn {
-        padding: 0 6px;
+        padding: 0 1vh;
         font-family: Pusab, Cabin, sans-serif;
-        font-size: max(11px, 2.50vh);
+        font-size: max(11px, 2.6vh);
         color: #fff;
         text-shadow: -0.2vh -0.2vh 0 #000, 0.2vh -0.2vh 0 #000, -0.2vh 0.2vh 0 #000, 0.2vh 0.2vh 0 #000, 0.3vh 0.4vh 0 rgba(0, 0, 0, 0.4);
-        border: 13px solid transparent;
-        border-image: url(/ui/panel/GJ_button_05.png) 26 fill / 13px / 0 stretch;
+        border: 1.8vh solid transparent;
+        border-image: url(/ui/panel/GJ_button_05.png) 26 fill / 1.8vh / 0 stretch;
         background: none;
         cursor: pointer;
     }
@@ -245,43 +268,95 @@
         border-image-source: url(/ui/panel/GJ_button_02.png);
     }
     .gd_pane {
-        overflow-y: auto;
-        padding: 6px 10px;
+        flex: 1;
+        padding: 1vh 2vh 0;
     }
     .gd_grid {
         display: grid;
-        grid-template-columns: repeat(var(--cols, 1), max-content);
-        justify-content: center;
-        gap: 8px 24px;
+        grid-template-columns: repeat(2, 1fr);
+        grid-auto-rows: 10.5vh;
+        column-gap: 3vh;
+    }
+    .gd_item {
+        position: relative;
+        display: flex;
+        align-items: center;
+    }
+    .gd_info {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 3.6vh;
+        height: 3.6vh;
+        padding: 0;
+        border: 0;
+        background: none;
+        cursor: pointer;
+        z-index: 1;
+    }
+    .gd_info img {
+        width: 100%;
+        height: 100%;
+        display: block;
     }
     .gd_check {
         display: flex;
         align-items: center;
-        gap: 12px;
-        padding: 2px 0;
+        gap: 1.8vh;
+        margin-left: 2.6vh;
+        padding: 0;
         background: none;
         border: 0;
         cursor: pointer;
         text-align: left;
     }
     .gd_check img {
-        width: 46px;
-        height: 46px;
+        width: 6.2vh;
+        height: 6.2vh;
         flex: none;
         object-fit: contain;
     }
     .gd_check span {
         font-family: Pusab, Cabin, sans-serif;
-        font-size: max(11px, 2.50vh);
+        font-size: max(10px, 2.5vh);
+        line-height: 1.15;
         color: #fff;
         text-shadow: -0.2vh -0.2vh 0 #000, 0.2vh -0.2vh 0 #000, -0.2vh 0.2vh 0 #000, 0.2vh 0.2vh 0 #000, 0.3vh 0.4vh 0 rgba(0, 0, 0, 0.4);
     }
     .gd_row_label {
         font-family: Pusab, Cabin, sans-serif;
-        font-size: max(12px, 2.78vh);
+        font-size: max(12px, 3vh);
         color: #fff;
         text-shadow: -0.2vh -0.2vh 0 #000, 0.2vh -0.2vh 0 #000, -0.2vh 0.2vh 0 #000, 0.2vh 0.2vh 0 #000, 0.3vh 0.4vh 0 rgba(0, 0, 0, 0.4);
-        margin-bottom: 8px;
+        margin-bottom: 1vh;
+    }
+    .gd_alert_back {
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: rgba(0, 0, 0, 0.45);
+    }
+    .gd_alert {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 1.2vh;
+        padding: 0 1vh 1vh;
+        text-align: center;
+    }
+    .gd_alert_title {
+        font-family: Pusab, Cabin, sans-serif;
+        font-size: max(14px, 3.6vh);
+        color: #fff;
+        text-shadow: -0.2vh -0.2vh 0 #000, 0.2vh -0.2vh 0 #000, -0.2vh 0.2vh 0 #000, 0.2vh 0.2vh 0 #000, 0.3vh 0.4vh 0 rgba(0, 0, 0, 0.4);
+    }
+    .gd_alert_text {
+        font-family: Cabin, Helvetica, sans-serif;
+        font-size: max(12px, 2.6vh);
+        color: #fff;
     }
     .gd_footer {
         display: flex;

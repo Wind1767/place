@@ -10,6 +10,7 @@
     // its content scrolls inside. Example: the Options window is 341 x 160.
     export let w: number | null = null
     export let h: number | null = null
+    export let noScroll = false
     $: src = variant === "brown" ? "/ui/panel/GJ_square01.png" : "/ui/panel/square05_505769.png"
     // solid colour under the sprite (same trick as GDBrowser): if a hairline gap ever appears between two slices, the
     // panel colour shows through instead of the page behind it
@@ -20,6 +21,7 @@
     class="gdpanel"
     class:fit
     class:fixed={w !== null && h !== null}
+    class:open={noScroll}
     style:--max={width}
     style:--w={w}
     style:--h={h}
@@ -29,6 +31,7 @@
     out:gdPopOut
 >
     <div class="inner"><slot /></div>
+    <slot name="corner" />
 </div>
 
 <style>
@@ -68,6 +71,9 @@
     }
     .gdpanel.fixed .inner {
         flex: 1;
+    }
+    .gdpanel.open .inner {
+        overflow: visible; /* fixed windows that never scroll */
     }
     .inner {
         min-height: 0;
