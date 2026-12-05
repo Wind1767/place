@@ -210,12 +210,12 @@
         display: flex;
         flex-direction: column;
         gap: 14px;
-        padding: 18px 20px 14px;
+        padding: 10px 14px 10px;
         box-sizing: border-box;
-        border: 4px solid #fff;
-        border-radius: 12px;
-        background: #3e4557;
-        box-shadow: inset 0 0 0 4px #2d3342, 0 6px 18px #000a;
+        /* GJ_square05 (9-slice, corner 52px of 160) recoloured to #505769, like the game does */
+        border: 26px solid transparent;
+        border-image: url(/ui/panel/square05_505769.png) 52 fill / 26px / 0 stretch;
+        filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.6));
     }
     .gd_close {
         position: absolute;
@@ -238,20 +238,19 @@
         gap: 8px;
     }
     .gd_tabbtn {
-        padding: 6px 14px;
+        padding: 0 6px;
         font-family: Pusab, Cabin, sans-serif;
         font-size: 18px;
         color: #fff;
         -webkit-text-stroke: 2px #000;
         paint-order: stroke fill;
-        background: #59627a;
-        border: 3px solid #1e2330;
-        border-radius: 8px;
-        box-shadow: 0 0 0 2px #fff;
+        border: 13px solid transparent;
+        border-image: url(/ui/panel/GJ_button_05.png) 26 fill / 13px / 0 stretch;
+        background: none;
         cursor: pointer;
     }
     .gd_tabbtn.active {
-        background: #22dcdc;
+        border-image-source: url(/ui/panel/GJ_button_02.png);
     }
     .gd_pane {
         overflow-y: auto;

@@ -516,11 +516,11 @@
         max-height: 94%;
         overflow-y: auto;
         box-sizing: border-box;
-        padding: 22px 24px 20px;
-        border: 4px solid #fff;
-        border-radius: 14px;
-        background: #9a5535;
-        box-shadow: inset 0 6px 0 #e58b3a, 0 6px 18px #000a;
+        padding: 0 8px 4px;
+        /* GJ_square01 (brown, 9-slice) exactly like the game's login popup */
+        border: 26px solid transparent;
+        border-image: url(/ui/panel/GJ_square01.png) 52 fill / 26px / 0 stretch;
+        filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.6));
     }
     .gd_login_form {
         display: flex;
