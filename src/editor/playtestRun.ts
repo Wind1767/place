@@ -4,8 +4,9 @@ import * as PIXI from "pixi.js"
 import HITBOXES from "../hitboxes.json"
 import { pixiApp } from "./app"
 import { vec } from "../utils/vector"
-import { settings } from "../settings/settings"
-import PARTS from "../playerParts.json"
+import { settings, getMusicVolume } from "../settings/settings"
+import RIGS from "../playerRigs.json"
+import BOOM from "../explosion.json"
 
 const SPEED = 311.58 // units per second (GD normal speed)
 const GRAVITY = 3449.5 // 0.958199 per tick at 60 ticks per second
@@ -59,6 +60,13 @@ export class Playtest {
 	private mode: Mode = "cube"
 	private gdir = 1 // 1 = gravity pulls down, -1 = up
 	private mini = false
+	private rig: { kind: "robot" | "spider"; holders: PIXI.Container[]; time: number; anim: string } | null = null
+	private fx: PIXI.Container | null = null
+	private bits: { s: PIXI.Sprite; vx: number; vy: number; life: number; max: number; spin: number; grow: number }[] = []
+	private booms: { s: PIXI.Sprite; t: number }[] = []
+	private trailAcc = 0
+	private audio: HTMLAudioElement | null = null
+	private editorMusic = false
 	private dash = 0 // seconds of dash left
 	private speed = SPEED
 	private facing = 1
@@ -84,6 +92,11 @@ export class Playtest {
 		cube.zOrder = 400
 		ed.addChild(cube)
 		this.cube = cube
+		const fx = new PIXI.Container()
+		fx.parentGroup = ed.layerGroup
+		fx.zOrder = 350
+		ed.addChild(fx)
+		this.fx = fx
 		const zoom = window.innerHeight / VIEW_HEIGHT
 		ed.zoomLevel = 8 * Math.log2(zoom)
 		document.body.classList.add("playtesting")
@@ -92,13 +105,17 @@ export class Playtest {
 		ed.selectableWorld.interactiveChildren = false
 		this.respawn()
 		this.state = "running"
+		this.startMusic()
 		pixiApp.app.ticker.add(this.tick)
 	}
 
 	pause(on: boolean) {
 		if (this.state === "idle") return
 		this.state = on ? "paused" : "running"
-		if (on) this.left = this.right = this.jump = false
+		if (on) {
+			this.left = this.right = this.jump = false
+			this.audio?.pause()
+		} else this.audio?.play().catch(() => {})
 	}
 
 	stop() {
@@ -112,6 +129,16 @@ export class Playtest {
 		ed0.selectableWorld.interactiveChildren = true
 		this.cube?.destroy()
 		this.cube = null
+		this.fx?.destroy({ children: true })
+		this.fx = null
+		this.bits = []
+		this.booms = []
+		this.rig = null
+		if (this.audio) {
+			this.audio.pause()
+			this.audio = null
+		}
+		if (this.editorMusic) pixiApp.playMusic()
 		const ed = pixiApp.editorNode
 		if (this.saved) {
 			ed.zoomLevel = this.saved.zoom
@@ -127,6 +154,7 @@ export class Playtest {
 	}
 
 	private respawn() {
+		if (this.audio) this.audio.currentTime = 0
 		this.x = this.startX
 		this.y = this.half
 		this.vx = this.vy = 0
@@ -147,7 +175,9 @@ export class Playtest {
 	// ---------- look of each gamemode (real Geometry Dash icons, tinted with the default colours) ----------
 	private setMode(mode: Mode) {
 		this.mode = mode
+		this.rig = null
 		if (!this.cube) return
+		this.cube.sortableChildren = false
 		for (const c of this.cube.removeChildren()) c.destroy()
 		const part = (name: string, tint: number, x = 0, y = 0, k = 0.5, alpha = 1) => {
 			const s = PIXI.Sprite.from(`/gd/player/${name}.png`)
@@ -162,11 +192,10 @@ export class Playtest {
 			C = 0x00ffff
 		// robot / spider: all their parts (legs, head, torso) placed like in the game's idle pose
 		const rig = (kind: "robot" | "spider") => {
-			for (const p of (PARTS as any)[kind]) {
+			const holders: PIXI.Container[] = []
+			this.cube!.sortableChildren = true
+			for (const p of (RIGS as any)[kind].parts) {
 				const holder = new PIXI.Container()
-				holder.position.set(p.p[0], p.p[1])
-				holder.rotation = (-p.r * Math.PI) / 180 // the file turns clockwise, the editor world is y-up
-				holder.scale.set(p.s[0] * (p.f ? -1 : 1), p.s[1])
 				for (const [name, off, tint] of [[p.t, p.o, G], [p.t2, p.o2, C]] as any) {
 					if (!name) continue
 					const s = PIXI.Sprite.from(`/gd/player/parts/${name}`)
@@ -176,8 +205,11 @@ export class Playtest {
 					s.tint = tint
 					holder.addChild(s)
 				}
+				holders.push(holder)
 				this.cube!.addChild(holder)
 			}
+			this.rig = { kind, holders, time: 0, anim: "" }
+			this.poseRig(0)
 		}
 		if (mode === "cube") (part("cube_1", G), part("cube_2", C))
 		else if (mode === "ship") (part("cube_1", G, 3, 7, 0.27), part("cube_2", C, 3, 7, 0.27), part("ship_1", G, 0, -3))
@@ -256,6 +288,7 @@ export class Playtest {
 	// ---------- simulation ----------
 	private step(dt: number) {
 		if (this.state !== "running" || !this.cube) return
+		this.updateFx(dt)
 		if (this.dead > 0) {
 			this.dead -= dt
 			if (this.dead <= 0) this.respawn()
@@ -264,6 +297,8 @@ export class Playtest {
 		const n = Math.ceil(dt / (1 / 240))
 		for (let i = 0; i < n && this.dead <= 0; i++) this.sim(dt / n)
 		this.jumpEdge = false
+		this.trail(dt)
+		this.poseRig(dt)
 		this.draw(dt)
 		this.focus(false)
 	}
@@ -426,8 +461,127 @@ export class Playtest {
 	}
 
 	private die() {
+		this.explode()
 		this.dead = 0.6
 		if (this.cube) this.cube.visible = false
+	}
+
+	// ---------- robot / spider animation (frames come from the Web Dashers AnimDesc files) ----------
+	private poseRig(dt: number) {
+		const r = this.rig
+		if (!r) return
+		const air = !this.onGround
+		let anim = "idle"
+		if (air) anim = this.vy * this.gdir > 0 ? "jump" : "fall"
+		else if (Math.abs(this.vx) > 1) anim = "run"
+		if (anim !== r.anim) {
+			r.anim = anim
+			r.time = 0
+		}
+		const frames = (RIGS as any)[r.kind].anims[anim] as number[][][]
+		if (!frames?.length) return
+		r.time += dt
+		const fps = anim === "run" ? 36 : 24
+		const i = Math.floor(r.time * fps) % frames.length
+		frames[i].forEach((f, k) => {
+			const h = r.holders[k]
+			if (!h || !f) return
+			h.position.set(f[0], f[1])
+			h.scale.set(f[2] * (f[5] ? -1 : 1), f[3])
+			h.rotation = (-f[4] * Math.PI) / 180
+			h.zIndex = f[6]
+		})
+	}
+
+	// ---------- trail particles and death effect ----------
+	private bit(x: number, y: number, vx: number, vy: number, size: number, life: number, tint: number, spin = 0, grow = 0) {
+		if (!this.fx) return
+		const s = new PIXI.Sprite(PIXI.Texture.WHITE)
+		s.anchor.set(0.5)
+		s.width = s.height = size
+		s.tint = tint
+		s.position.set(x, y)
+		this.fx.addChild(s)
+		this.bits.push({ s, vx, vy, life, max: life, spin, grow })
+	}
+
+	private updateFx(dt: number) {
+		for (let i = this.bits.length - 1; i >= 0; i--) {
+			const b = this.bits[i]
+			b.life -= dt
+			if (b.life <= 0) {
+				b.s.destroy()
+				this.bits.splice(i, 1)
+				continue
+			}
+			b.s.x += b.vx * dt
+			b.s.y += b.vy * dt
+			b.s.rotation += b.spin * dt
+			b.s.alpha = b.life / b.max
+			if (b.grow) b.s.scale.set(b.s.scale.x * (1 + b.grow * dt))
+		}
+		for (let i = this.booms.length - 1; i >= 0; i--) {
+			const e = this.booms[i]
+			e.t += dt
+			const n = Math.floor(e.t * 30)
+			if (n >= BOOM.length) {
+				e.s.destroy()
+				this.booms.splice(i, 1)
+				continue
+			}
+			e.s.texture = PIXI.Texture.from(`/gd/fx/${(BOOM as any)[n].f}`)
+		}
+	}
+
+	private trail(dt: number) {
+		if (this.dead > 0) return
+		this.trailAcc += dt
+		const moving = Math.abs(this.vx) > 1 || !this.onGround || this.mode === "ship"
+		while (this.trailAcc > 0.018) {
+			this.trailAcc -= 0.018
+			if (!moving) continue
+			const k = this.mini ? 0.6 : 1
+			const back = -this.facing
+			const jitter = (Math.random() - 0.5) * 10 * k
+			if (this.mode === "ship" || this.mode === "ufo") {
+				// flame out of the back
+				this.bit(this.x + back * 18 * k, this.y - 5 * this.gdir * k + jitter, back * 70, jitter * 3, 5 * k, 0.35, 0xffb000, 0, 0)
+			} else if (this.onGround) {
+				// dust kicked up by the feet
+				this.bit(this.x + back * 10 * k, this.y - this.gdir * (this.half - 1), back * 40, this.gdir * (10 + Math.random() * 30), 4 * k, 0.4, 0x7dff00)
+			} else {
+				this.bit(this.x + back * 8 * k, this.y + jitter, back * 20, 0, 6 * k, 0.4, 0x7dff00)
+			}
+		}
+	}
+
+	private explode() {
+		if (!this.fx) return
+		const s = new PIXI.Sprite(PIXI.Texture.from(`/gd/fx/${(BOOM as any)[0].f}`))
+		s.anchor.set(0.5)
+		s.scale.set(0.5, -0.5)
+		s.tint = 0x7dff00
+		s.position.set(this.x, this.y)
+		this.fx.addChild(s)
+		this.booms.push({ s, t: 0 })
+		// shards flying out of the cube
+		for (let i = 0; i < 14; i++) {
+			const a = Math.random() * Math.PI * 2
+			const v = 120 + Math.random() * 260
+			this.bit(this.x, this.y, Math.cos(a) * v, Math.sin(a) * v + 80, 5 + Math.random() * 6, 0.55 + Math.random() * 0.3, i % 2 ? 0x7dff00 : 0x00ffff, (Math.random() - 0.5) * 12)
+		}
+	}
+
+	private startMusic() {
+		this.editorMusic = !!pixiApp.playingMusic
+		if (this.editorMusic) pixiApp.stopMusic()
+		try {
+			const a = new Audio("/gd/music/StereoMadness.mp3")
+			a.loop = true
+			a.volume = Math.max(0, Math.min(1, Number(getMusicVolume()) || 0.5))
+			this.audio = a
+			a.play().catch(() => {})
+		} catch {}
 	}
 
 	private draw(dt: number) {
