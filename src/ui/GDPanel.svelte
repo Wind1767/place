@@ -33,13 +33,15 @@
         box-sizing: border-box;
         width: var(--max);
         max-width: 100%;
-        max-height: calc((100dvh - 16px) / var(--ui-zoom, 1));
-        zoom: var(--ui-zoom, 1);
+        max-height: calc(100dvh - 16px);
         display: flex;
         flex-direction: column;
-        border: 26px solid transparent;
-        border-image: var(--src) 52 fill / 26px / 0 stretch;
-        filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.6));
+        /* The border is a whole number of pixels (24px, or 18px on phones where --ui-zoom is 0.75). A fractional
+           border width, or a CSS zoom / filter on this element, makes the browser draw hairline gaps between the
+           nine slices. So: no zoom and no filter here. */
+        --bw: calc(24px * var(--ui-zoom, 1));
+        border: var(--bw) solid transparent;
+        border-image: var(--src) 52 fill / var(--bw) / 0 stretch;
         color: #fff;
     }
     .gdpanel.fit {
@@ -52,10 +54,11 @@
         --u: min(calc(100vw / 568), calc(100dvh / 320));
         width: calc(var(--w) * var(--u));
         height: calc(var(--h) * var(--u));
+        width: round(calc(var(--w) * var(--u)), 1px); /* whole pixels: no seams between the slices */
+        height: round(calc(var(--h) * var(--u)), 1px);
         min-width: 0;
         max-width: 100%;
         max-height: calc(100dvh - 16px);
-        zoom: 1;
     }
     .gdpanel.fixed .inner {
         flex: 1;
@@ -66,5 +69,6 @@
         overflow-x: hidden;
         -webkit-overflow-scrolling: touch;
         padding: 0 4px;
+        zoom: var(--ui-zoom, 1); /* content only, never the frame */
     }
 </style>
