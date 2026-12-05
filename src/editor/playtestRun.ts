@@ -8,14 +8,20 @@ import { settings } from "../settings/settings"
 import PARTS from "../playerParts.json"
 
 const SPEED = 311.58 // units per second (GD normal speed)
-const GRAVITY = 2794
-const JUMP = 603
-const FALL_MAX = 810
+const GRAVITY = 3449.5 // 0.958199 per tick at 60 ticks per second
+const JUMP = 670.8 // 11.180032 per tick
+const FALL_MAX = 900
 const HALF = 15 // the cube is 30 x 30
 const HURT = 12 // smaller box used against hazards
 const VIEW_HEIGHT = 360 // world units visible from top to bottom
-const PADS: Record<number, number> = { 35: 864, 140: 570, 1332: 1080 }
-const ORBS: Record<number, number> = { 36: 603, 141: 440, 1333: 860 }
+const PADS: Record<number, number> = { 35: 960, 140: 600, 1332: 1200 } // yellow, pink, red launch speeds
+const ORBS: Record<number, number> = { 36: 670.8, 141: 432, 1333: 864 } // yellow, pink, red
+const FLIP_PADS = new Set([67]) // blue pad: flips gravity and launches
+const FLIP_ORBS: Record<number, number> = { 84: 120, 1022: 450 } // blue, green: flip gravity (green also boosts)
+const DASH_ORBS = new Set([1704, 1751]) // green / pink dash: a quick burst forward
+const SPEEDS: Record<number, number> = { 200: 251.16, 201: 311.58, 202: 387.42, 203: 468, 1334: 576 } // speed portals
+const SIZE_PORTALS: Record<number, boolean> = { 99: false, 101: true } // normal / mini
+const MIRROR_PORTALS = new Set([45, 46]) // only change the look of the level in the real game: nothing to do here
 
 const CEIL = 330 // ceiling (units) for every mode except a cube with normal gravity
 // gamemode portals (wave 660 and swing 1933 are not playable here: the portal stays, but it does nothing)
@@ -34,6 +40,12 @@ export class Playtest {
 	right = false
 	jump = false
 
+	private get half() {
+		return this.mini ? 9 : HALF
+	}
+	private get hurt() {
+		return this.mini ? 7 : HURT
+	}
 	private x = 0
 	private y = HALF
 	private vx = 0
@@ -46,6 +58,10 @@ export class Playtest {
 	private jumpEdge = false
 	private mode: Mode = "cube"
 	private gdir = 1 // 1 = gravity pulls down, -1 = up
+	private mini = false
+	private dash = 0 // seconds of dash left
+	private speed = SPEED
+	private facing = 1
 	private boost = 0 // robot: how long the jump can still be held
 	private cube: PIXI.Container | null = null
 	private saved: { zoom: number; cam: PIXI.Point | { x: number; y: number } } | null = null
@@ -112,13 +128,16 @@ export class Playtest {
 
 	private respawn() {
 		this.x = this.startX
-		this.y = HALF
+		this.y = this.half
 		this.vx = this.vy = 0
 		this.onGround = true
 		this.spin = 0
 		this.used.clear()
 		this.gdir = 1
 		this.boost = 0
+		this.mini = false
+		this.dash = 0
+		this.speed = SPEED
 		this.setMode("cube")
 		// climb out of anything solid the spawn point lies in
 		for (let i = 0; i < 80 && this.solids(this.x, this.y).length; i++) this.y += 30
@@ -188,7 +207,7 @@ export class Playtest {
 			for (const node of chunk.children as any[]) {
 				const o = node.obj
 				if (!o || Math.abs(o.x - this.x) > 200 || Math.abs(o.y - this.y) > 400) continue
-				const h = (HITBOXES as any)[o.id] ?? (PORTALS[o.id] || GRAVITY_PORTALS[o.id] ? { k: "portal", w: 34, h: 86 } : null)
+				const h = (HITBOXES as any)[o.id] ?? (PORTALS[o.id] || GRAVITY_PORTALS[o.id] || SIZE_PORTALS[o.id] !== undefined || SPEEDS[o.id] || MIRROR_PORTALS.has(o.id) ? { k: "portal", w: 34, h: 86 } : null)
 				if (!h) continue
 				const s = o.scale || 1
 				out.push({
@@ -212,7 +231,7 @@ export class Playtest {
 		return this.near()
 			.filter((b) => b.kind === "solid")
 			.map((b) => this.bounds(b))
-			.filter((a) => x + HALF > a.l + 0.01 && x - HALF < a.rt - 0.01 && y + HALF > a.bt + 0.01 && y - HALF < a.tp - 0.01)
+			.filter((a) => x + this.half > a.l + 0.01 && x - this.half < a.rt - 0.01 && y + this.half > a.bt + 0.01 && y - this.half < a.tp - 0.01)
 	}
 
 	// exact test of the player's small box against a hazard / special (rotated rectangle or circle)
@@ -250,7 +269,14 @@ export class Playtest {
 	}
 
 	private sim(dt: number) {
-		this.vx = ((this.right ? 1 : 0) - (this.left ? 1 : 0)) * SPEED
+		const dirIn = (this.right ? 1 : 0) - (this.left ? 1 : 0)
+		if (dirIn) this.facing = dirIn
+		this.vx = dirIn * this.speed
+		if (this.dash > 0) {
+			// dash orb: a burst forward with no gravity
+			this.dash -= dt
+			this.vx = this.facing * this.speed * 1.9
+		}
 		const things = this.near()
 		const s = this.gdir
 		const mode = this.mode
@@ -285,7 +311,8 @@ export class Playtest {
 
 		// ---- gravity / thrust ----
 		const g = this.gdir
-		if (mode === "ship") {
+		if (this.dash > 0) this.vy = 0
+		else if (mode === "ship") {
 			this.vy += (this.jump ? g : -g) * (this.jump ? 1500 : 1100) * dt
 			this.vy = Math.max(-380, Math.min(380, this.vy))
 		} else {
@@ -300,54 +327,78 @@ export class Playtest {
 		this.y += this.vy * dt
 		this.onGround = false
 		const ceilOn = mode !== "cube" || g < 0
-		if (this.y - HALF <= 0) {
-			this.y = HALF
+		if (this.y - this.half <= 0) {
+			this.y = this.half
 			if (this.vy < 0) this.vy = 0
 			if (g > 0) this.onGround = true
 		}
-		if (ceilOn && this.y + HALF >= CEIL) {
-			this.y = CEIL - HALF
+		if (ceilOn && this.y + this.half >= CEIL) {
+			this.y = CEIL - this.half
 			if (this.vy > 0) this.vy = 0
 			if (g < 0) this.onGround = true
 		}
 		for (const a of this.solids(this.x, this.y)) {
-			if (this.vy <= 0 && prevY - HALF >= a.tp - 4) {
-				this.y = a.tp + HALF
+			if (this.vy <= 0 && prevY - this.half >= a.tp - 4) {
+				this.y = a.tp + this.half
 				this.vy = 0
 				if (g > 0) this.onGround = true
-			} else if (this.vy >= 0 && prevY + HALF <= a.bt + 4) {
-				this.y = a.bt - HALF
+			} else if (this.vy >= 0 && prevY + this.half <= a.bt + 4) {
+				this.y = a.bt - this.half
 				this.vy = 0
 				if (g < 0) this.onGround = true
 			}
 		}
 
 		// ---- horizontal: blocks stop the cube ----
-		this.x = Math.max(HALF, this.x + this.vx * dt)
+		this.x = Math.max(this.half, this.x + this.vx * dt)
 		for (const a of this.solids(this.x, this.y)) {
-			if (this.vx > 0) this.x = a.l - HALF
-			else if (this.vx < 0) this.x = a.rt + HALF
+			if (this.vx > 0) this.x = a.l - this.half
+			else if (this.vx < 0) this.x = a.rt + this.half
 		}
 
 		// ---- hazards, portals, pads and rings ----
 		for (const b of things) {
-			if (b.kind === "hazard" && !settings.noclip?.enabled && this.touches(b, HURT)) return this.die()
+			if (b.kind === "hazard" && !settings.noclip?.enabled && this.touches(b, this.hurt)) return this.die()
 			const key = Math.round(b.cx * 7 + b.cy * 13)
 			if (b.kind === "portal") {
-				if (!this.touches(b, HALF)) continue
+				if (!this.touches(b, this.half)) continue
 				if (PORTALS[b.id] && PORTALS[b.id] !== this.mode) this.enterMode(PORTALS[b.id])
 				else if (GRAVITY_PORTALS[b.id] !== undefined) this.gdir = GRAVITY_PORTALS[b.id]
+				else if (SIZE_PORTALS[b.id] !== undefined) this.mini = SIZE_PORTALS[b.id]
+				else if (SPEEDS[b.id]) this.speed = SPEEDS[b.id]
+				// mirror portals (45 / 46), wave (660) and swing: nothing to do in this platformer
 			} else if (b.kind === "special") {
-				const hit = this.touches(b, HALF)
-				if (!hit) this.used.delete(key)
-				else if (PADS[b.id] && !this.used.has(key)) {
+				const hit = this.touches(b, this.half)
+				if (!hit) {
+					this.used.delete(key)
+					continue
+				}
+				if (this.used.has(key)) continue
+				if (PADS[b.id]) {
 					this.used.add(key)
 					this.vy = this.gdir * PADS[b.id]
 					this.onGround = false
-				} else if (ORBS[b.id] && edge && !this.used.has(key)) {
+				} else if (FLIP_PADS.has(b.id)) {
+					this.used.add(key)
+					this.gdir = -this.gdir
+					this.vy = this.gdir * 480
+					this.onGround = false
+				} else if (edge && ORBS[b.id]) {
 					this.used.add(key)
 					this.vy = this.gdir * ORBS[b.id]
 					this.onGround = false
+				} else if (edge && FLIP_ORBS[b.id] !== undefined) {
+					this.used.add(key)
+					this.gdir = -this.gdir
+					this.vy = -this.gdir * FLIP_ORBS[b.id]
+					this.onGround = false
+				} else if (edge && b.id === 1330) {
+					// black orb: slams you toward the ground
+					this.used.add(key)
+					this.vy = -this.gdir * 900
+				} else if (edge && DASH_ORBS.has(b.id)) {
+					this.used.add(key)
+					this.dash = 0.28
 				}
 			}
 		}
@@ -365,7 +416,7 @@ export class Playtest {
 		let y = this.y
 		for (let d = 4; d <= 400; d += 4) {
 			const ny = this.y + dir * d
-			if (ny - HALF < 0 || ny + HALF > CEIL || this.solids(this.x, ny).length) break
+			if (ny - this.half < 0 || ny + this.half > CEIL || this.solids(this.x, ny).length) break
 			y = ny
 		}
 		this.y = y
@@ -384,7 +435,9 @@ export class Playtest {
 		this.cube.visible = true
 		this.cube.position.set(this.x, this.y)
 		const m = this.mode
-		this.cube.scale.y = m === "ball" ? 1 : this.gdir // mirror vertically when gravity is flipped
+		const k = this.mini ? 0.6 : 1
+		this.cube.scale.x = k
+		this.cube.scale.y = (m === "ball" ? 1 : this.gdir) * k // mirror vertically when gravity is flipped
 		if (m === "ship") this.cube.rotation = Math.atan2(this.vy, 300) * 0.8
 		else if (m === "cube") {
 			if (this.onGround) this.spin = Math.round(this.spin / (Math.PI / 2)) * (Math.PI / 2)

@@ -25,7 +25,7 @@ The play button in the left column of corner buttons starts a platformer **right
 code: simple cube physics using `src/hitboxes.json`, nothing is borrowed from Web Dashers at runtime). It starts at the left edge
 of your screen. Press the same button again to pause / resume; the button next to it ends the playtest (Esc also does).
 Controls: **A / D** or the **arrow keys** move, **W / Up / Space** or a click / tap anywhere jumps. Touch screens also show two move buttons.
-Gamemode portals switch between cube, ship, ball, UFO, robot and spider (hold to fly the ship; tap to flip the ball, hop the UFO, or teleport the spider; hold to charge the robot jump). Gravity portals work too. Wave and swing portals are kept but do nothing (no platformer version). Hazards send you back to the start; yellow / pink / red pads and rings are supported.
+Gamemode portals switch between cube, ship, ball, UFO, robot and spider (hold to fly the ship; tap to flip the ball, hop the UFO, or teleport the spider; hold to charge the robot jump). Gravity portals, size portals (mini), pads (yellow, pink, red, blue = flips gravity) and rings (yellow, pink, red, blue, green, black, dash) work too. Physics uses the real GD values (jump height about 2.2 blocks). Wave and swing portals are kept but do nothing (no platformer version). Hazards send you back to the start; yellow / pink / red pads and rings are supported.
 
 Notes: the playtest uses the objects the editor has loaded (staged objects are not included). Triggers and groups do not exist yet.
 
