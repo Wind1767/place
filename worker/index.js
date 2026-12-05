@@ -85,7 +85,8 @@ const json = (data, status = 200, headers = {}) =>
     status,
     headers: { "content-type": "application/json", "cache-control": "no-store", ...headers },
   });
-const err = (status, error) => json({ error }, status);
+// `error` is the short generic message shown to the player; `detail` is the technical reason, only printed in the browser console
+const err = (status, error, detail) => json(detail ? { error, detail: String(detail).slice(0, 300) } : { error }, status);
 
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 const digest = async (algo, s) => hex(await crypto.subtle.digest(algo, new TextEncoder().encode(s)));
@@ -280,16 +281,13 @@ async function login(req, env) {
     try {
       r = await gdLogin(env, username.trim(), password);
     } catch {
-      return err(502, "Could not reach the Geometry Dash servers");
+      return err(502, "Login failed, please try again later", e);
     }
   }
   if (!r.ok) {
-    return err(
-      r.blocked ? 502 : 401,
-      r.blocked
-        ? "Geometry Dash servers are unreachable or blocking this server (set GD_SERVER to a proxy)"
-        : "Wrong Geometry Dash username or password"
-    );
+    return r.blocked
+      ? err(502, "Login failed, please try again later", `Geometry Dash servers are unreachable or blocking this server (set GD_SERVER to a proxy): ${r.raw}`)
+      : err(401, "Wrong username or password", `GD replied: ${r.raw}`);
   }
   const name = virtual ? VIRTUAL_ADMIN_NAME : await gdUserName(env, r.accountID, username.trim(), r.server);
   const now = Date.now();
@@ -1095,6 +1093,6 @@ async function handle(req, env, ctx) {
       return err(404, "Not found");
     } catch (e) {
       console.error(e);
-      return err(500, "Server error");
+      return err(500, "Something went wrong, please try again", e && e.message ? e.message : e);
     }
 }

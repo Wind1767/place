@@ -18,7 +18,14 @@ export async function api<T = any>(path: string, body?: unknown): Promise<T> {
     try {
         data = await res.json()
     } catch {}
-    if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`)
+    if (!res.ok) {
+        // players only see the short message; the technical reason goes to the console as "[Login]: ..."
+        const label = path.split(/[?/]/)[0]
+        console.error(
+            `[${label.charAt(0).toUpperCase()}${label.slice(1)}]: ${data?.detail || data?.error || `HTTP ${res.status}`}`
+        )
+        throw new Error(data?.error || `HTTP ${res.status}`)
+    }
     return data as T
 }
 
