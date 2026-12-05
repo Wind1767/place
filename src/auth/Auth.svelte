@@ -180,6 +180,10 @@
                     <div class="gd_login_note">
                         Use your Geometry Dash account. The password is only sent to the Geometry Dash servers to check it, it is never stored.
                     </div>
+                    <div class="gd_login_register">
+                        Don't have an account?
+                        <a href="https://boomlings.com/database/accounts/register.php" target="_blank" rel="noopener noreferrer">Create one</a>
+                    </div>
                     <div class="gd_login_buttons">
                         <GDButton label="Cancel" color="green" on:click={() => (loginPopupVisible = false)} />
                         <GDButton label="Login" color="green" type="submit" disabled={showLoader} />
@@ -513,6 +517,7 @@
 
     /* ---------- GD login popup ---------- */
     .gd_login {
+        --g: min(1dvh, 0.563vw); /* same unit as the GD panels, so portrait phones do not blow the text up */
         position: relative;
         padding: 0 8px 4px;
     }
@@ -527,16 +532,16 @@
     .gd_login_title {
         text-align: center;
         font-family: Pusab, Cabin, sans-serif;
-        font-size: max(20px, 4.72vh);
+        font-size: max(20px, calc(4.72 * var(--g)));
         color: #fff;
-        text-shadow: -0.2vh -0.2vh 0 #000, 0.2vh -0.2vh 0 #000, -0.2vh 0.2vh 0 #000, 0.2vh 0.2vh 0 #000, 0.3vh 0.4vh 0 rgba(0, 0, 0, 0.4);
+        text-shadow: calc(-0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(-0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000, calc(0.3 * var(--g)) calc(0.4 * var(--g)) 0 rgba(0, 0, 0, 0.4);
         margin-bottom: 4px;
     }
     .gd_login_label {
         font-family: Pusab, Cabin, sans-serif;
-        font-size: max(13px, 3.06vh);
+        font-size: max(13px, calc(3.06 * var(--g)));
         color: #fff;
-        text-shadow: -0.2vh -0.2vh 0 #000, 0.2vh -0.2vh 0 #000, -0.2vh 0.2vh 0 #000, 0.2vh 0.2vh 0 #000, 0.3vh 0.4vh 0 rgba(0, 0, 0, 0.4);
+        text-shadow: calc(-0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(-0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000, calc(0.3 * var(--g)) calc(0.4 * var(--g)) 0 rgba(0, 0, 0, 0.4);
         margin-top: 6px;
     }
     .gd_input {
@@ -547,22 +552,34 @@
         color: #fff;
         text-align: center;
         font-family: Pusab, Cabin, sans-serif;
-        font-size: max(17px, 3.89vh);
+        font-size: max(17px, calc(3.89 * var(--g)));
         padding: 0 12px;
+        width: 100%;
         box-sizing: border-box;
         user-select: text;
     }
     .gd_input::placeholder {
         color: #6fa2ff;
-        text-shadow: -0.2vh -0.2vh 0 #000, 0.2vh -0.2vh 0 #000, -0.2vh 0.2vh 0 #000, 0.2vh 0.2vh 0 #000, 0.3vh 0.4vh 0 rgba(0, 0, 0, 0.4);
+        text-shadow: calc(-0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(-0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000, calc(0.3 * var(--g)) calc(0.4 * var(--g)) 0 rgba(0, 0, 0, 0.4);
         opacity: 1;
     }
     .gd_login_note {
         font-family: Cabin, Helvetica, sans-serif;
-        font-size: max(8px, 1.94vh);
+        font-size: max(8px, calc(1.94 * var(--g)));
         color: rgba(255, 255, 255, 0.8);
         text-align: center;
         margin: 8px 0 4px;
+    }
+    .gd_login_register {
+        text-align: center;
+        font-family: Cabin, Helvetica, sans-serif;
+        font-size: max(9px, calc(2.2 * var(--g)));
+        color: #fff;
+    }
+    .gd_login_register a {
+        color: #6fa2ff;
+        font-weight: bold;
+        text-decoration: underline;
     }
     .gd_login_buttons {
         display: flex;
