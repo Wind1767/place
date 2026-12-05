@@ -7,6 +7,22 @@ export const syncClock = (serverTime: number) => {
 }
 export const serverToLocal = (t: number) => (t ? t + skew : 0)
 
+// Background polling can fail for a long time (server / database down): print each distinct error once a minute,
+// instead of one line per request, so the console stays readable.
+const lastLogged = new Map<string, number>()
+const suppressed = new Map<string, number>()
+export function logOnce(key: string, ...args: unknown[]) {
+	const now = Date.now()
+	if (now - (lastLogged.get(key) ?? 0) < 60000) {
+		suppressed.set(key, (suppressed.get(key) ?? 0) + 1)
+		return
+	}
+	lastLogged.set(key, now)
+	const n = suppressed.get(key) ?? 0
+	suppressed.delete(key)
+	console.error(...args, n ? `(+${n} more in the last minute)` : "")
+}
+
 export async function api<T = any>(path: string, body?: unknown): Promise<T> {
     const res = await fetch(`/api/${path}`, {
         method: body === undefined ? "GET" : "POST",
@@ -21,7 +37,8 @@ export async function api<T = any>(path: string, body?: unknown): Promise<T> {
     if (!res.ok) {
         // players only see the short message; the technical reason goes to the console as "[Login]: ..."
         const label = path.split(/[?/]/)[0]
-        console.error(
+        logOnce(
+            "api:" + label,
             `[${label.charAt(0).toUpperCase()}${label.slice(1)}]: ${data?.detail || data?.error || `HTTP ${res.status}`}`
         )
         throw new Error(data?.error || `HTTP ${res.status}`)

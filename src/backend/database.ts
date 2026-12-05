@@ -12,6 +12,7 @@ import {
 import {
     api,
     deleteObjects,
+    logOnce,
     placeObject,
     placeObjects,
     serverToLocal,
@@ -88,7 +89,7 @@ async function fetchChunk(name: string, h: ChunkHandlers) {
         )
         if (chunkSubs.get(name) === h) h.sync(r.objects)
     } catch (e) {
-        console.error("chunk load failed", name, e)
+        logOnce("chunk", "chunk load failed", name, e)
     }
 }
 
@@ -107,6 +108,8 @@ export function subscribeChunk(name: string, h: ChunkHandlers) {
 
 let lastSeq = -1
 let polling = false
+let pollFailures = 0
+let pollSkip = 0
 let pollAgain = false
 export async function pollChangesNow() {
     // a call made while a poll is running used to be dropped, so an object placed right then only
@@ -149,10 +152,12 @@ export async function pollChangesNow() {
                 else h.remove(c.key, c.by)
             }
             lastSeq = r.seq
+            pollFailures = 0
             if (!r.more) break
         }
     } catch (e) {
-        console.error("changes poll failed", e)
+        pollFailures++
+        logOnce("changes", "changes poll failed", e)
     } finally {
         polling = false
         if (pollAgain) {
@@ -162,7 +167,11 @@ export async function pollChangesNow() {
     }
 }
 setInterval(() => {
-    if (!document.hidden && chunkSubs.size > 0) pollChangesNow()
+    if (document.hidden || chunkSubs.size === 0) return
+    // back off while the server keeps failing (4 s, 8 s, 16 s ... up to 32 s)
+    if (pollFailures > 0 && pollSkip++ < Math.min(2 ** (pollFailures - 1) - 1, 7)) return
+    pollSkip = 0
+    pollChangesNow()
 }, 4000)
 
 export const initChunkBehavior = (

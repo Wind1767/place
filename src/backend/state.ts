@@ -1,6 +1,6 @@
 // Shared state fetched from /api/state (replaces Firebase's onValue listeners)
 import { writable } from "svelte/store"
-import { api, syncClock } from "./init"
+import { api, logOnce, syncClock } from "./init"
 import { applyMe } from "./auth"
 import defaultColors from "../defaultColors.json"
 import { toast } from "../ui/notify"
@@ -97,14 +97,22 @@ export async function refreshState() {
         totals.set({ placed: s.totalPlaced, deleted: s.totalDeleted })
         colorChanges.set(s.colors)
         applyMe(s.me)
+        stateFailures = 0
     } catch (e) {
-        console.error("state refresh failed", e)
+        stateFailures++
+        logOnce("state", "state refresh failed", e)
     } finally {
         resolveReady()
     }
 }
 
+let stateFailures = 0
+let stateSkip = 0
 refreshState()
 setInterval(() => {
-    if (!document.hidden) refreshState()
+    if (document.hidden) return
+    // while the server keeps failing, back off (15 s, 30 s, 60 s ... up to 2 min) instead of hammering it
+    if (stateFailures > 0 && stateSkip++ < Math.min(2 ** (stateFailures - 1) - 1, 7)) return
+    stateSkip = 0
+    refreshState()
 }, 15000)
