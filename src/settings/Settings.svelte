@@ -13,7 +13,7 @@
     import GDText from "../ui/GDText.svelte"
     import GDCheckbox from "../ui/GDCheckbox.svelte"
     import GDButton from "../ui/GDButton.svelte"
-    import FramePanel from "../ui/FramePanel.svelte"
+    import GDPanel from "../ui/GDPanel.svelte"
 
     const TABS = [...SETTING_GROUPS, "Audio"]
     const HINTS: Record<string, string> = {
@@ -54,6 +54,7 @@
     {#if settingsOpen}
         <!-- svelte-ignore a11y-click-events-have-key-events -->
         <div class="overlay" on:click|self={() => (settingsOpen = false)}>
+            <GDPanel variant="blue" width="min(860px, 100%)">
             <div class="gd_options">
                 <button class="gd_close invis_button wiggle_button" aria-label="Close" on:click={() => (settingsOpen = false)}>
                     <img draggable="false" src="/ui/Close.png" alt="" />
@@ -75,7 +76,7 @@
                             />
                         </div>
                     {:else}
-                        <div class="gd_grid">
+                        <div class="gd_grid" style:--cols={Object.keys(settings).filter((k) => settings[k].group === tab).length > 5 ? 2 : 1}>
                             {#each Object.keys(settings).filter((k) => settings[k].group === tab) as key}
                                 <button
                                     class="gd_check"
@@ -99,6 +100,7 @@
                     <GDButton label="Reset" color="red" textSize={20} on:click={resetSettings} />
                 </div>
             </div>
+            </GDPanel>
         </div>
     {/if}
 </div>
@@ -205,25 +207,16 @@
     /* ---------- GD options window: blue-grey panel, tabs on top, two columns of checkboxes ---------- */
     .gd_options {
         position: relative;
-        width: min(900px, 100%);
-        max-height: 92%;
         display: flex;
         flex-direction: column;
-        gap: 14px;
-        padding: 10px 14px 10px;
-        box-sizing: border-box;
-        /* GJ_square05 (9-slice, corner 52px of 160) recoloured to #505769, like the game does */
-        border: 26px solid transparent;
-        border-image: url(/ui/panel/square05_505769.png) 52 fill / 26px / 0 stretch;
-        filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.6));
+        gap: 12px;
+        padding: 0 6px 4px;
     }
     .gd_close {
-        position: absolute;
-        top: -22px;
-        left: -22px;
-        width: 62px;
-        height: 64px;
-        z-index: 2;
+        align-self: flex-start;
+        width: 46px;
+        height: 48px;
+        margin-bottom: -6px;
         cursor: pointer;
     }
     .gd_close img {
@@ -255,11 +248,11 @@
     .gd_pane {
         overflow-y: auto;
         padding: 6px 10px;
-        min-height: 120px;
     }
     .gd_grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+        grid-template-columns: repeat(var(--cols, 1), max-content);
+        justify-content: center;
         gap: 8px 24px;
     }
     .gd_check {

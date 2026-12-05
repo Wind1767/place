@@ -50,7 +50,7 @@
         {#if isOpen}
             <!-- svelte-ignore a11y-click-events-have-key-events -->
             <div class="overlay" on:click|self={closeLog}>
-                <FramePanel width="min(560px, 100%)" dim={0.7}>
+                <GDPanel variant="blue" fit={false} width="min(560px, 100%)">
                     <div class="panel">
                         <div class="title">
                             <GDText font="gold" text="Update Log" size={38} />
@@ -87,7 +87,7 @@
                             />
                         </div>
                     </div>
-                </FramePanel>
+                </GDPanel>
             </div>
         {/if}
     </div>

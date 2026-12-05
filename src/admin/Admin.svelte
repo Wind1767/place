@@ -14,7 +14,7 @@
     import GDCheckbox from "../ui/GDCheckbox.svelte"
     import GDText from "../ui/GDText.svelte"
     import GDButton from "../ui/GDButton.svelte"
-    import FramePanel from "../ui/FramePanel.svelte"
+    import GDPanel from "../ui/GDPanel.svelte"
     import { exportLevel } from "../editor/exportGmd"
     import { levelStringFromFile, parseLevelString } from "../editor/importLevel"
     import objectList from "../objects.json"
@@ -310,7 +310,7 @@
         {#if open}
             <!-- svelte-ignore a11y-click-events-have-key-events -->
             <div class="overlay" on:click|self={() => (open = false)}>
-                <FramePanel width="min(1000px, 100%)" dim={0.7}>
+                <GDPanel variant="blue" fit={false} width="min(1000px, 100%)">
                     <div class="admin_panel">
                         <button
                             class="x_button invis_button wiggle_button"
@@ -795,7 +795,7 @@
                         {/if}
 
                     </div>
-                </FramePanel>
+                </GDPanel>
             </div>
         {/if}
     </div>

@@ -14,7 +14,7 @@
     import GDText from "../ui/GDText.svelte"
     import GDButton from "../ui/GDButton.svelte"
     import Spinner from "../ui/Spinner.svelte"
-    import FramePanel from "../ui/FramePanel.svelte"
+    import GDPanel from "../ui/GDPanel.svelte"
     import "./auth.css"
 
     export let loadedUserData: UserData | null
@@ -148,6 +148,7 @@
         <div class="login_popup_container">
 
             <!-- Geometry Dash style login popup: brown panel with a white frame -->
+            <GDPanel variant="brown" width="min(720px, 100%)">
             <div class="gd_login">
                 {#if showLoader}
                     <div class="loading_container blur_bg">
@@ -185,6 +186,7 @@
                     </div>
                 </form>
             </div>
+            </GDPanel>
         </div>
     {/if}
 </div>
@@ -512,22 +514,14 @@
     /* ---------- GD login popup ---------- */
     .gd_login {
         position: relative;
-        width: min(900px, 94%);
-        max-height: 94%;
-        overflow-y: auto;
-        box-sizing: border-box;
         padding: 0 8px 4px;
-        /* GJ_square01 (brown, 9-slice) exactly like the game's login popup */
-        border: 26px solid transparent;
-        border-image: url(/ui/panel/GJ_square01.png) 52 fill / 26px / 0 stretch;
-        filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.6));
     }
     .gd_login_form {
         display: flex;
         flex-direction: column;
         align-items: stretch;
         gap: 6px;
-        width: min(680px, 100%);
+        width: min(560px, 100%);
         margin: 0 auto;
     }
     .gd_login_title {
