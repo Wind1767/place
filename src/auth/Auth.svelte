@@ -545,7 +545,9 @@
         margin-top: 6px;
     }
     .gd_input {
-        height: 58px;
+        height: max(40px, calc(7.2 * var(--g)));
+        line-height: 1.4; /* the Pusab font is tall: without a line box the top of the placeholder is cut */
+        overflow: visible;
         border: 0;
         border-radius: 8px;
         background: #5b3220;

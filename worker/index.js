@@ -280,7 +280,7 @@ async function login(req, env) {
   } else {
     try {
       r = await gdLogin(env, username.trim(), password);
-    } catch {
+    } catch (e) {
       return err(502, "Login failed, please try again later", e);
     }
   }
