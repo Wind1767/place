@@ -68,3 +68,4 @@ CREATE TABLE IF NOT EXISTS settings (
   k TEXT PRIMARY KEY,
   v TEXT NOT NULL
 );
+CREATE INDEX IF NOT EXISTS idx_sessions_exp ON sessions(expires_at);

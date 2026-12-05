@@ -133,7 +133,17 @@ const isOwner = (env, accountId, username) => {
   return list.includes(String(username).toLowerCase()) || list.includes(`id:${accountId}`);
 };
 
+// settings change rarely: keep them a few seconds in memory instead of reading the table on every /api/state (each client polls it)
+const SETTINGS_TTL = 10000;
+let settingsCache = { at: 0, v: null };
 async function getSettings(env) {
+  const now = Date.now();
+  if (settingsCache.v && now - settingsCache.at < SETTINGS_TTL) return settingsCache.v;
+  const v = await loadSettings(env);
+  settingsCache = { at: now, v };
+  return v;
+}
+async function loadSettings(env) {
   const { results } = await env.DB.prepare("SELECT k, v FROM settings").all();
   const m = Object.fromEntries(results.map((r) => [r.k, r.v]));
   const num = (k, d) => (m[k] !== undefined && m[k] !== "" && !Number.isNaN(+m[k]) ? +m[k] : d);
@@ -315,7 +325,8 @@ async function logout(req, env) {
 
 // Every open page asks for /api/state every 5 s, and counting the whole history table each time gets slow as the
 // level grows. The three totals are shared for a few seconds per worker instance.
-const COUNTS_TTL = 8000;
+// COUNT(*) over obj_history scans every row, so it is by far the most expensive query: refresh it rarely
+const COUNTS_TTL = 300000;
 let countsCache = { at: 0, v: null };
 async function getCounts(env) {
   const now = Date.now();
@@ -1076,7 +1087,11 @@ async function handle(req, env, ctx) {
       if (p === "/api/delete" && post) return await remove(req, env, ctx);
       if (p === "/api/delete-batch" && post) return await removeBatch(req, env, ctx);
       if (p === "/api/update-batch" && post) return await updateBatch(req, env, ctx);
-      if (p === "/api/admin" && post) return await admin(req, env);
+      if (p === "/api/admin" && post) {
+        const res = await admin(req, env);
+        settingsCache.at = 0; // an admin may have changed a setting: re-read it on the next request of this instance
+        return res;
+      }
       return err(404, "Not found");
     } catch (e) {
       console.error(e);

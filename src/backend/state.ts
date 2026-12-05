@@ -107,4 +107,4 @@ export async function refreshState() {
 refreshState()
 setInterval(() => {
     if (!document.hidden) refreshState()
-}, 5000)
+}, 15000)

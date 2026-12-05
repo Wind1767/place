@@ -163,7 +163,7 @@ export async function pollChangesNow() {
 }
 setInterval(() => {
     if (!document.hidden && chunkSubs.size > 0) pollChangesNow()
-}, 2500)
+}, 4000)
 
 export const initChunkBehavior = (
     editorNode: EditorNode,
