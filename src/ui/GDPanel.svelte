@@ -40,10 +40,10 @@
         max-height: calc(100dvh - 16px);
         display: flex;
         flex-direction: column;
-        /* The border is a whole number of pixels (24px, or 18px on phones where --ui-zoom is 0.75). A fractional
+        /* The border is a whole number of pixels (3.4vh rounded, like GDBrowser's vh units). A fractional
            border width, or a CSS zoom / filter on this element, makes the browser draw hairline gaps between the
            nine slices. So: no zoom and no filter here. */
-        --bw: calc(24px * var(--ui-zoom, 1));
+        --bw: max(14px, round(calc(3.4vh * var(--ui-zoom, 1)), 1px));
         border: var(--bw) solid transparent;
         border-image: var(--src) 52 fill / var(--bw) / 0 stretch;
         background-color: var(--fill);

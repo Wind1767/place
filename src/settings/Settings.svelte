@@ -233,10 +233,9 @@
     .gd_tabbtn {
         padding: 0 6px;
         font-family: Pusab, Cabin, sans-serif;
-        font-size: 18px;
+        font-size: max(11px, 2.50vh);
         color: #fff;
-        -webkit-text-stroke: 2px #000;
-        paint-order: stroke fill;
+        text-shadow: -0.2vh -0.2vh 0 #000, 0.2vh -0.2vh 0 #000, -0.2vh 0.2vh 0 #000, 0.2vh 0.2vh 0 #000, 0.3vh 0.4vh 0 rgba(0, 0, 0, 0.4);
         border: 13px solid transparent;
         border-image: url(/ui/panel/GJ_button_05.png) 26 fill / 13px / 0 stretch;
         background: none;
@@ -273,17 +272,15 @@
     }
     .gd_check span {
         font-family: Pusab, Cabin, sans-serif;
-        font-size: 18px;
+        font-size: max(11px, 2.50vh);
         color: #fff;
-        -webkit-text-stroke: 2px #000;
-        paint-order: stroke fill;
+        text-shadow: -0.2vh -0.2vh 0 #000, 0.2vh -0.2vh 0 #000, -0.2vh 0.2vh 0 #000, 0.2vh 0.2vh 0 #000, 0.3vh 0.4vh 0 rgba(0, 0, 0, 0.4);
     }
     .gd_row_label {
         font-family: Pusab, Cabin, sans-serif;
-        font-size: 20px;
+        font-size: max(12px, 2.78vh);
         color: #fff;
-        -webkit-text-stroke: 2px #000;
-        paint-order: stroke fill;
+        text-shadow: -0.2vh -0.2vh 0 #000, 0.2vh -0.2vh 0 #000, -0.2vh 0.2vh 0 #000, 0.2vh 0.2vh 0 #000, 0.3vh 0.4vh 0 rgba(0, 0, 0, 0.4);
         margin-bottom: 8px;
     }
     .gd_footer {

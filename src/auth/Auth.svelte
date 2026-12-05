@@ -527,18 +527,16 @@
     .gd_login_title {
         text-align: center;
         font-family: Pusab, Cabin, sans-serif;
-        font-size: 34px;
+        font-size: max(20px, 4.72vh);
         color: #fff;
-        -webkit-text-stroke: 3px #000;
-        paint-order: stroke fill;
+        text-shadow: -0.2vh -0.2vh 0 #000, 0.2vh -0.2vh 0 #000, -0.2vh 0.2vh 0 #000, 0.2vh 0.2vh 0 #000, 0.3vh 0.4vh 0 rgba(0, 0, 0, 0.4);
         margin-bottom: 4px;
     }
     .gd_login_label {
         font-family: Pusab, Cabin, sans-serif;
-        font-size: 22px;
+        font-size: max(13px, 3.06vh);
         color: #fff;
-        -webkit-text-stroke: 2.5px #000;
-        paint-order: stroke fill;
+        text-shadow: -0.2vh -0.2vh 0 #000, 0.2vh -0.2vh 0 #000, -0.2vh 0.2vh 0 #000, 0.2vh 0.2vh 0 #000, 0.3vh 0.4vh 0 rgba(0, 0, 0, 0.4);
         margin-top: 6px;
     }
     .gd_input {
@@ -549,20 +547,19 @@
         color: #fff;
         text-align: center;
         font-family: Pusab, Cabin, sans-serif;
-        font-size: 28px;
+        font-size: max(17px, 3.89vh);
         padding: 0 12px;
         box-sizing: border-box;
         user-select: text;
     }
     .gd_input::placeholder {
         color: #6fa2ff;
-        -webkit-text-stroke: 2px #1c2f66;
-        paint-order: stroke fill;
+        text-shadow: -0.2vh -0.2vh 0 #000, 0.2vh -0.2vh 0 #000, -0.2vh 0.2vh 0 #000, 0.2vh 0.2vh 0 #000, 0.3vh 0.4vh 0 rgba(0, 0, 0, 0.4);
         opacity: 1;
     }
     .gd_login_note {
         font-family: Cabin, Helvetica, sans-serif;
-        font-size: 14px;
+        font-size: max(8px, 1.94vh);
         color: rgba(255, 255, 255, 0.8);
         text-align: center;
         margin: 8px 0 4px;
