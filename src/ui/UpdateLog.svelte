@@ -1,5 +1,5 @@
 <script lang="ts">
-    import FramePanel from "./FramePanel.svelte"
+    import GDPanel from "./GDPanel.svelte"
     import GDText from "./GDText.svelte"
     import GDButton from "./GDButton.svelte"
     import { appReady } from "../editor/app"
