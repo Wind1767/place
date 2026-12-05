@@ -2,7 +2,7 @@ import { pixiApp } from "../editor/app"
 import { writable } from "svelte/store"
 
 // `group` decides under which heading the setting is listed in the Settings window.
-export const SETTING_GROUPS = ["Information", "Game view", "Interface"]
+export const SETTING_GROUPS = ["Information", "Game view", "Playtest", "Interface"]
 
 const DEFAULT_SETTINGS = {
     showDeletion: {
@@ -88,6 +88,11 @@ const DEFAULT_SETTINGS = {
     },
 }
 
+// the factory values, taken before the saved settings are applied (used by "Reset")
+const FACTORY: Record<string, boolean> = Object.fromEntries(
+    Object.entries(DEFAULT_SETTINGS).map(([k, v]: any) => [k, !!v.enabled])
+)
+
 export let settings_writable: any = writable(DEFAULT_SETTINGS)
 export let settings: any = DEFAULT_SETTINGS
 
@@ -138,3 +143,13 @@ musicVolume.subscribe((v) => {
     } catch {}
 })
 export const getMusicVolume = () => _musicVolume
+
+// back to the factory values (the music volume is not touched)
+export function resetSettings() {
+    for (const k of Object.keys(FACTORY)) {
+        settings[k].enabled = FACTORY[k]
+        settings[k].cb && settings[k].cb()
+    }
+    settings_writable.update((s: any) => s)
+    saveSettings()
+}
