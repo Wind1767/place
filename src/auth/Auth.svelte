@@ -146,82 +146,45 @@
 
     {#if loginPopupVisible}
         <div class="login_popup_container">
-            {#if loadedUserData == null}
-                <button
-                    class="back_button invis_button wiggle_button"
-                    aria-label="Close"
-                    on:click={async () => {
-                        loginPopupVisible = false
-                    }}
-                >
-                    <img
-                        draggable="false"
-                        src="/ui/Close.png"
-                        alt="close"
-                    />
-                </button>
-            {/if}
 
-            <FramePanel width="min(600px, 94%)" height="min(800px, 94%)">
+            <!-- Geometry Dash style login popup: brown panel with a white frame -->
+            <div class="gd_login">
                 {#if showLoader}
                     <div class="loading_container blur_bg">
                         <Spinner size={72} />
                     </div>
                 {/if}
-                <div class="login_swiper_slide" style="width: 100%; height: 100%;">
-                    <div class="login_popup">
-                        <div class="login_popup_title">
-                            <GDText font="gold" text="Sign in" size={44} />
-                        </div>
-                        <div class="login_popup_text">
-                            <GDText
-                                font="chat"
-                                align="center"
-                                size={20}
-                                maxWidth={380}
-                                text="Log in with your Geometry Dash account to start building. Your password is only forwarded to the Geometry Dash servers to check it - it is never stored."
-                            />
-                        </div>
+                <form class="gd_login_form" on:submit|preventDefault={submit}>
+                    <div class="gd_login_title">Login</div>
 
-                        <form
-                            class="email_password_login"
-                            on:submit|preventDefault={submit}
-                        >
-                            <div class="email_password_header">
-                                <GDText font="chat" text="GD username" size={24} />
-                            </div>
-                            <input
-                                class="email_password_input"
-                                type="text"
-                                placeholder="Username"
-                                maxlength="20"
-                                autocomplete="username"
-                                use:focusOnMount
-                                bind:value={usernameInput}
-                            />
-                            <div class="email_password_header">
-                                <GDText font="chat" text="GD password" size={24} />
-                            </div>
-                            <input
-                                class="email_password_input"
-                                type="password"
-                                placeholder="Password"
-                                maxlength="40"
-                                autocomplete="current-password"
-                                bind:value={passwordInput}
-                            />
-                            <div class="login_register">
-                                <GDButton
-                                    label="Log in"
-                                    color="green"
-                                    type="submit"
-                                    disabled={showLoader}
-                                />
-                            </div>
-                        </form>
+                    <div class="gd_login_label">Username:</div>
+                    <input
+                        class="gd_input"
+                        type="text"
+                        placeholder="Username"
+                        maxlength="20"
+                        autocomplete="username"
+                        use:focusOnMount
+                        bind:value={usernameInput}
+                    />
+                    <div class="gd_login_label">Password:</div>
+                    <input
+                        class="gd_input"
+                        type="password"
+                        placeholder="Password"
+                        maxlength="40"
+                        autocomplete="current-password"
+                        bind:value={passwordInput}
+                    />
+                    <div class="gd_login_note">
+                        Use your Geometry Dash account. The password is only sent to the Geometry Dash servers to check it, it is never stored.
                     </div>
-                </div>
-            </FramePanel>
+                    <div class="gd_login_buttons">
+                        <GDButton label="Cancel" color="green" on:click={() => (loginPopupVisible = false)} />
+                        <GDButton label="Login" color="green" type="submit" disabled={showLoader} />
+                    </div>
+                </form>
+            </div>
         </div>
     {/if}
 </div>
@@ -544,5 +507,76 @@
         100% {
             transform: scale(1);
         }
+    }
+
+    /* ---------- GD login popup ---------- */
+    .gd_login {
+        position: relative;
+        width: min(900px, 94%);
+        max-height: 94%;
+        overflow-y: auto;
+        box-sizing: border-box;
+        padding: 22px 24px 20px;
+        border: 4px solid #fff;
+        border-radius: 14px;
+        background: #9a5535;
+        box-shadow: inset 0 6px 0 #e58b3a, 0 6px 18px #000a;
+    }
+    .gd_login_form {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 6px;
+        width: min(680px, 100%);
+        margin: 0 auto;
+    }
+    .gd_login_title {
+        text-align: center;
+        font-family: Pusab, Cabin, sans-serif;
+        font-size: 34px;
+        color: #fff;
+        -webkit-text-stroke: 3px #000;
+        paint-order: stroke fill;
+        margin-bottom: 4px;
+    }
+    .gd_login_label {
+        font-family: Pusab, Cabin, sans-serif;
+        font-size: 22px;
+        color: #fff;
+        -webkit-text-stroke: 2.5px #000;
+        paint-order: stroke fill;
+        margin-top: 6px;
+    }
+    .gd_input {
+        height: 58px;
+        border: 0;
+        border-radius: 8px;
+        background: #5b3220;
+        color: #fff;
+        text-align: center;
+        font-family: Pusab, Cabin, sans-serif;
+        font-size: 28px;
+        padding: 0 12px;
+        box-sizing: border-box;
+        user-select: text;
+    }
+    .gd_input::placeholder {
+        color: #6fa2ff;
+        -webkit-text-stroke: 2px #1c2f66;
+        paint-order: stroke fill;
+        opacity: 1;
+    }
+    .gd_login_note {
+        font-family: Cabin, Helvetica, sans-serif;
+        font-size: 14px;
+        color: rgba(255, 255, 255, 0.8);
+        text-align: center;
+        margin: 8px 0 4px;
+    }
+    .gd_login_buttons {
+        display: flex;
+        justify-content: center;
+        gap: 36px;
+        margin-top: 10px;
     }
 </style>

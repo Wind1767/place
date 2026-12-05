@@ -54,56 +54,51 @@
     {#if settingsOpen}
         <!-- svelte-ignore a11y-click-events-have-key-events -->
         <div class="overlay" on:click|self={() => (settingsOpen = false)}>
-            <FramePanel width="min(900px, 100%)" dim={0.7}>
-                <div class="settings_panel">
-                    <div class="title">
-                        <GDText font="gold" text="Options" size={38} />
-                    </div>
+            <div class="gd_options">
+                <button class="gd_close invis_button wiggle_button" aria-label="Close" on:click={() => (settingsOpen = false)}>
+                    <img draggable="false" src="/ui/Close.png" alt="" />
+                </button>
 
-                    <div class="body">
-                        <div class="tabs_col">
-                            {#each TABS as name}
-                                <GDButton
-                                    label={name}
-                                    color={tab === name ? "green" : "purple"}
-                                    textSize={20}
-                                    on:click={() => (tab = name)}
-                                />
+                <div class="gd_tabs">
+                    {#each TABS as name}
+                        <button class="gd_tabbtn" class:active={tab === name} on:click={() => (tab = name)}>{name}</button>
+                    {/each}
+                </div>
+
+                <div class="gd_pane">
+                    {#if tab === "Audio"}
+                        <div class="gd_row_label">Music volume</div>
+                        <div class="slider_row">
+                            <GDSlider
+                                value={$musicVolume}
+                                on:input={(e) => ($musicVolume = Math.round(e.detail * 100) / 100)}
+                            />
+                        </div>
+                    {:else}
+                        <div class="gd_grid">
+                            {#each Object.keys(settings).filter((k) => settings[k].group === tab) as key}
+                                <button
+                                    class="gd_check"
+                                    role="checkbox"
+                                    aria-checked={$settings_writable[key].enabled}
+                                    on:click={(e) => toggle(key, !$settings_writable[key].enabled, e)}
+                                >
+                                    <img
+                                        draggable="false"
+                                        alt=""
+                                        src={$settings_writable[key].enabled ? "/ui/CheckboxON.png" : "/ui/CheckboxOFF.png"}
+                                    />
+                                    <span>{settings[key].label.trim()}</span>
+                                </button>
                             {/each}
                         </div>
-
-                        <div class="pane">
-                            <div class="hint">
-                                <GDText font="chat" text={HINTS[tab] ?? ""} size={22} />
-                            </div>
-                            {#if tab === "Audio"}
-                                <GDText font="gold" text="Music volume" size={26} />
-                                <div class="slider_row">
-                                    <GDSlider
-                                        value={$musicVolume}
-                                        on:input={(e) => ($musicVolume = Math.round(e.detail * 100) / 100)}
-                                    />
-                                </div>
-                            {:else}
-                                <div class="options">
-                                    {#each Object.keys(settings).filter((k) => settings[k].group === tab) as key}
-                                        <GDCheckbox
-                                            label={settings[key].label.trim()}
-                                            checked={$settings_writable[key].enabled}
-                                            on:toggle={(e) => toggle(key, e.detail, e)}
-                                        />
-                                    {/each}
-                                </div>
-                            {/if}
-                        </div>
-                    </div>
-
-                    <div class="footer">
-                        <GDButton label="Reset" color="red" textSize={22} on:click={resetSettings} />
-                        <GDButton label="Close" color="green" on:click={() => (settingsOpen = false)} />
-                    </div>
+                    {/if}
                 </div>
-            </FramePanel>
+
+                <div class="gd_footer">
+                    <GDButton label="Reset" color="red" textSize={20} on:click={resetSettings} />
+                </div>
+            </div>
         </div>
     {/if}
 </div>
@@ -205,5 +200,102 @@
         display: flex;
         gap: 16px;
         padding-bottom: 4px;
+    }
+
+    /* ---------- GD options window: blue-grey panel, tabs on top, two columns of checkboxes ---------- */
+    .gd_options {
+        position: relative;
+        width: min(900px, 100%);
+        max-height: 92%;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding: 18px 20px 14px;
+        box-sizing: border-box;
+        border: 4px solid #fff;
+        border-radius: 12px;
+        background: #3e4557;
+        box-shadow: inset 0 0 0 4px #2d3342, 0 6px 18px #000a;
+    }
+    .gd_close {
+        position: absolute;
+        top: -22px;
+        left: -22px;
+        width: 62px;
+        height: 64px;
+        z-index: 2;
+        cursor: pointer;
+    }
+    .gd_close img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+    }
+    .gd_tabs {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 8px;
+    }
+    .gd_tabbtn {
+        padding: 6px 14px;
+        font-family: Pusab, Cabin, sans-serif;
+        font-size: 18px;
+        color: #fff;
+        -webkit-text-stroke: 2px #000;
+        paint-order: stroke fill;
+        background: #59627a;
+        border: 3px solid #1e2330;
+        border-radius: 8px;
+        box-shadow: 0 0 0 2px #fff;
+        cursor: pointer;
+    }
+    .gd_tabbtn.active {
+        background: #22dcdc;
+    }
+    .gd_pane {
+        overflow-y: auto;
+        padding: 6px 10px;
+        min-height: 120px;
+    }
+    .gd_grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+        gap: 8px 24px;
+    }
+    .gd_check {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 2px 0;
+        background: none;
+        border: 0;
+        cursor: pointer;
+        text-align: left;
+    }
+    .gd_check img {
+        width: 46px;
+        height: 46px;
+        flex: none;
+        object-fit: contain;
+    }
+    .gd_check span {
+        font-family: Pusab, Cabin, sans-serif;
+        font-size: 18px;
+        color: #fff;
+        -webkit-text-stroke: 2px #000;
+        paint-order: stroke fill;
+    }
+    .gd_row_label {
+        font-family: Pusab, Cabin, sans-serif;
+        font-size: 20px;
+        color: #fff;
+        -webkit-text-stroke: 2px #000;
+        paint-order: stroke fill;
+        margin-bottom: 8px;
+    }
+    .gd_footer {
+        display: flex;
+        justify-content: center;
     }
 </style>
