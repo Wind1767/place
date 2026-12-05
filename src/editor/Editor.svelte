@@ -901,10 +901,6 @@
         if (!n) return
         n.zoomLevel = Math.min(MIN_ZOOM, Math.max(MAX_ZOOM, n.zoomLevel + d))
     }
-    const deselectAll = () => {
-        setSelectedObject(0)
-        pixiApp?.editorNode?.clearMulti()
-    }
 </script>
 
 <svelte:window
