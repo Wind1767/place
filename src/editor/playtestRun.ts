@@ -53,6 +53,8 @@ export class Playtest {
 	private vy = 0
 	private onGround = false
 	private startX = 0
+	private startY = 0 // 0 = on the ground
+	private endX = Infinity // x of the nearest End trigger (object 3600) ahead of the start
 	private dead = 0 // seconds left until respawn
 	private spin = 0
 	private used = new Set<number>() // pads/orbs touched this jump
@@ -86,6 +88,25 @@ export class Playtest {
 		this.saved = { zoom: ed.zoomLevel, cam: { x: ed.cameraPos.x, y: ed.cameraPos.y } }
 		const size = vec(window.innerWidth, window.innerHeight)
 		this.startX = Math.max(30, ed.toWorld(vec(0, 0), size).x + 60)
+		this.startY = 0
+		this.endX = Infinity
+		// Start Pos (31): begin at the first one at or right of the left edge of the screen; End trigger (3600): reaching it finishes the run
+		const left = this.startX - 60
+		let bestStart: any = null
+		for (const chunk of ed.world.children as any[]) {
+			if (!chunk.loaded) continue
+			for (const node of chunk.children as any[]) {
+				const o = node.obj
+				if (!o) continue
+				if (o.id === 31 && o.x >= left && (!bestStart || o.x < bestStart.x)) bestStart = o
+				else if (o.id === 3600 && o.x < this.endX) this.endX = o.x
+			}
+		}
+		if (bestStart) {
+			this.startX = bestStart.x
+			this.startY = bestStart.y
+		}
+		if (this.endX <= this.startX) this.endX = Infinity
 		const cube = new PIXI.Container()
 		cube.sortableChildren = false
 		cube.parentGroup = ed.layerGroup
@@ -156,7 +177,7 @@ export class Playtest {
 	private respawn() {
 		if (this.audio) this.audio.currentTime = 0
 		this.x = this.startX
-		this.y = this.half
+		this.y = this.startY > 0 ? this.startY : this.half
 		this.vx = this.vy = 0
 		this.onGround = true
 		this.spin = 0
@@ -296,6 +317,7 @@ export class Playtest {
 		}
 		const n = Math.ceil(dt / (1 / 240))
 		for (let i = 0; i < n && this.dead <= 0; i++) this.sim(dt / n)
+		if (this.dead <= 0 && this.x >= this.endX) return this.stop() // level complete
 		this.jumpEdge = false
 		this.trail(dt)
 		this.poseRig(dt)

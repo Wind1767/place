@@ -226,19 +226,21 @@
 
     /* ---------- GD options window: blue-grey panel, tabs on top, two columns of checkboxes ---------- */
     .gd_options {
+        --g: min(1dvh, 0.563vw); /* GD unit: portrait phones no longer blow the window up */
         position: relative;
         height: 100%;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        gap: 1vh;
+        gap: calc(1 * var(--g));
     }
     .gd_close {
+        --g: min(1dvh, 0.563vw);
         position: absolute;
-        top: calc(var(--bw, 24px) * -1.7);
-        left: calc(var(--bw, 24px) * -1.7);
-        width: 9.5vh;
-        height: 9.8vh;
+        top: calc(var(--bw, 24px) * -1.2);
+        left: calc(var(--bw, 24px) * -1.2);
+        width: calc(9.5 * var(--g));
+        height: calc(9.8 * var(--g));
         z-index: 3;
         cursor: pointer;
     }
@@ -251,16 +253,16 @@
         display: flex;
         flex-wrap: wrap;
         justify-content: center;
-        gap: 1.2vh;
+        gap: calc(1.2 * var(--g));
     }
     .gd_tabbtn {
-        padding: 0 1vh;
+        padding: 0 calc(1 * var(--g));
         font-family: Pusab, Cabin, sans-serif;
-        font-size: max(11px, 2.6vh);
+        font-size: max(11px, calc(2.6 * var(--g)));
         color: #fff;
-        text-shadow: -0.2vh -0.2vh 0 #000, 0.2vh -0.2vh 0 #000, -0.2vh 0.2vh 0 #000, 0.2vh 0.2vh 0 #000, 0.3vh 0.4vh 0 rgba(0, 0, 0, 0.4);
-        border: 1.8vh solid transparent;
-        border-image: url(/ui/panel/GJ_button_05.png) 26 fill / 1.8vh / 0 stretch;
+        text-shadow: calc(-0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(-0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000, calc(0.3 * var(--g)) calc(0.4 * var(--g)) 0 rgba(0, 0, 0, 0.4);
+        border: calc(1.8 * var(--g)) solid transparent;
+        border-image: url(/ui/panel/GJ_button_05.png) 26 fill / calc(1.8 * var(--g)) / 0 stretch;
         background: none;
         cursor: pointer;
     }
@@ -269,13 +271,13 @@
     }
     .gd_pane {
         flex: 1;
-        padding: 1vh 2vh 0;
+        padding: calc(1 * var(--g)) calc(2 * var(--g)) 0;
     }
     .gd_grid {
         display: grid;
         grid-template-columns: repeat(2, 1fr);
-        grid-auto-rows: 10.5vh;
-        column-gap: 3vh;
+        grid-auto-rows: calc(10.5 * var(--g));
+        column-gap: calc(3 * var(--g));
     }
     .gd_item {
         position: relative;
@@ -286,8 +288,8 @@
         position: absolute;
         top: 0;
         left: 0;
-        width: 3.6vh;
-        height: 3.6vh;
+        width: calc(3.6 * var(--g));
+        height: calc(3.6 * var(--g));
         padding: 0;
         border: 0;
         background: none;
@@ -302,8 +304,8 @@
     .gd_check {
         display: flex;
         align-items: center;
-        gap: 1.8vh;
-        margin-left: 2.6vh;
+        gap: calc(1.8 * var(--g));
+        margin-left: calc(2.6 * var(--g));
         padding: 0;
         background: none;
         border: 0;
@@ -311,26 +313,27 @@
         text-align: left;
     }
     .gd_check img {
-        width: 6.2vh;
-        height: 6.2vh;
+        width: calc(6.2 * var(--g));
+        height: calc(6.2 * var(--g));
         flex: none;
         object-fit: contain;
     }
     .gd_check span {
         font-family: Pusab, Cabin, sans-serif;
-        font-size: max(10px, 2.5vh);
+        font-size: max(10px, calc(2.5 * var(--g)));
         line-height: 1.15;
         color: #fff;
-        text-shadow: -0.2vh -0.2vh 0 #000, 0.2vh -0.2vh 0 #000, -0.2vh 0.2vh 0 #000, 0.2vh 0.2vh 0 #000, 0.3vh 0.4vh 0 rgba(0, 0, 0, 0.4);
+        text-shadow: calc(-0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(-0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000, calc(0.3 * var(--g)) calc(0.4 * var(--g)) 0 rgba(0, 0, 0, 0.4);
     }
     .gd_row_label {
         font-family: Pusab, Cabin, sans-serif;
-        font-size: max(12px, 3vh);
+        font-size: max(12px, calc(3 * var(--g)));
         color: #fff;
-        text-shadow: -0.2vh -0.2vh 0 #000, 0.2vh -0.2vh 0 #000, -0.2vh 0.2vh 0 #000, 0.2vh 0.2vh 0 #000, 0.3vh 0.4vh 0 rgba(0, 0, 0, 0.4);
-        margin-bottom: 1vh;
+        text-shadow: calc(-0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(-0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000, calc(0.3 * var(--g)) calc(0.4 * var(--g)) 0 rgba(0, 0, 0, 0.4);
+        margin-bottom: calc(1 * var(--g));
     }
     .gd_alert_back {
+        --g: min(1dvh, 0.563vw);
         position: absolute;
         inset: 0;
         z-index: 4;
@@ -343,19 +346,19 @@
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 1.2vh;
-        padding: 0 1vh 1vh;
+        gap: calc(1.2 * var(--g));
+        padding: 0 calc(1 * var(--g)) calc(1 * var(--g));
         text-align: center;
     }
     .gd_alert_title {
         font-family: Pusab, Cabin, sans-serif;
-        font-size: max(14px, 3.6vh);
+        font-size: max(14px, calc(3.6 * var(--g)));
         color: #fff;
-        text-shadow: -0.2vh -0.2vh 0 #000, 0.2vh -0.2vh 0 #000, -0.2vh 0.2vh 0 #000, 0.2vh 0.2vh 0 #000, 0.3vh 0.4vh 0 rgba(0, 0, 0, 0.4);
+        text-shadow: calc(-0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(-0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000, calc(0.3 * var(--g)) calc(0.4 * var(--g)) 0 rgba(0, 0, 0, 0.4);
     }
     .gd_alert_text {
         font-family: Cabin, Helvetica, sans-serif;
-        font-size: max(12px, 2.6vh);
+        font-size: max(12px, calc(2.6 * var(--g)));
         color: #fff;
     }
     .gd_footer {

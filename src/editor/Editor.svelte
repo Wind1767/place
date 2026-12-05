@@ -250,6 +250,10 @@
         if (!categoryList.includes(x.category)) categoryList.push(x.category)
     })
 
+    // admin-only objects (Start Pos, End trigger) are hidden from everybody else
+    $: isAdminUser = !!$currentUserData?.data?.admin
+    $: menuObjects = OBJECT_SETTINGS.filter((x) => !x.adminOnly || isAdminUser)
+
     let lastPlaced = 0
     let lastDeleted = 0
 
@@ -1290,13 +1294,17 @@
     {/if}
 
     {#if $appReady && $canEdit && !settings.hideMenu.enabled}
-        <div class="tool_col">
-            <button class="tool_btn invis_button wiggle_button" aria-label="Zoom in" on:click={() => zoomBy(6)}>
+        <!-- small zoom buttons in the left column, right under the playtest button (row 3 / 4 like the playtest button) -->
+        <div class="zoom_col" style="--row: {isAdminUser ? 4 : 3}">
+            <button class="zoom_btn invis_button wiggle_button" aria-label="Zoom in" on:click={() => zoomBy(6)}>
                 <img draggable="false" src="/gd/editor/btn/GJ_zoomInBtn_001.png" alt="" />
             </button>
-            <button class="tool_btn invis_button wiggle_button" aria-label="Zoom out" on:click={() => zoomBy(-6)}>
+            <button class="zoom_btn invis_button wiggle_button" aria-label="Zoom out" on:click={() => zoomBy(-6)}>
                 <img draggable="false" src="/gd/editor/btn/GJ_zoomOutBtn_001.png" alt="" />
             </button>
+        </div>
+
+        <div class="tool_col">
             <button class="tool_btn invis_button wiggle_button" aria-label="Copy" title="Copy the selected object (C)" on:click={duplicateObject}>
                 <img draggable="false" src="/gd/editor/btn/GJ_duplicateObjectBtn2_001.png" alt="" />
             </button>
@@ -1487,7 +1495,7 @@
                         >
                         <div class="objects_grid" id="objects_list">
                             <div class="obj_buttons_container grid_padding">
-                                {#each OBJECT_SETTINGS.filter((objectData) =>
+                                {#each menuObjects.filter((objectData) =>
                                     currentObjectTab == objectData.category &&
                                     (!objectSearch.trim() ||
                                         String(objectData.id).includes(objectSearch.trim()) ||
@@ -1535,7 +1543,7 @@
                                         </p>
                                     </button>
                                 {/each}
-                                {#if !OBJECT_SETTINGS.some((objectData) =>
+                                {#if !menuObjects.some((objectData) =>
                                     currentObjectTab == objectData.category &&
                                     (!objectSearch.trim() ||
                                         String(objectData.id).includes(objectSearch.trim()) ||
@@ -3468,5 +3476,49 @@
         display: block;
         pointer-events: none;
         filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45));
+    }
+    /* zoom in / out: small, left column, under the playtest button with a gap between each */
+    .zoom_col {
+        position: fixed;
+        z-index: 15;
+        left: calc(env(safe-area-inset-left, 0px) + var(--corner-gap) + var(--corner-size) * 0.15);
+        top: calc(env(safe-area-inset-top, 0px) + var(--corner-gap) + var(--row, 3) * (var(--corner-size) + var(--corner-gap)));
+        display: flex;
+        flex-direction: column;
+        gap: calc(var(--corner-gap) + 4px);
+    }
+    .zoom_btn {
+        width: calc(var(--corner-size) * 0.7);
+        padding: 0;
+        line-height: 0;
+        cursor: pointer;
+    }
+    .zoom_btn img {
+        width: 100%;
+        height: auto;
+        display: block;
+        pointer-events: none;
+        filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45));
+    }
+
+    /* new buttons: pop in when they appear, grow a little on hover, shrink when pressed */
+    @keyframes gd_pop {
+        0% { transform: scale(0.4); opacity: 0; }
+        65% { transform: scale(1.15); opacity: 1; }
+        100% { transform: scale(1); }
+    }
+    .zoom_btn, .tool_btn, .gd_tab {
+        animation: gd_pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+        transition: transform 0.12s ease-out, filter 0.12s;
+    }
+    .tool_btn:nth-child(2), .zoom_btn:nth-child(2) { animation-delay: 0.05s; }
+    .tool_btn:nth-child(3) { animation-delay: 0.1s; }
+    .tool_btn:nth-child(4) { animation-delay: 0.15s; }
+    @media (hover: hover) {
+        .zoom_btn:enabled:hover, .tool_btn:enabled:hover { transform: scale(1.12); filter: brightness(1.12); }
+    }
+    .zoom_btn:enabled:active, .tool_btn:enabled:active { transform: scale(0.88); }
+    @media (prefers-reduced-motion: reduce) {
+        .zoom_btn, .tool_btn, .gd_tab { animation: none; }
     }
 </style>

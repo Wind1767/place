@@ -418,7 +418,7 @@ async function userColor(url, env) {
 }
 
 // ---------- object validation (ported from cloudfunctions/functions/src/index.ts) ----------
-function validateObject(props, st) {
+function validateObject(props, st, isAdmin = false) {
   if (props.length !== 13) return "Invalid object"; // exactly 13 fields: no extra data smuggled into the level
   const [id, x, y, rotation, flip, scale, zOrder, mainColor, mainBlending, mainOpacity, detailColor, detailBlending, detailOpacity] =
     props;
@@ -429,6 +429,7 @@ function validateObject(props, st) {
   if (!/^-?\d{1,3}$/.test(zOrder)) return "Invalid object zOrder";
   const found = OBJ_BY_ID.get(parseInt(id));
   if (!found) return "Invalid object id";
+  if (found.adminOnly && !isAdmin) return "Only admins can place this object";
   const fx = parseFloat(x),
     fy = parseFloat(y);
   if (!(fx >= 0 && fx <= st.levelWidth * 30 && fy >= 0 && fy <= st.levelHeight * 30)) return "Invalid object position";
@@ -475,7 +476,7 @@ async function place(req, env, ctx) {
   if (typeof text !== "string" || text.length > 200) return err(400, "Invalid object");
   const props = text.split(";");
   const st = await getSettings(env);
-  const bad = validateObject(props, st);
+  const bad = validateObject(props, st, !!u.admin);
   if (bad) return err(400, bad);
 
   const now = Date.now();
@@ -551,7 +552,7 @@ async function placeBatch(req, env, ctx) {
     if (typeof text !== "string" || text.length > 200)
       return err(400, "Invalid object");
     const props = text.split(";");
-    const bad = validateObject(props, st);
+    const bad = validateObject(props, st, !!u.admin);
     if (bad) return err(400, bad);
     const cx = Math.floor(parseFloat(props[1]) / CHUNK);
     const cy = Math.floor(parseFloat(props[2]) / CHUNK);
@@ -779,7 +780,7 @@ async function updateBatch(req, env, ctx) {
     if (!Number.isInteger(id) || id < 1) return err(400, "Object id not provided");
     if (typeof it?.chunkId !== "string" || !CHUNK_RE.test(it.chunkId)) return err(400, "Invalid chunk");
     if (typeof it?.text !== "string" || it.text.length > 200) return err(400, "Invalid object");
-    const bad = validateObject(it.text.split(";"), st);
+    const bad = validateObject(it.text.split(";"), st, !!u.admin);
     if (bad) return err(400, bad);
     wanted.set(id, { chunk: it.chunkId, text: it.text });
   }
@@ -948,7 +949,7 @@ async function admin(req, env) {
       for (const text of texts) {
         if (typeof text !== "string" || text.length > 200) { skipped++; continue; }
         const props = text.split(";");
-        if (validateObject(props, st)) { skipped++; continue; }
+        if (validateObject(props, st, true)) { skipped++; continue; }
         good.push({ text, chunk: `${Math.floor(parseFloat(props[1]) / CHUNK)},${Math.floor(parseFloat(props[2]) / CHUNK)}` });
       }
       if (b.clear === true) {

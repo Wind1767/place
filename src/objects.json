@@ -1861,5 +1861,7 @@
     {"id": 3636, "offset_x": 0, "offset_y": 0, "tintable": true, "solid": false, "category": "wd_deco", "lazy": true, "source": "web-dashers"},
     {"id": 3637, "offset_x": 0, "offset_y": 0, "tintable": true, "solid": false, "category": "wd_deco", "lazy": true, "source": "web-dashers"},
     {"id": 3638, "offset_x": 0, "offset_y": 0, "tintable": true, "solid": false, "category": "wd_deco", "lazy": true, "source": "web-dashers"},
-    {"id": 3639, "offset_x": 0, "offset_y": 0, "tintable": true, "solid": false, "category": "wd_deco", "lazy": true, "source": "web-dashers"}
+    {"id": 3639, "offset_x": 0, "offset_y": 0, "tintable": true, "solid": false, "category": "wd_deco", "lazy": true, "source": "web-dashers"},
+    {"id": 31, "offset_x": 0, "offset_y": 0, "tintable": false, "solid": false, "category": "utilities", "nondeco": true, "adminOnly": true, "lazy": true, "source": "web-dashers"},
+    {"id": 3600, "offset_x": 0, "offset_y": 0, "tintable": false, "solid": false, "category": "utilities", "nondeco": true, "adminOnly": true, "lazy": true, "source": "web-dashers"}
 ]

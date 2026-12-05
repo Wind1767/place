@@ -198,6 +198,7 @@ button {
 /* while the playtest runs, only the stop / pause buttons stay: the build menu and the other buttons are hidden */
 body.playtesting .menu,
 body.playtesting .login_requirement_message,
+body.playtesting .zoom_col,
 body.playtesting .obj_info,
 body.playtesting .livestream_link,
 body.playtesting .scrubber,
