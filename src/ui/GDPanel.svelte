@@ -11,6 +11,9 @@
     export let w: number | null = null
     export let h: number | null = null
     $: src = variant === "brown" ? "/ui/panel/GJ_square01.png" : "/ui/panel/square05_505769.png"
+    // solid colour under the sprite (same trick as GDBrowser): if a hairline gap ever appears between two slices, the
+    // panel colour shows through instead of the page behind it
+    $: fill = variant === "brown" ? "#995533" : "#505769"
 </script>
 
 <div
@@ -21,6 +24,7 @@
     style:--w={w}
     style:--h={h}
     style:--src="url({src})"
+    style:--fill={fill}
     in:gdPopIn
     out:gdPopOut
 >
@@ -42,6 +46,8 @@
         --bw: calc(24px * var(--ui-zoom, 1));
         border: var(--bw) solid transparent;
         border-image: var(--src) 52 fill / var(--bw) / 0 stretch;
+        background-color: var(--fill);
+        border-radius: calc(var(--bw) * 0.6);
         color: #fff;
     }
     .gdpanel.fit {
