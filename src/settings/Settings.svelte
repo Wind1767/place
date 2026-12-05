@@ -54,7 +54,7 @@
     {#if settingsOpen}
         <!-- svelte-ignore a11y-click-events-have-key-events -->
         <div class="overlay" on:click|self={() => (settingsOpen = false)}>
-            <GDPanel variant="blue" width="min(860px, 100%)">
+            <GDPanel variant="blue" w={341} h={160}>
             <div class="gd_options">
                 <button class="gd_close invis_button wiggle_button" aria-label="Close" on:click={() => (settingsOpen = false)}>
                     <img draggable="false" src="/ui/Close.png" alt="" />
