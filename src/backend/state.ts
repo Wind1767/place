@@ -1,7 +1,7 @@
 // Shared state fetched from /api/state (replaces Firebase's onValue listeners)
 import { writable } from "svelte/store"
 import { api, logOnce, syncClock } from "./init"
-import { applyMe } from "./auth"
+import { applyMe, authEpoch } from "./auth"
 import defaultColors from "../defaultColors.json"
 import { toast } from "../ui/notify"
 
@@ -47,6 +47,7 @@ function announce(m: GlobalMessage | null) {
 // progress before the page reloads.
 export const reloadHook: { fn: (() => void) | null } = { fn: null }
 const RELOAD_SEEN_KEY = "gdplace_seen_reload"
+let firstState = true
 function checkReload(id: string | null | undefined) {
     const cur = id ? String(id) : "0"
     let seen: string | null = null
@@ -56,8 +57,10 @@ function checkReload(id: string | null | undefined) {
     try {
         localStorage.setItem(RELOAD_SEEN_KEY, cur)
     } catch {}
-    // first visit on this browser: only remember the current id
-    if (seen === null || seen === cur) return
+    // first visit on this browser, or the page has just loaded (it already runs the newest code): only remember the id
+    const fresh = firstState
+    firstState = false
+    if (fresh || seen === null || seen === cur) return
     if (reloadHook.fn) reloadHook.fn()
     else window.location.reload()
 }
@@ -67,6 +70,7 @@ let resolveReady: () => void
 export const ready = new Promise<void>((r) => (resolveReady = r))
 
 export async function refreshState() {
+    const epoch = authEpoch
     try {
         const s = await api("state")
         syncClock(s.serverTime)
@@ -96,7 +100,7 @@ export async function refreshState() {
         userCount.set(s.userCount)
         totals.set({ placed: s.totalPlaced, deleted: s.totalDeleted })
         colorChanges.set(s.colors)
-        applyMe(s.me)
+        if (epoch === authEpoch) applyMe(s.me) // not if a login / logout happened while this request was in flight
         stateFailures = 0
     } catch (e) {
         stateFailures++

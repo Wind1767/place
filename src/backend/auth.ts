@@ -62,14 +62,20 @@ export const patchUser = (patch: Partial<UserProperties>) =>
         v && v.data ? { ...v, data: { ...v.data, ...patch } } : v
     )
 
+// Bumped on every login / logout. A /api/state request that was already in flight when it changed carries the OLD cookie:
+// its answer (me: null) must not log the player out right after a successful login.
+export let authEpoch = 0
+
 export async function signIn(username: string, password: string) {
     const r = await api("login", { username, password })
+    authEpoch++
     syncClock(r.serverTime)
     applyMe(r.me)
     return r.me
 }
 
 export async function signOut() {
+    authEpoch++
     await api("logout", {})
     currentUserData.set(null)
 }
