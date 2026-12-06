@@ -48,20 +48,6 @@ export type ObjectInfo = {
 
 export const SPAWN_POS = Math.random() * LEVEL_BOUNDS.end.x - 27 * 30
 
-const BLENDING_SHADER = `
-    varying mediump vec2 vTextureCoord;
-    uniform sampler2D uSampler;
-
-    void main(void) {
-        gl_FragColor = texture2D(uSampler, vTextureCoord);
-        gl_FragColor.r *= gl_FragColor.a;
-        gl_FragColor.g *= gl_FragColor.a;
-        gl_FragColor.b *= gl_FragColor.a;
-    }
-`
-const BLENDING_FILTER = new PIXI.Filter(undefined, BLENDING_SHADER)
-BLENDING_FILTER.blendMode = PIXI.BLEND_MODES.ADD
-
 const BRIGHTNESS_SHADER = `
     varying mediump vec2 vTextureCoord;
     uniform sampler2D uSampler;
@@ -1126,14 +1112,14 @@ export class ObjectNode extends PIXI.Container {
         }
 
         if (obj.mainColor.blending) {
-            this.mainSprite().filters = [BLENDING_FILTER]
+            this.mainSprite().blendMode = PIXI.BLEND_MODES.ADD
         } else {
-            this.mainSprite().filters = []
+            this.mainSprite().blendMode = PIXI.BLEND_MODES.NORMAL
         }
         if (obj.detailColor.blending) {
-            this.detailSprite().filters = [BLENDING_FILTER]
+            this.detailSprite().blendMode = PIXI.BLEND_MODES.ADD
         } else {
-            this.detailSprite().filters = []
+            this.detailSprite().blendMode = PIXI.BLEND_MODES.NORMAL
         }
 
         if (obj.mainColor.opacity)
@@ -1402,16 +1388,18 @@ export function resetObjectColors(o: ObjectNode) {
 
         o.mainSprite().alpha = o.mainColor.opacity
         o.detailSprite().alpha = o.detailColor.opacity
+        o.mainSprite().filters = []
+        o.detailSprite().filters = []
 
         if (o.obj.mainColor.blending) {
-            o.mainSprite().filters = [BLENDING_FILTER]
+            o.mainSprite().blendMode = PIXI.BLEND_MODES.ADD
         } else {
-            o.mainSprite().filters = []
+            o.mainSprite().blendMode = PIXI.BLEND_MODES.NORMAL
         }
         if (o.obj.detailColor.blending) {
-            o.detailSprite().filters = [BLENDING_FILTER]
+            o.detailSprite().blendMode = PIXI.BLEND_MODES.ADD
         } else {
-            o.detailSprite().filters = []
+            o.detailSprite().blendMode = PIXI.BLEND_MODES.NORMAL
         }
     }
 }
