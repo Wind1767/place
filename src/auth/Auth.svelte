@@ -27,6 +27,11 @@
 
     let usernameInput = ""
     let passwordInput = ""
+    let successName: string | null = null // set after a successful login: opens the "Login Success" window
+
+    // live input hints: the label turns into the rule while the typed text is too short
+    $: userShort = usernameInput.trim().length > 0 && usernameInput.trim().length < 3
+    $: passShort = passwordInput.length > 0 && passwordInput.length < 6
 
     $: if (loadedUserData != null) loginPopupVisible = false
 
@@ -42,12 +47,12 @@
     }
 
     async function submit() {
-        if (!usernameInput.trim() || !passwordInput) return
+        if (!usernameInput.trim() || !passwordInput || userShort || passShort) return
         showLoader = true
         try {
-            await signIn(usernameInput.trim(), passwordInput)
+            const me = await signIn(usernameInput.trim(), passwordInput)
             passwordInput = ""
-            toast.push("Signed in successfully!", toastSuccessTheme)
+            successName = me?.username ?? usernameInput.trim()
             loginPopupVisible = false
         } catch (err) {
             console.error(err)
@@ -90,7 +95,7 @@
     }}
 />
 
-<div class="all" class:raised>
+<div class="all" class:raised={raised || successName !== null}>
     {#if loadedUserData == null && !loginPopupVisible}
         <button
             class="corner_btn right wiggle_button invis_button"
@@ -158,25 +163,29 @@
                 <form class="gd_login_form" on:submit|preventDefault={submit}>
                     <div class="gd_login_title">Login</div>
 
-                    <div class="gd_login_label">Username:</div>
+                    <div class="gd_login_label" class:warn={userShort}>{userShort ? "Too short. Minimum 3 characters" : "Username:"}</div>
+                    <div class="gd_field">
                     <input
                         class="gd_input"
                         type="text"
-                        placeholder="Username"
                         maxlength="20"
                         autocomplete="username"
                         use:focusOnMount
                         bind:value={usernameInput}
                     />
-                    <div class="gd_login_label">Password:</div>
+                    {#if !usernameInput}<span class="gd_ph">Username</span>{/if}
+                    </div>
+                    <div class="gd_login_label" class:warn={passShort}>{passShort ? "Too short. Minimum 6 characters" : "Password:"}</div>
+                    <div class="gd_field">
                     <input
                         class="gd_input"
                         type="password"
-                        placeholder="Password"
                         maxlength="40"
                         autocomplete="current-password"
                         bind:value={passwordInput}
                     />
+                    {#if !passwordInput}<span class="gd_ph">Password</span>{/if}
+                    </div>
                     <div class="gd_login_note">
                         Use your Geometry Dash account. The password is only sent to the Geometry Dash servers to check it, it is never stored.
                     </div>
@@ -190,6 +199,23 @@
                     </div>
                 </form>
             </div>
+            </GDPanel>
+        </div>
+    {/if}
+
+    {#if successName !== null}
+        <!-- svelte-ignore a11y-click-events-have-key-events -->
+        <div class="gd_success_back" on:click|self={() => (successName = null)}>
+            <GDPanel variant="brown" width="min(440px, 92%)">
+                <div class="gd_success">
+                    <div class="gd_success_title">Login Success</div>
+                    <div class="gd_success_text">
+                        Thank you for your logging in.<br />
+                        You have now linked your account:<br />
+                        <span class="gd_success_name">{successName}</span>
+                    </div>
+                    <GDButton label="OK" color="green" on:click={() => (successName = null)} />
+                </div>
             </GDPanel>
         </div>
     {/if}
@@ -570,6 +596,64 @@
         color: #6fa2ff;
         text-shadow: calc(-0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(-0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000, calc(0.3 * var(--g)) calc(0.4 * var(--g)) 0 rgba(0, 0, 0, 0.4);
         opacity: 1;
+    }
+    .gd_field {
+        position: relative;
+    }
+    /* our own placeholder: the native one is clipped by the input's inner box, and Pusab's capitals are taller than its line box */
+    .gd_ph {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+        font-family: Pusab, Cabin, sans-serif;
+        font-size: max(17px, calc(3.89 * var(--g)));
+        line-height: 1.5;
+        padding-top: 0.12em;
+        color: #6fa2ff;
+        text-shadow: calc(-0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(-0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000, calc(0.3 * var(--g)) calc(0.4 * var(--g)) 0 rgba(0, 0, 0, 0.4);
+    }
+    .gd_login_label.warn {
+        color: #ff6a5c;
+    }
+    .gd_success_back {
+        --g: min(1dvh, 0.563vw);
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: rgba(0, 0, 0, 0.45);
+    }
+    .gd_success {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        padding: 0 8px 4px;
+        text-align: center;
+    }
+    .gd_success_title {
+        font-family: Pusab, Cabin, sans-serif;
+        font-size: max(20px, calc(4.72 * var(--g)));
+        line-height: 1.3;
+        padding-top: 0.12em;
+        color: #fff;
+        text-shadow: calc(-0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(-0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000, calc(0.3 * var(--g)) calc(0.4 * var(--g)) 0 rgba(0, 0, 0, 0.4);
+    }
+    .gd_success_text {
+        font-family: Cabin, Helvetica, sans-serif;
+        font-size: max(14px, calc(3 * var(--g)));
+        line-height: 1.45;
+        color: #fff;
+    }
+    .gd_success_name {
+        color: #7dff3a;
+        font-weight: bold;
+        overflow-wrap: anywhere;
     }
     .gd_login_note {
         font-family: Cabin, Helvetica, sans-serif;
