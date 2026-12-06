@@ -312,7 +312,10 @@ export class EditorNode extends PIXI.Container {
 
         const node = new ObjectNode(copy, this.layerGroup, null)
         node.name = `pending-${this.pendingObjectNodes.length}-${Date.now()}`
-        node.alpha = 0.9
+        node.mainSprite().tint = 0x00ff00 // staged objects look like selected ones
+        node.detailSprite().tint = 0x00ff00
+        node.mainSprite().alpha = 1
+        node.detailSprite().alpha = 1
         this.pendingObjectNodes.push(node)
         this.addChild(node)
         if (redraw) this.redrawPendingBoxes()
@@ -325,17 +328,7 @@ export class EditorNode extends PIXI.Container {
         if (!this.pendingObjects.length) return
         // same look as swipe-selected objects: a green layer, NO outline (an outline only if the player turned
         // "Show outline around objects" on)
-        const outline = !!settings.showObjectOutline.enabled
-        if (outline) g.lineStyle(2 / this.zoom(), 0xffd84d, 0.95)
-        g.beginFill(0x00ff00, 0.55)
-        this.pendingObjects.forEach((o, i) => {
-            const node = this.pendingObjectNodes[i]
-            const sp = node && !node.destroyed ? node.mainSprite() : null
-            const w = sp ? Math.max(30, Math.abs(sp.width * node.scale.x)) : 44
-            const h = sp ? Math.max(30, Math.abs(sp.height * node.scale.y)) : 44
-            g.drawRect(o.x - w / 2, o.y - h / 2, w, h)
-        })
-        g.endFill()
+        // nothing is drawn over them any more: the nodes themselves are tinted green (see stagePendingObject)
     }
 
     clearPendingObjects() {
@@ -797,22 +790,11 @@ export class EditorNode extends PIXI.Container {
                     this.objectPreviewNode.mainSprite().height,
                 ]
                 box.clear()
-                // the object being placed is covered in green (like swipe-selected objects)
-                box.beginFill(0x00ff00, 0.55)
-                    .drawRect(-width / 2, -height / 2, width, height)
-                    .endFill()
-                if (settings.showObjectOutline.enabled) {
-                    box.lineStyle(
-                        1 / this.objectPreviewNode.scale.y,
-                        0x00ffff,
-                        1
-                    ).drawRect(
-                        -width / 2 - 5,
-                        -height / 2 - 5,
-                        width + 10,
-                        height + 10
-                    )
-                }
+                // the object being placed looks like a selected object: tinted green, full opacity, no outline
+                this.objectPreviewNode.mainSprite().tint = 0x00ff00
+                this.objectPreviewNode.detailSprite().tint = 0x00ff00
+                this.objectPreviewNode.mainSprite().alpha = 1
+                this.objectPreviewNode.detailSprite().alpha = 1
             }
 
             this.tooltip.zoom = this.zoomLevel
