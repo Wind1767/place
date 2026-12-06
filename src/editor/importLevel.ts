@@ -158,8 +158,10 @@ export function parseLevelString(level: string, info: Map<number, ObjectInfo>): 
 			const c = resolveChannel(channels, p[key] ?? "")
 			if (!c) return ["ffffff", 0, 1]
 			const opacity = clamp(Number.isFinite(c.opacity) ? c.opacity : 1, 0.2, 1)
-			const blending = c.blending && c.hex !== "000000" ? 1 : 0 // blending + black would be invisible
-			return [c.hex, blending, opacity]
+			// additive blending with black adds nothing, so it is invisible in Geometry Dash. The server refuses blending + pure black,
+			// so keep the blending and use the closest allowed colour (it must NOT become a normal black object)
+			const hex = c.blending && c.hex === "000000" ? "010101" : c.hex
+			return [hex, c.blending ? 1 : 0, opacity]
 		}
 		const main = color("21")
 		const detail = p["22"] !== undefined ? color("22") : main

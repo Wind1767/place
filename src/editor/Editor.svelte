@@ -232,9 +232,13 @@
         Transform,
         Layers,
         Colors,
+        Start,
     }
 
     let currentEditTab = EditTab.Transform
+    let transformPage = 0 // the Transform tab shows 12 buttons per page, like the Geometry Dash / Web Dashers edit tab
+    const PAGE_SIZE = 12
+    const TRANSFORM_PAGES = Math.ceil(EDIT_BUTTONS[EditTab.Transform].buttons.length / PAGE_SIZE)
 
     enum ColorChannel {
         Main,
@@ -900,20 +904,6 @@
     // ---------- GD editor tool buttons (zoom, copy, deselect, view) ----------
     let viewMode = false // "View": hides the build menu so the whole level can be looked at
     $: if (typeof document !== "undefined") document.body.classList.toggle("viewing", viewMode)
-    // right-hand cluster of 12 GD editor buttons: copy, deselect, view, free mode + the transform actions of the Edit tab
-    const CLUSTER = ["ccw", "cw", "flip_horiz", "flip_vert", "scale_up", "scale_down", "z_plus", "z_minus"]
-    const clusterEdit = (image: string) => {
-        const obj = pixiApp?.editorNode?.objectPreview
-        if (!obj) return
-        for (const tab of EDIT_BUTTONS) {
-            const b = tab.buttons.find((x: any) => x.image === image)
-            if (b) {
-                b.cb(obj)
-                pixiApp.editorNode.updateObjectPreview()
-                return
-            }
-        }
-    }
     const toggleFreeMode = () => {
         settings.freeMode.enabled = !settings.freeMode.enabled
         settings_writable.update((s) => s)
@@ -1346,11 +1336,6 @@
             <button class="tool_btn invis_button wiggle_button" class:tool_on={$settings_writable.freeMode?.enabled} aria-label="Free Mode" aria-pressed={!!$settings_writable.freeMode?.enabled} title="Free Mode: steer every gamemode freely in the playtest" on:click={toggleFreeMode}>
                 <img draggable="false" src="/gd/editor/btn/GJ_freeModeBtn.png" alt="" />
             </button>
-            {#each CLUSTER as image}
-                <button class="tool_btn invis_button wiggle_button" aria-label={image.replaceAll("_", " ")} title={image.replaceAll("_", " ")} disabled={pixiApp?.editorNode?.objectPreview == null} on:click={() => clusterEdit(image)}>
-                    <img draggable="false" src={`/gd/editor/edit/${image}.png`} alt="" />
-                </button>
-            {/each}
         </div>
     {/if}
 
@@ -1611,7 +1596,7 @@
                         <div class="objects_grid">
                             {#if currentEditTab === EditTab.Transform}
                                 <div class="obj_buttons_container grid_padding">
-                                    {#each EDIT_BUTTONS[currentEditTab].buttons as editButton, i (currentEditTab * 100 + i)}
+                                    {#each EDIT_BUTTONS[currentEditTab].buttons.slice(transformPage * PAGE_SIZE, transformPage * PAGE_SIZE + PAGE_SIZE) as editButton, i (currentEditTab * 100 + transformPage * PAGE_SIZE + i)}
                                         <button
                                             class="edit_button invis_button wiggle_button"
                                             title={editButton.image.replaceAll("_", " ")}
@@ -1648,6 +1633,19 @@
                                             />
                                         </button>
                                     {/each}
+                                    <!-- page arrows + dots like the Web Dashers / GD edit tab (12 buttons per page) -->
+                                    <div class="page_nav">
+                                        <button class="page_arrow invis_button wiggle_button" aria-label="Previous page" on:click={() => (transformPage = (transformPage + TRANSFORM_PAGES - 1) % TRANSFORM_PAGES)}>
+                                            <img draggable="false" src="/gd/editor/btn/GJ_arrow_02_001.png" alt="" />
+                                        </button>
+                                        {#each Array(TRANSFORM_PAGES) as _, d}
+                                            <span class="page_dot" class:on={d === transformPage}></span>
+                                        {/each}
+                                        <button class="page_arrow flip invis_button wiggle_button" aria-label="Next page" on:click={() => (transformPage = (transformPage + 1) % TRANSFORM_PAGES)}>
+                                            <img draggable="false" src="/gd/editor/btn/GJ_arrow_02_001.png" alt="" />
+                                        </button>
+                                    </div>
+                                    {#if transformPage === TRANSFORM_PAGES - 1}
                                     <button
                                         class="edit_button invis_button wiggle_button duplicate_button"
                                         title="Duplicate (C)"
@@ -1683,6 +1681,7 @@
                                             <path d="M9 9l6 6M15 9l-6 6" />
                                         </svg>
                             </button>
+                                    {/if}
                                     {/if}
                                 </div>
                             {/if}
@@ -1741,6 +1740,29 @@
                                             behavior.)
                                         </t>
                                     {/if}
+                                </div>
+                            {/if}
+
+                            {#if currentEditTab === EditTab.Start}
+                                <!-- Start Pos options (admin only objects): M = next gamemode, Shift+M = next speed -->
+                                <div class="obj_buttons_container grid_padding">
+                                    {#each EDIT_BUTTONS[currentEditTab].buttons as editButton, i (currentEditTab * 100 + i)}
+                                        <button
+                                            class="edit_button invis_button wiggle_button"
+                                            title={i === 0 ? "Next gamemode (M)" : "Next speed (Shift+M)"}
+                                            aria-label={i === 0 ? "Next gamemode" : "Next speed"}
+                                            disabled={pixiApp.editorNode.objectPreview?.id !== 31}
+                                            on:click={() => {
+                                                const o = pixiApp.editorNode.objectPreview
+                                                if (o) {
+                                                    editButton.cb(o)
+                                                    pixiApp.editorNode.updateObjectPreview()
+                                                }
+                                            }}
+                                        >
+                                            <img draggable="false" class="button_icon" alt="" use:lazyLoad={`/gd/editor/edit/${editButton["image"]}.png`} />
+                                        </button>
+                                    {/each}
                                 </div>
                             {/if}
 
@@ -3515,6 +3537,12 @@
         pointer-events: none;
         filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45));
     }
+    .page_nav { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 2px 0; }
+    .page_arrow { width: 26px; padding: 0; line-height: 0; cursor: pointer; }
+    .page_arrow img { width: 100%; height: auto; display: block; pointer-events: none; }
+    .page_arrow.flip img { transform: scaleX(-1); }
+    .page_dot { width: 7px; height: 7px; border-radius: 50%; background: #0006; }
+    .page_dot.on { background: #fff; }
     /* zoom in / out: small, left column, under the playtest button with a gap between each */
     .zoom_col {
         position: fixed;
