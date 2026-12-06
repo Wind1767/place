@@ -74,6 +74,7 @@ export class Playtest {
 	private robotJump = false
 	private startModeIdx = 0
 	private startSpeedIdx = 0
+	private exits: { x: number; y: number }[] = [] // teleport exits (749)
 	private startY = 0 // 0 = on the ground
 	private ends: number[] = []
 	private endX = Infinity // x of the nearest End trigger (object 3600) ahead of the start
@@ -114,6 +115,7 @@ export class Playtest {
 		this.startSpeedIdx = 0
 		this.endX = Infinity
 		this.ends = []
+		this.exits = []
 		// Start Pos (31): with "Start at Start Pos" on, begin at the one nearest to the middle of the screen (anywhere in the level),
 		// otherwise at the left edge of the screen. End trigger (3600): reaching it finishes the run
 		const mid = ed.toWorld(vec(size.x / 2, size.y / 2), size)
@@ -127,6 +129,7 @@ export class Playtest {
 				if (o.id === 31) {
 					if (!bestStart || Math.hypot(o.x - mid.x, o.y - mid.y) < Math.hypot(bestStart.x - mid.x, bestStart.y - mid.y)) bestStart = o
 				} else if (o.id === 3600) this.ends.push(o.x)
+				else if (o.id === 749) this.exits.push({ x: o.x, y: o.y })
 			}
 		}
 		if (useStart && bestStart) {
@@ -292,7 +295,7 @@ export class Playtest {
 			for (const node of chunk.children as any[]) {
 				const o = node.obj
 				if (!o || Math.abs(o.x - this.x) > 200 || Math.abs(o.y - this.y) > 400) continue
-				const h = (HITBOXES as any)[o.id] ?? (PORTALS[o.id] || GRAVITY_PORTALS[o.id] || SIZE_PORTALS[o.id] !== undefined || SPEEDS[o.id] || MIRROR_PORTALS.has(o.id) ? { k: "portal", w: 34, h: 86 } : null)
+				const h = (HITBOXES as any)[o.id] ?? (PORTALS[o.id] || GRAVITY_PORTALS[o.id] || SIZE_PORTALS[o.id] !== undefined || SPEEDS[o.id] || o.id === 747 || MIRROR_PORTALS.has(o.id) ? { k: "portal", w: 34, h: 86 } : null)
 				if (!h) continue
 				const s = o.scale || 1
 				out.push({
@@ -485,7 +488,15 @@ export class Playtest {
 			const key = Math.round(b.cx * 7 + b.cy * 13)
 			if (b.kind === "portal") {
 				if (!this.touches(b, this.half)) continue
-				if (PORTALS[b.id] && PORTALS[b.id] !== this.mode) this.enterMode(PORTALS[b.id])
+				if (b.id === 747) {
+					// teleport portal: jump (vertically) to the nearest exit portal ahead of it
+					let exit: { x: number; y: number } | null = null
+					for (const e of this.exits) if (e.x > b.cx && (!exit || e.x < exit.x)) exit = e
+					if (exit) {
+						this.y = exit.y
+						this.onGround = false
+					}
+				} else if (PORTALS[b.id] && PORTALS[b.id] !== this.mode) this.enterMode(PORTALS[b.id])
 				else if (GRAVITY_PORTALS[b.id] !== undefined) this.gdir = GRAVITY_PORTALS[b.id]
 				else if (SIZE_PORTALS[b.id] !== undefined) this.mini = SIZE_PORTALS[b.id]
 				else if (SPEEDS[b.id]) this.speed = SPEEDS[b.id]
