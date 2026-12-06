@@ -465,8 +465,10 @@ async function userColor(url, env) {
 
 // ---------- object validation (ported from cloudfunctions/functions/src/index.ts) ----------
 function validateObject(props, st, isAdmin = false) {
-  if (props.length !== 13 && props.length !== 14) return "Invalid object"; // 13 fields (+ optional z layer): no extra data smuggled into the level
-  if (props.length === 14 && !/^-?[1-3]$/.test(props[13])) return "Invalid object zLayer";
+  if (props.length < 13 || props.length > 16) return "Invalid object"; // 13 fields (+ optional z layer, Start Pos mode and speed): no extra data smuggled into the level
+  if (props.length >= 14 && !/^-?[0-3]$/.test(props[13])) return "Invalid object zLayer";
+  if (props.length > 14 && (props[0] !== "31" || props.length !== 16 || !/^[0-5]$/.test(props[14]) || !/^[0-4]$/.test(props[15])))
+    return "Invalid object options";
   const [id, x, y, rotation, flip, scale, zOrder, mainColor, mainBlending, mainOpacity, detailColor, detailBlending, detailOpacity] =
     props;
   // every number must really be a number: parseFloat("5abc") is 5, which used to let junk text into the level
@@ -867,9 +869,9 @@ async function updateBatch(req, env, ctx) {
     const newP = w.text.split(";");
     // fields 0..6 = id;x;y;rotation;flip;scale;zOrder
     if (
-      (oldP.length !== 13 && oldP.length !== 14) ||
+      oldP.length < 13 || oldP.length > 16 ||
       oldP.slice(0, 7).join(";") !== newP.slice(0, 7).join(";") ||
-      (oldP[13] ?? "0") !== (newP[13] ?? "0")
+      [13, 14, 15].some((i) => (oldP[i] ?? "0") !== (newP[i] ?? "0"))
     )
       return err(400, "Only the colours can be changed");
     if (row.data === w.text) continue;

@@ -295,6 +295,27 @@ export const EDIT_BUTTONS = [
         ],
     },
     {
+        tabName: "Start",
+        buttons: [
+            {
+                image: "z_plus",
+                scale: 1.0,
+                cb: (obj: GDObject) => {
+                    if (obj.id === 31) obj.startMode = (obj.startMode + 1) % 6 // next gamemode
+                },
+                shortcut: { key: "m", shift: false, alt: false },
+            },
+            {
+                image: "z_plus",
+                scale: 1.0,
+                cb: (obj: GDObject) => {
+                    if (obj.id === 31) obj.startSpeed = (obj.startSpeed + 1) % 5 // next speed
+                },
+                shortcut: { key: "m", shift: true, alt: false },
+            },
+        ],
+    },
+    {
         tabName: "Layers",
         buttons: [
             {

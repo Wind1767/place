@@ -17,6 +17,7 @@ Based on [PlaceGD/gd-place-2022](https://github.com/PlaceGD/gd-place-2022) (MIT,
 Objects imported from Web Dashers are marked `"source": "web-dashers"` in `src/objects.json` and load on demand
 (the preloader skips them). Their hitbox offsets are all `0`, so some spikes may need fine tuning.
 `scripts/import-webdashers-objects.py` re-creates the import.
+Start Pos options (gamemode and speed, keys `M` and `Shift+M`, admin only) follow the Web Dashers Start Position popup.
 The **Copy / Duplicate** tool in the Edit tab (key `C`) is inspired by the Web Dashers editor's duplicate action, and the **HSV colour picker + hex field** in the Colors tab is ported from the Web Dashers colour picker.
 
 ## Playtest

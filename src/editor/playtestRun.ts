@@ -72,6 +72,8 @@ export class Playtest {
 	private gdAccel = false // a pad / orb launch is faster than the normal ship / ufo limit: do not clamp it until it slows down
 	private robotAcc = 0
 	private robotJump = false
+	private startModeIdx = 0
+	private startSpeedIdx = 0
 	private startY = 0 // 0 = on the ground
 	private ends: number[] = []
 	private endX = Infinity // x of the nearest End trigger (object 3600) ahead of the start
@@ -108,6 +110,8 @@ export class Playtest {
 		const size = vec(window.innerWidth, window.innerHeight)
 		this.startX = Math.max(30, ed.toWorld(vec(0, 0), size).x + 60)
 		this.startY = 0
+		this.startModeIdx = 0
+		this.startSpeedIdx = 0
 		this.endX = Infinity
 		this.ends = []
 		// Start Pos (31): with "Start at Start Pos" on, begin at the one nearest to the middle of the screen (anywhere in the level),
@@ -128,6 +132,8 @@ export class Playtest {
 		if (useStart && bestStart) {
 			this.startX = bestStart.x
 			this.startY = bestStart.y
+			this.startModeIdx = bestStart.startMode || 0
+			this.startSpeedIdx = bestStart.startSpeed || 0
 		}
 		// the nearest End trigger ahead of the start
 		this.endX = Math.min(Infinity, ...this.ends.filter((x) => x > this.startX))
@@ -212,8 +218,8 @@ export class Playtest {
 		this.gdAccel = false
 		this.mini = false
 		this.dash = 0
-		this.speed = SPEED
-		this.setMode("cube")
+		this.speed = [SPEED, 251.16, 387.42, 468, 576][this.startSpeedIdx] ?? SPEED
+		this.setMode((['cube', 'ship', 'ball', 'ufo', 'robot', 'spider'] as Mode[])[this.startModeIdx] ?? 'cube')
 		// climb out of anything solid the spawn point lies in
 		for (let i = 0; i < 80 && this.solids(this.x, this.y).length; i++) this.y += 30
 		this.focus(true)

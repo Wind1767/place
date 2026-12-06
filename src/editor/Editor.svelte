@@ -1253,6 +1253,14 @@
                 {/each}
             {/if}
 
+            {#if $selectedObject.obj.id === 31}
+                <div class="info_line">
+                    <b> Start mode: </b>
+                    {["Cube", "Ship", "Ball", "UFO", "Robot", "Spider"][$selectedObject.obj.startMode || 0]}
+                    · <b> Speed: </b>
+                    {["1x", "0.5x", "2x", "3x", "4x"][$selectedObject.obj.startSpeed || 0]}
+                </div>
+            {/if}
             <div class="info_line">
                 <b> Z layer: </b>
                 {["B4", "B3", "B2", "B1", "T1", "T2", "T3"][($selectedObject.obj.zLayer || 0) + 3]}
