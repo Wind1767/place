@@ -494,6 +494,24 @@ const NO_COOLDOWN_FLOOD = 300;
 // (A fixed 5 s made every cooldown of 5 s or less meaningless: the player could act without any wait.)
 const cooldownGrace = (timer) => Math.min(5, Math.floor(timer / 2));
 
+// Objects per chunk, for the "too many objects" limit. Counting a nearly full chunk reads up to ~1500 index rows on every
+// placement, so the count is remembered for a short time and raised optimistically by what is placed meanwhile. It is
+// re-counted for real when it is old, or when the chunk is more than 80% full, so the limit stays accurate where it matters.
+const CHUNK_COUNT_TTL = 20000;
+const chunkCountCache = new Map();
+async function chunkCount(env, chunk, limit, adding) {
+  const now = Date.now();
+  const c = chunkCountCache.get(chunk);
+  let n;
+  if (c && now - c.at < CHUNK_COUNT_TTL && c.n + adding < limit * 0.8) n = c.n;
+  else {
+    n = (await env.DB.prepare("SELECT COUNT(*) n FROM objects WHERE chunk = ?").bind(chunk).first()).n;
+    if (chunkCountCache.size > 5000) chunkCountCache.clear();
+  }
+  chunkCountCache.set(chunk, { n: n + adding, at: c && n === c.n ? c.at : now });
+  return n;
+}
+
 async function place(req, env, ctx) {
   const u = await auth(req, env);
   if (!u) return err(401, "User is not authenticated");
@@ -512,7 +530,7 @@ async function place(req, env, ctx) {
   const cy = Math.floor(parseFloat(props[2]) / CHUNK);
   const chunkName = `${cx},${cy}`;
 
-  const cnt = await env.DB.prepare("SELECT COUNT(*) n FROM objects WHERE chunk = ?").bind(chunkName).first();
+  const cnt = { n: await chunkCount(env, chunkName, st.chunkObjectLimit, 1) };
   if (cnt.n >= st.chunkObjectLimit && !u.admin)
     return err(429, "There are too many objects in this area! Maybe delete one instead?");
 
@@ -588,7 +606,7 @@ async function placeBatch(req, env, ctx) {
 
   if (!u.admin) {
     for (const [chunk, addCount] of countsByChunk) {
-      const cnt = await env.DB.prepare("SELECT COUNT(*) n FROM objects WHERE chunk = ?").bind(chunk).first();
+      const cnt = { n: await chunkCount(env, chunk, st.chunkObjectLimit, addCount) };
       if (cnt.n + addCount > st.chunkObjectLimit)
         return err(429, "There are too many objects in this area! Maybe delete one instead?");
     }
