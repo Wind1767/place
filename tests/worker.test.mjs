@@ -118,6 +118,16 @@ t("normal user cannot import a level", (await A(eve, { action: "importLevel", te
 const imp = await A(owner, { action: "importLevel", texts: [OBJ(1, 45, 15), OBJ(1, 75, 15), OBJ(99999, 1, 1), OBJ(1, 99999999, 1), "junk"] });
 t("import keeps the valid objects and skips the rest", imp.status === 200 && imp.json.imported === 2 && imp.json.skipped === 3, imp.text);
 t("imported objects are in the database", env.db.prepare("SELECT COUNT(*) n FROM objects").get().n === 2);
+{
+  // totals are a running count over the history rows added since the last read (no COUNT(*) of the whole table)
+  const realNow = Date.now; Date.now = () => realNow() + 61000; // past the 60 s cache of the totals
+  const s1 = (await owner.call("/api/state")).json;
+  Date.now = realNow;
+  const real = env.db.prepare("SELECT SUM(kind='place') p, SUM(kind='delete') d FROM obj_history").get();
+  t("state totals equal the history table", s1.totalPlaced === (real.p || 0) && s1.totalDeleted === (real.d || 0), JSON.stringify([s1.totalPlaced, s1.totalDeleted, real]));
+  const stored = JSON.parse(env.db.prepare("SELECT v FROM settings WHERE k='hist_counts'").get().v);
+  t("the running total is stored with its watermark", stored.p === (real.p || 0) && stored.wm > 0, JSON.stringify(stored));
+}
 t("import is refused above 95 objects", (await A(owner, { action: "importLevel", texts: Array(96).fill(OBJ(1, 45, 15)) })).status === 400);
 const rep = await A(owner, { action: "importLevel", clear: true, texts: [OBJ(1, 105, 15)] });
 t("import with clear replaces the level", rep.status === 200 && env.db.prepare("SELECT COUNT(*) n FROM objects").get().n === 1, rep.text);

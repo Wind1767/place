@@ -323,18 +323,43 @@ async function logout(req, env) {
 
 // Every open page asks for /api/state every 5 s, and counting the whole history table each time gets slow as the
 // level grows. The three totals are shared for a few seconds per worker instance.
-// COUNT(*) over obj_history scans every row, so it is by far the most expensive query: refresh it rarely
-const COUNTS_TTL = 300000;
-let countsCache = { at: 0, v: null };
+// The totals ("placed" / "deleted") used to be COUNT(*) over the whole obj_history table, which reads every row each time.
+// Now they are kept as a running total in settings ("hist_counts" = {wm, p, d}): only the rows added after the watermark `wm`
+// are read, and the update is a compare-and-swap so two instances never count the same rows twice.
+const COUNTS_TTL = 60000;
+const countsCaches = new WeakMap(); // one cache per database binding
+async function historyTotals(env) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const row = await env.DB.prepare("SELECT v FROM settings WHERE k='hist_counts'").first();
+    let cur = null;
+    try {
+      cur = row ? JSON.parse(row.v) : null;
+    } catch {}
+    const wm = cur ? cur.wm : 0;
+    const d = await env.DB.prepare(
+      "SELECT COALESCE(MAX(id),0) m, COALESCE(SUM(kind='place'),0) p, COALESCE(SUM(kind='delete'),0) d FROM obj_history WHERE id > ?"
+    )
+      .bind(wm)
+      .first();
+    const next = { wm: Math.max(wm, d.m), p: (cur ? cur.p : 0) + d.p, d: (cur ? cur.d : 0) + d.d };
+    if (cur && d.m === 0) return cur; // nothing new: no write at all
+    const res = cur
+      ? await env.DB.prepare("UPDATE settings SET v=? WHERE k='hist_counts' AND v=?").bind(JSON.stringify(next), row.v).run()
+      : await env.DB.prepare("INSERT OR IGNORE INTO settings(k,v) VALUES('hist_counts',?)").bind(JSON.stringify(next)).run();
+    if (res.meta.changes > 0) return next; // we won the update
+    // another instance updated it first: read again
+  }
+  return null;
+}
 async function getCounts(env) {
   const now = Date.now();
+  let countsCache = countsCaches.get(env.DB);
+  if (!countsCache) countsCaches.set(env.DB, (countsCache = { at: 0, v: null }));
   if (countsCache.v && now - countsCache.at < COUNTS_TTL) return countsCache.v;
-  const [uc, tp, td] = await Promise.all([
-    env.DB.prepare("SELECT COUNT(*) n FROM profiles").first(),
-    env.DB.prepare("SELECT COUNT(*) n FROM obj_history WHERE kind='place'").first(),
-    env.DB.prepare("SELECT COUNT(*) n FROM obj_history WHERE kind='delete'").first(),
-  ]);
-  countsCache = { at: now, v: { uc, tp, td } };
+  const [uc, h] = await Promise.all([env.DB.prepare("SELECT COUNT(*) n FROM profiles").first(), historyTotals(env)]);
+  const fallback = countsCache.v ? { tp: countsCache.v.tp, td: countsCache.v.td } : { tp: { n: 0 }, td: { n: 0 } };
+  countsCache.at = now;
+  countsCache.v = { uc, tp: h ? { n: h.p } : fallback.tp, td: h ? { n: h.d } : fallback.td };
   return countsCache.v;
 }
 
