@@ -1176,23 +1176,21 @@ class TooltipNode extends PIXI.Graphics {
     constructor() {
         super()
 
-        this.text = new PIXI.Text("Placed By:", {
-            fontFamily: ["Cabin", "sans-serif"],
+        // Geometry Dash look: Pusab text with a black outline on a blue-grey panel with a white frame and a little pointer
+        const style = (fill: number | string) => ({
+            fontFamily: ["Pusab", "Cabin", "sans-serif"],
             fontSize: 12,
-            fill: [0xffffff88],
-            align: "left",
+            fill,
+            stroke: 0x000000,
+            strokeThickness: 3,
+            lineJoin: "round" as const,
+            align: "left" as const,
+            padding: 4, // Pusab's capitals are taller than its line box: without padding the canvas clips them
         })
-
+        this.text = new PIXI.Text("Placed By:", style(0xffffff))
         this.text.anchor.set(0, 0.5)
-        //this.text.transform.scale.set(0.8)
 
-        this.nameText = new PIXI.Text("", {
-            fontFamily: ["Cabin", "sans-serif"],
-            fontSize: 12,
-            fill: [0xffffff],
-            align: "left",
-        })
-
+        this.nameText = new PIXI.Text("", style(0xffffff))
         this.nameText.anchor.set(0, 0.5)
 
         this.text.y = -this.height / 2
@@ -1258,21 +1256,36 @@ class TooltipNode extends PIXI.Graphics {
 
             this.clear()
 
-            this.nameText.x = this.text.width + padding
-
-            this.beginFill(0x000000, 0.7)
-            this.drawRoundedRect(
-                this.text.x - padding / 2,
-                this.text.y + this.height / 2 - padding / 2,
-                this.text.width + this.nameText.width + padding * 2,
-                Math.max(this.text.height, this.nameText.height) + padding,
-                5
-            )
-
-            this.x = on.x - (this.text.width + this.nameText.width) / 2
-            this.y = on.y - (this.height - padding * 2)
-
+            const gap = 5
+            const w = this.text.width + gap + this.nameText.width
+            const h = Math.max(this.text.height, this.nameText.height) * 0.78 // the text boxes carry padding
+            const px = 8,
+                py = 5,
+                r = 7
+            this.text.x = 0
+            this.nameText.x = this.text.width + gap
+            const left = -px,
+                top = -h / 2 - py,
+                bw = w + px * 2,
+                bh = h + py * 2
+            // white frame (with the pointer), blue-grey body, soft highlight on the top half
+            this.beginFill(0x000000, 0.35)
+            this.drawRoundedRect(left + 1, top + 3, bw + 4, bh + 4, r + 2)
             this.endFill()
+            this.beginFill(0xffffff, 1)
+            this.drawRoundedRect(left - 2, top - 2, bw + 4, bh + 4, r + 2)
+            this.drawPolygon([w / 2 - 8, top - 1, w / 2 + 8, top - 1, w / 2, top - 10]) // pointer on top: the box sits under the object
+            this.endFill()
+            this.beginFill(0x505769, 1)
+            this.drawRoundedRect(left, top, bw, bh, r)
+            this.drawPolygon([w / 2 - 6, top + 1, w / 2 + 6, top + 1, w / 2, top - 7])
+            this.endFill()
+            this.beginFill(0xffffff, 0.12)
+            this.drawRoundedRect(left + 2, top + 2, bw - 4, bh / 2 - 2, r - 2)
+            this.endFill()
+
+            this.x = on.x - w / 2
+            this.y = on.y - ((on.mainSprite().height * Math.abs(on.scale.y)) / 2 + bh / 2 + 12)
 
             this.visible = this.show && settings.showTooltips.enabled
         })
