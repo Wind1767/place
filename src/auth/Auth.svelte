@@ -534,6 +534,8 @@
         text-align: center;
         font-family: Pusab, Cabin, sans-serif;
         font-size: max(20px, calc(4.72 * var(--g)));
+        line-height: 1.3;
+        padding-top: 0.12em;
         color: #fff;
         text-shadow: calc(-0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(-0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000, calc(0.3 * var(--g)) calc(0.4 * var(--g)) 0 rgba(0, 0, 0, 0.4);
         margin-bottom: 4px;
@@ -541,15 +543,15 @@
     .gd_login_label {
         font-family: Pusab, Cabin, sans-serif;
         font-size: max(13px, calc(3.06 * var(--g)));
+        line-height: 1.3;
         color: #fff;
         text-shadow: calc(-0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(-0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000, calc(0.3 * var(--g)) calc(0.4 * var(--g)) 0 rgba(0, 0, 0, 0.4);
         margin-top: 6px;
     }
     .gd_input {
         height: max(40px, calc(7.2 * var(--g)));
-        line-height: normal; /* use the font's own metrics: a fixed line-height clipped the top of Pusab glyphs */
+        line-height: 1.25; /* Pusab's capitals (0.644 em) are taller than its ascent (0.563 em): a normal line box clips their top */
         overflow: visible;
-        padding-top: 0.22em; /* Pusab's ascent is bigger than its descent: nudge the text down so it sits centred */
         border: 0;
         border-radius: 8px;
         background: #5b3220;
@@ -557,13 +559,13 @@
         text-align: center;
         font-family: Pusab, Cabin, sans-serif;
         font-size: max(17px, calc(3.89 * var(--g)));
-        padding: 0.22em 12px 0;
+        padding: 0.12em 12px 0;
         width: 100%;
         box-sizing: border-box;
         user-select: text;
     }
     .gd_input::placeholder {
-        line-height: normal;
+        line-height: 1.25;
         text-overflow: clip;
         color: #6fa2ff;
         text-shadow: calc(-0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(-0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000, calc(0.3 * var(--g)) calc(0.4 * var(--g)) 0 rgba(0, 0, 0, 0.4);
