@@ -193,9 +193,11 @@ t("non-listed user is not owner", (await bobH.call("/api/admin", { action: "set"
 const okObj = (x) => `${oid};${x};100;0;0;1;0;ffffff;0;1;ffffff;0;1`;
 t("object id with junk is rejected", (await bobH.call("/api/place", { text: `${oid}abc;100;100;0;0;1;0;ffffff;0;1;ffffff;0;1` })).status === 400);
 t("object x with junk is rejected", (await bobH.call("/api/place", { text: okObj("100abc") })).status === 400);
+t("object with a bad z layer is rejected", (await bobH.call("/api/place", { text: okObj(150) + ";9" })).status === 400);
+t("object with 15 fields is rejected", (await bobH.call("/api/place", { text: okObj(160) + ";1;1" })).status === 400);
 t("object zOrder with junk is rejected", (await bobH.call("/api/place", { text: `${oid};100;100;0;0;1;5x;ffffff;0;1;ffffff;0;1` })).status === 400);
 await aliceH.call("/api/admin", { action: "set", key: "placeTimer", value: "4" });
-t("short cooldown (4 s) first place ok", (await bobH.call("/api/place", { text: okObj(100) })).status === 200);
+t("short cooldown (4 s) first place ok", (await bobH.call("/api/place", { text: okObj(100) + ";2" })).status === 200); // also covers the optional 14th field (z layer)
 t("short cooldown (4 s) is still enforced", (await bobH.call("/api/place", { text: okObj(130) })).status === 429);
 const big = await anon.call("/api/login", { username: "x".repeat(70000), password: "y" });
 t("oversized request body -> 413", big.status === 413, big.status);

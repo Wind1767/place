@@ -689,7 +689,7 @@ export class EditorNode extends PIXI.Container {
         this.addChild(obama)
 
         obama.parentGroup = this.layerGroup
-        obama.zOrder = -200
+        obama.zOrder = -100000
 
         initChunkBehavior(
             this,
@@ -1110,6 +1110,7 @@ export class ObjectNode extends PIXI.Container {
         } else {
             this.zOrder = obj.zOrder
         }
+        this.zOrder += (obj.zLayer || 0) * 1000 // GD z layers: B4..T3 stack as whole bands
 
         if (obj.mainColor.blending) {
             this.mainSprite().blendMode = PIXI.BLEND_MODES.ADD

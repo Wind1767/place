@@ -1255,6 +1255,7 @@
 
             <div class="info_line">
                 <b> Z layer: </b>
+                {["B4", "B3", "B2", "B1", "T1", "T2", "T3"][($selectedObject.obj.zLayer || 0) + 3]}
                 {$selectedObject.obj.zOrder}
             </div>
             <div class="info_line">

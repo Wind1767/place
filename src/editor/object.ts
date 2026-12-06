@@ -31,7 +31,8 @@ export class GDObject {
         public scale: number,
         public zOrder: number,
         public mainColor: GdColor,
-        public detailColor: GdColor
+        public detailColor: GdColor,
+        public zLayer: number = 0 // GD z layer: -3 = B4 .. 0 = default (B1) .. 3 = T3
     ) {}
 
     toDatabaseString() {
@@ -39,7 +40,9 @@ export class GDObject {
             this.flip ? 1 : 0
         };${this.scale};${
             this.zOrder
-        };${this.mainColor.toDatabaseString()};${this.detailColor.toDatabaseString()}`
+        };${this.mainColor.toDatabaseString()};${this.detailColor.toDatabaseString()}${
+            this.zLayer ? `;${this.zLayer}` : ""
+        }`
     }
 
     clone() {
@@ -52,7 +55,8 @@ export class GDObject {
             this.scale,
             this.zOrder,
             this.mainColor.clone(),
-            this.detailColor.clone()
+            this.detailColor.clone(),
+            this.zLayer
         )
     }
 
@@ -71,6 +75,7 @@ export class GDObject {
             detailColor,
             detailBlending,
             detailOpacity,
+            zLayer,
         ] = s.split(";")
         //console.log(color)
         return new GDObject(
@@ -91,7 +96,8 @@ export class GDObject {
                 detailColor,
                 detailBlending == "1",
                 parseFloat(detailOpacity)
-            )
+            ),
+            zLayer === undefined ? 0 : parseInt(zLayer) || 0
         )
     }
 

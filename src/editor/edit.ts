@@ -310,6 +310,30 @@ export const EDIT_BUTTONS = [
                 },
             },
             {
+                image: "z_plus",
+                scale: 1.0,
+                cb: (obj: GDObject) => {
+                    obj.zLayer = Math.min(3, (obj.zLayer || 0) + 1)
+                },
+                shortcut: {
+                    key: "l",
+                    shift: false,
+                    alt: false,
+                },
+            },
+            {
+                image: "z_minus",
+                scale: 1.0,
+                cb: (obj: GDObject) => {
+                    obj.zLayer = Math.max(-3, (obj.zLayer || 0) - 1)
+                },
+                shortcut: {
+                    key: "l",
+                    shift: true,
+                    alt: false,
+                },
+            },
+            {
                 image: "z_minus",
                 scale: 1.0,
                 cb: (obj: GDObject) => {

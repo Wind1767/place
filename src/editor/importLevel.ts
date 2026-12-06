@@ -151,6 +151,8 @@ export function parseLevelString(level: string, info: Map<number, ObjectInfo>): 
 		if (meta.solid) rot = (Math.round(rot / 90) * 90) % 360
 		const scale = clamp(parseFloat(p["32"] ?? "1") || 1, 0.5, 2)
 		const z = clamp(parseInt(p["25"] ?? "0") || 0, -1, 121)
+		const gl = parseInt(p["24"] ?? "0") || 0 // GD 2.2 z layer: 1 = B4 .. 4 = B1, 5 = T1 .. 7 = T3
+		const layer = gl >= 1 && gl <= 7 ? gl - 4 : 0
 		const color = (key: string): [string, number, number] => {
 			if (!meta.tintable) return ["ffffff", 0, 1]
 			const c = resolveChannel(channels, p[key] ?? "")
@@ -162,7 +164,7 @@ export function parseLevelString(level: string, info: Map<number, ObjectInfo>): 
 		const main = color("21")
 		const detail = p["22"] !== undefined ? color("22") : main
 		texts.push(
-			[id, num(x), num(y), rot, flip, num(scale), z, main[0], main[1], num(main[2]), detail[0], detail[1], num(detail[2])].join(";")
+			[id, num(x), num(y), rot, flip, num(scale), z, main[0], main[1], num(main[2]), detail[0], detail[1], num(detail[2])].concat(layer ? [layer] : []).join(";")
 		)
 	}
 	return { texts, unknown, total }

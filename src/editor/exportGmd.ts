@@ -75,6 +75,7 @@ export async function exportLevel(format: "gdlvl" | "gmd") {
         if (o.flip) p += ",4,1"
         if (o.rotation) p += `,6,${o.rotation}`
         if (o.scale && o.scale !== 1) p += `,32,${o.scale}`
+        if (o.zLayer) p += `,24,${o.zLayer + 4}`
         if (o.zOrder) p += `,25,${o.zOrder}`
         p += `,21,${channelOf(o.mainColor)},22,${channelOf(o.detailColor)}`
         parts.push(p)

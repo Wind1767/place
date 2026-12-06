@@ -465,7 +465,8 @@ async function userColor(url, env) {
 
 // ---------- object validation (ported from cloudfunctions/functions/src/index.ts) ----------
 function validateObject(props, st, isAdmin = false) {
-  if (props.length !== 13) return "Invalid object"; // exactly 13 fields: no extra data smuggled into the level
+  if (props.length !== 13 && props.length !== 14) return "Invalid object"; // 13 fields (+ optional z layer): no extra data smuggled into the level
+  if (props.length === 14 && !/^-?[1-3]$/.test(props[13])) return "Invalid object zLayer";
   const [id, x, y, rotation, flip, scale, zOrder, mainColor, mainBlending, mainOpacity, detailColor, detailBlending, detailOpacity] =
     props;
   // every number must really be a number: parseFloat("5abc") is 5, which used to let junk text into the level
@@ -865,7 +866,11 @@ async function updateBatch(req, env, ctx) {
     const oldP = row.data.split(";");
     const newP = w.text.split(";");
     // fields 0..6 = id;x;y;rotation;flip;scale;zOrder
-    if (oldP.length !== 13 || oldP.slice(0, 7).join(";") !== newP.slice(0, 7).join(";"))
+    if (
+      (oldP.length !== 13 && oldP.length !== 14) ||
+      oldP.slice(0, 7).join(";") !== newP.slice(0, 7).join(";") ||
+      (oldP[13] ?? "0") !== (newP[13] ?? "0")
+    )
       return err(400, "Only the colours can be changed");
     if (row.data === w.text) continue;
     const key = String(row.id);
