@@ -41,9 +41,9 @@ const MIRROR_PORTALS = new Set([45, 46]) // only change the look of the level in
 
 const CEIL = 330 // ceiling (units) for every mode except a cube with normal gravity
 // gamemode portals (wave 660 and swing 1933 are not playable here: the portal stays, but it does nothing)
-const PORTALS: Record<number, Mode> = { 12: "cube", 13: "ship", 47: "ball", 111: "ufo", 745: "robot", 1331: "spider" }
+const PORTALS: Record<number, Mode> = { 12: "cube", 13: "ship", 47: "ball", 111: "ufo", 745: "robot", 1331: "spider", 660: "wave", 1933: "swing" }
 const GRAVITY_PORTALS: Record<number, number> = { 10: 1, 11: -1 }
-export type Mode = "cube" | "ship" | "ball" | "ufo" | "robot" | "spider"
+export type Mode = "cube" | "ship" | "ball" | "ufo" | "robot" | "spider" | "wave" | "swing"
 
 type Box = { cx: number; cy: number; w: number; h: number; rot: number; r: number; id: number; kind: string }
 
@@ -57,9 +57,11 @@ export class Playtest {
 	jump = false
 
 	private get half() {
+		if (this.mode === "wave") return this.mini ? 6 : 9 // the wave is a small dart
 		return this.mini ? 9 : HALF
 	}
 	private get hurt() {
+		if (this.mode === "wave") return this.mini ? 5 : 7
 		return this.mini ? 7 : HURT
 	}
 	private x = 0
@@ -278,7 +280,9 @@ export class Playtest {
 			part("ufo_1", G)
 			part("ufo_2", C)
 			part("ufo_3", 0xffffff, 0, 14.5, 0.5, 0.6)
-		} else rig(mode === "robot" ? "robot" : "spider")
+		} else if (mode === "wave") (part("dart_1", G, 0, 0, 0.5), part("dart_2", C, 0, 0, 0.5))
+		else if (mode === "swing") (part("swing_1", G), part("swing_2", C), part("swing_3", 0xffffff, 0, 0, 0.5, 0.8))
+		else rig(mode === "robot" ? "robot" : "spider")
 		if (settings.showHitboxes?.enabled) {
 			const hb = new PIXI.Graphics()
 			hb.lineStyle(1, 0xff0000, 1).drawRect(-HALF, -HALF, HALF * 2, HALF * 2)
@@ -431,6 +435,19 @@ export class Playtest {
 				const upNow = Math.max((-12.8 / f) * V, Math.min((16 / f) * V, this.vy * s))
 				this.vy = this.trunc(upNow * s)
 			}
+		} else if (mode === "wave") {
+			// ported from Web Dashers' _updateWaveJump: hold = 45 degrees up, release = 45 degrees down (mini wave is steeper)
+			this.vy = (this.jump ? 1 : -1) * g * this.speed * (this.mini ? 2 : 1)
+			if ((this.onGround && this.vy * g <= 0) || (this.y + this.half >= CEIL - 0.5 && this.vy * g > 0 && g > 0)) this.vy = 0
+		} else if (mode === "swing") {
+			// tap flips gravity; the pull is a bit stronger than the ship's (Web Dashers' _updateSwingJump)
+			if (edge) {
+				this.gdir = -this.gdir
+				g = this.gdir
+				this.onGround = false
+			}
+			this.vy -= P * (this.mini ? 0.6 : 0.4) * ACC * dt * g
+			if (!this.gdAccel) this.vy = Math.max(-16 * V, Math.min(16 * V, this.vy))
 		} else if (mode === "robot") {
 			const grav = 0.9 * c.grav * ACC
 			if (edge && this.onGround) {
@@ -510,7 +527,7 @@ export class Playtest {
 					this.used.delete(key)
 					continue
 				}
-				if (this.used.has(key)) continue
+				if (this.used.has(key) || this.mode === "wave") continue // the wave ignores pads and rings
 				const ship = this.mode === "ship"
 				const ufo = this.mode === "ufo"
 				const ball = this.mode === "ball"
@@ -754,6 +771,7 @@ export class Playtest {
 		this.cube.scale.x = k * this.facing // face the way we are moving (also when going backwards)
 		this.cube.scale.y = (m === "ball" ? 1 : this.gdir) * k // mirror vertically when gravity is flipped
 		if (m === "ship") this.cube.rotation = Math.atan2(this.vy, 300) * 0.8 * this.facing
+		else if (m === "wave") this.cube.rotation = Math.atan2(this.vy, this.speed) * this.facing
 		else if (m === "cube") {
 			if (this.onGround) this.spin = Math.round(this.spin / (Math.PI / 2)) * (Math.PI / 2)
 			else this.spin -= dt * 7 * this.gdir * this.facing
