@@ -93,6 +93,13 @@ const DEFAULT_SETTINGS = {
         info: "The player does not die from hazards in the playtest. Solid blocks still stop you.",
         cb: () => {},
     },
+    startAtStartPos: {
+        group: "Gameplay",
+        enabled: true,
+        label: "Start at Start Pos",
+        info: "The playtest begins at the nearest Start Pos object. Turn it off to start from the left edge of your screen instead.",
+        cb: () => {},
+    },
     hideMenu: {
         group: "Editor",
         enabled: false,

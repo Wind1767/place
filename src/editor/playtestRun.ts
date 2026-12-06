@@ -73,6 +73,7 @@ export class Playtest {
 	private robotAcc = 0
 	private robotJump = false
 	private startY = 0 // 0 = on the ground
+	private ends: number[] = []
 	private endX = Infinity // x of the nearest End trigger (object 3600) ahead of the start
 	private dead = 0 // seconds left until respawn
 	private spin = 0
@@ -108,22 +109,28 @@ export class Playtest {
 		this.startX = Math.max(30, ed.toWorld(vec(0, 0), size).x + 60)
 		this.startY = 0
 		this.endX = Infinity
-		// Start Pos (31): begin at the first one at or right of the left edge of the screen; End trigger (3600): reaching it finishes the run
-		const left = this.startX - 60
+		this.ends = []
+		// Start Pos (31): with "Start at Start Pos" on, begin at the one nearest to the middle of the screen (anywhere in the level),
+		// otherwise at the left edge of the screen. End trigger (3600): reaching it finishes the run
+		const mid = ed.toWorld(vec(size.x / 2, size.y / 2), size)
+		const useStart = settings.startAtStartPos?.enabled !== false
 		let bestStart: any = null
 		for (const chunk of ed.world.children as any[]) {
 			if (!chunk.loaded) continue
 			for (const node of chunk.children as any[]) {
 				const o = node.obj
 				if (!o) continue
-				if (o.id === 31 && o.x >= left && (!bestStart || o.x < bestStart.x)) bestStart = o
-				else if (o.id === 3600 && o.x < this.endX) this.endX = o.x
+				if (o.id === 31) {
+					if (!bestStart || Math.hypot(o.x - mid.x, o.y - mid.y) < Math.hypot(bestStart.x - mid.x, bestStart.y - mid.y)) bestStart = o
+				} else if (o.id === 3600) this.ends.push(o.x)
 			}
 		}
-		if (bestStart) {
+		if (useStart && bestStart) {
 			this.startX = bestStart.x
 			this.startY = bestStart.y
 		}
+		// the nearest End trigger ahead of the start
+		this.endX = Math.min(Infinity, ...this.ends.filter((x) => x > this.startX))
 		if (this.endX <= this.startX) this.endX = Infinity
 		const cube = new PIXI.Container()
 		cube.sortableChildren = false
