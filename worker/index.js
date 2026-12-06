@@ -86,6 +86,9 @@ const json = (data, status = 200, headers = {}) =>
     headers: { "content-type": "application/json", "cache-control": "no-store", ...headers },
   });
 // `error` is the short generic message shown to the player; `detail` is the technical reason, only printed in the browser console
+// 401 for a request without a valid session; the detail (console only) says whether a cookie arrived at all
+const unauth = (req) =>
+  err(401, "User is not authenticated", getCookies(req, "gdp_session").length ? "a session cookie arrived but no open session matches it (expired or removed)" : "no session cookie in the request (the browser did not send it)");
 const err = (status, error, detail) => json(detail ? { error, detail: String(detail).slice(0, 300) } : { error }, status);
 
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -223,6 +226,16 @@ async function gdUserName(env, accountID, fallback, server) {
 }
 
 // ---------- session ----------
+// every cookie called `name` in the request, in order. A browser can hold two of them (an older one set with another Domain / Path
+// still travels along), and the first one is not always the valid one.
+function getCookies(req, name) {
+  const out = [];
+  for (const part of (req.headers.get("cookie") || "").split(";")) {
+    const i = part.indexOf("=");
+    if (i > 0 && part.slice(0, i).trim() === name) out.push(part.slice(i + 1).trim());
+  }
+  return out;
+}
 function getCookie(req, name) {
   const m = (req.headers.get("cookie") || "").match(new RegExp("(?:^|; )" + name + "=([^;]+)"));
   return m ? m[1] : null;
@@ -232,7 +245,13 @@ const cookie = (token, maxAge, secure) =>
 const isHttps = (req) => new URL(req.url).protocol === "https:";
 
 async function auth(req, env) {
-  const token = getCookie(req, "gdp_session");
+  for (const token of getCookies(req, "gdp_session").slice(0, 4)) {
+    const row = await authToken(env, token);
+    if (row) return row;
+  }
+  return null;
+}
+async function authToken(env, token) {
   if (!token) return null;
   const row = await env.DB.prepare(
     `SELECT u.account_id, u.username,
@@ -516,7 +535,7 @@ async function chunkCount(env, chunk, limit, adding) {
 
 async function place(req, env, ctx) {
   const u = await auth(req, env);
-  if (!u) return err(401, "User is not authenticated");
+  if (!u) return unauth(req);
   const { text } = await req.json().catch(() => ({}));
   if (typeof text !== "string" || text.length > 200) return err(400, "Invalid object");
   const props = text.split(";");
@@ -580,7 +599,7 @@ async function place(req, env, ctx) {
 // the whole batch, but every object is validated and attributed independently.
 async function placeBatch(req, env, ctx) {
   const u = await auth(req, env);
-  if (!u) return err(401, "User is not authenticated");
+  if (!u) return unauth(req);
   const body = await req.json().catch(() => ({}));
   const texts = body?.texts;
   if (!Array.isArray(texts) || texts.length < 1 || texts.length > 100)
@@ -685,7 +704,7 @@ async function placeBatch(req, env, ctx) {
 
 async function remove(req, env, ctx) {
   const u = await auth(req, env);
-  if (!u) return err(401, "User is not authenticated");
+  if (!u) return unauth(req);
   const { objId, chunkId } = await req.json().catch(() => ({}));
   const id = parseInt(objId);
   if (!Number.isInteger(id) || id < 1) return err(400, "Object id not provided");
@@ -723,7 +742,7 @@ async function remove(req, env, ctx) {
 // Deleting more than one object at once is only for no-cooldown players (personal place timer = 0).
 async function removeBatch(req, env, ctx) {
   const u = await auth(req, env);
-  if (!u) return err(401, "User is not authenticated");
+  if (!u) return unauth(req);
   const body = await req.json().catch(() => ({}));
   const items = body?.items;
   if (!Array.isArray(items) || items.length < 1 || items.length > 100)
@@ -807,7 +826,7 @@ async function removeBatch(req, env, ctx) {
 // fields may change: id, position, rotation, flip, scale and layer must stay exactly as stored.
 async function updateBatch(req, env, ctx) {
   const u = await auth(req, env);
-  if (!u) return err(401, "User is not authenticated");
+  if (!u) return unauth(req);
   if (u.place_timer !== 0) return err(403, "Not allowed");
   const body = await req.json().catch(() => ({}));
   const items = body?.items;
@@ -962,7 +981,7 @@ async function findAccount(env, username) {
 
 async function admin(req, env) {
   const u = await auth(req, env);
-  if (!u) return err(401, "User is not authenticated");
+  if (!u) return unauth(req);
   if (!u.admin) return err(403, "Admins only");
   if (u.banned) return err(403, "You are banned");
   const b = await req.json().catch(() => ({}));
