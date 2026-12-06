@@ -863,26 +863,50 @@
     .admin_panel {
         position: relative;
         width: 100%;
-        max-width: 760px; /* inputs stay a readable width inside the wide frame */
+        max-width: 900px; /* inputs stay a readable width inside the wide frame */
         margin: 0 auto;
-        padding: 4px 8px 8px;
+        padding: 4px 10px 10px;
         box-sizing: border-box;
+        /* rows of cards: short fields sit two per row on wide screens, everything else takes a full row */
         display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 10px;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: center;
+        gap: 12px;
+    }
+    .admin_panel > * {
+        flex: 1 1 100%;
+        min-width: 0;
     }
     .title {
         padding-top: 4px;
+        display: flex;
+        justify-content: center;
     }
+    /* section heading: gold title with a thin divider, like a GD menu header */
     .section {
-        margin-top: 10px;
+        margin-top: 8px;
+        padding-bottom: 6px;
+        border-bottom: 2px solid rgba(255, 255, 255, 0.16);
     }
     .field {
         width: 100%;
         display: flex;
         flex-direction: column;
         gap: 4px;
+        padding: 10px 12px;
+        box-sizing: border-box;
+        border-radius: 12px;
+        background: rgba(0, 0, 0, 0.22);
+        box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.07);
+    }
+    @media (min-width: 760px) {
+        .admin_panel > .field:has(input.gd_input:not(.gd_textarea)),
+        .admin_panel > .field:has(select.gd_input) {
+            flex: 1 1 calc(50% - 6px);
+            max-width: calc(50% - 6px);
+        }
     }
     .check {
         width: 100%;
@@ -907,14 +931,19 @@
         min-width: 0;
         width: 100%;
         box-sizing: border-box;
-        border-radius: 8px;
-        background-color: #00000066;
-        border: 2px solid #bbbbbb;
+        border-radius: 10px;
+        background-color: #00000073;
+        border: 2px solid #7d869f;
         color: white;
         font-family: ChatFont, "Helvetica Neue", Helvetica, sans-serif;
         font-size: 18px;
         padding: 10px 12px;
         outline: none;
+        transition: border-color 0.12s, box-shadow 0.12s;
+    }
+    .gd_input:focus {
+        border-color: #22dcdc;
+        box-shadow: 0 0 0 3px rgba(34, 220, 220, 0.25);
     }
     .preview_box {
         width: 100%;
@@ -993,8 +1022,25 @@
         margin-top: 4px;
     }
     .chip.tab {
-        font-size: 16px;
-        padding: 6px 14px;
+        font-family: Pusab, Cabin, sans-serif;
+        font-size: 17px;
+        padding: 8px 16px 5px;
+        border: 3px solid #2c3040;
+        border-radius: 12px;
+        background: #5d647b;
+        color: #fff;
+        text-shadow: -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000;
+        box-shadow: 0 0 0 2px #aab0c4, inset 0 3px 0 rgba(255, 255, 255, 0.18);
+        transition: transform 0.45s cubic-bezier(0.3, 1.9, 0.5, 0.95);
+    }
+    .chip.tab:active {
+        transform: scale(1.12);
+        transition: transform 0.1s ease-out;
+    }
+    .chip.tab.on {
+        background: #22dcdc;
+        border-color: #0a8c8c;
+        box-shadow: 0 0 0 2px #fff, inset 0 3px 0 rgba(255, 255, 255, 0.45);
     }
     .chip {
         min-width: 38px;
@@ -1009,6 +1055,9 @@
     .chip.on {
         border-color: #9fe870;
         background: #9fe87033;
+    }
+    .chip:not(.tab):active {
+        transform: scale(0.95);
     }
     .chip:disabled {
         opacity: 0.35;

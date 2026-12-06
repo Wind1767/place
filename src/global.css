@@ -51,14 +51,22 @@ height: 100%;
 .invis_button > * {
     display: inline;
 }
+/* Geometry Dash button feel: grows while pressed, springs back with an elastic overshoot when released */
 .wiggle_button {
-    transition: transform 0.14s ease-out, filter 0.14s ease-out;
+    transition: transform 0.45s cubic-bezier(0.3, 1.9, 0.5, 0.95), filter 0.14s ease-out;
 }
 .wiggle_button:enabled {
     cursor: pointer;
 }
 .wiggle_button:enabled:active {
-    transform: scale(1.035); /* subtle press feedback avoids overlapping neighbouring controls */
+    transform: scale(1.26);
+    transition: transform 0.1s ease-out, filter 0.14s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+    .wiggle_button,
+    .wiggle_button:enabled:active {
+        transition: none;
+    }
 }
 
 /* ---------- corner buttons (music, update log, admin | profile, settings) ----------

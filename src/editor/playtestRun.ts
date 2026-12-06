@@ -8,6 +8,10 @@ import { settings, getMusicVolume } from "../settings/settings"
 import RIGS from "../playerRigs.json"
 import BOOM from "../explosion.json"
 
+// GDWeb default player colours (primary / secondary)
+const P1 = 0x7dff00
+const P2 = 0x00ffff
+
 // Physics ported from Web Dashers (core/player.js + utils/config.js). Its velocities are "pixels per frame" in a world
 // whose blocks are 60 px and whose vertical scale factor d is 0.9; ours has 30-unit blocks and runs in seconds, so
 // V converts a Web Dashers velocity and ACC a Web Dashers acceleration (per frame squared) to units per second.
@@ -63,6 +67,7 @@ export class Playtest {
 	private vx = 0
 	private vy = 0
 	private onGround = false
+	private wasGround = false
 	private startX = 0
 	private gdAccel = false // a pad / orb launch is faster than the normal ship / ufo limit: do not clamp it until it slows down
 	private robotAcc = 0
@@ -78,7 +83,7 @@ export class Playtest {
 	private mini = false
 	private rig: { kind: "robot" | "spider"; holders: PIXI.Container[]; time: number; anim: string } | null = null
 	private fx: PIXI.Container | null = null
-	private bits: { s: PIXI.Sprite; vx: number; vy: number; life: number; max: number; spin: number; grow: number }[] = []
+	private bits: { s: PIXI.Sprite; vx: number; vy: number; life: number; max: number; spin: number; grow: number; g: number; s0: number; endScale: number }[] = []
 	private booms: { s: PIXI.Sprite; t: number }[] = []
 	private trailAcc = 0
 	private audio: HTMLAudioElement | null = null
@@ -363,6 +368,7 @@ export class Playtest {
 			if (this.jump && this.onGround) {
 				this.vy = this.trunc(s * c.yStart * mf * V)
 				this.onGround = false
+				this.puff(5)
 			}
 			this.vy = this.trunc(this.vy - g * c.grav * ACC * dt)
 			if (this.vy * g < -FALL_MAX) this.vy = -g * FALL_MAX
@@ -588,16 +594,32 @@ export class Playtest {
 		})
 	}
 
-	// ---------- trail particles and death effect ----------
-	private bit(x: number, y: number, vx: number, vy: number, size: number, life: number, tint: number, spin = 0, grow = 0) {
+	// ---------- particles (Web Dashers style: soft round sprites, additive blend, shrink + fade; GDWeb player colours) ----------
+	private static dot: PIXI.Texture | null = null
+	private static getDot() {
+		if (Playtest.dot) return Playtest.dot
+		const c = document.createElement("canvas")
+		c.width = c.height = 64
+		const g = c.getContext("2d")!
+		const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32)
+		grad.addColorStop(0, "rgba(255,255,255,1)")
+		grad.addColorStop(0.45, "rgba(255,255,255,0.9)")
+		grad.addColorStop(1, "rgba(255,255,255,0)")
+		g.fillStyle = grad
+		g.fillRect(0, 0, 64, 64)
+		return (Playtest.dot = PIXI.Texture.from(c))
+	}
+
+	private bit(x: number, y: number, vx: number, vy: number, size: number, life: number, tint: number, spin = 0, grow = 0, gravity = 0, endScale = 0) {
 		if (!this.fx) return
-		const s = new PIXI.Sprite(PIXI.Texture.WHITE)
+		const s = new PIXI.Sprite(Playtest.getDot())
 		s.anchor.set(0.5)
 		s.width = s.height = size
 		s.tint = tint
+		s.blendMode = PIXI.BLEND_MODES.ADD
 		s.position.set(x, y)
 		this.fx.addChild(s)
-		this.bits.push({ s, vx, vy, life, max: life, spin, grow })
+		this.bits.push({ s, vx, vy, life, max: life, spin, grow, g: gravity, s0: s.scale.x, endScale })
 	}
 
 	private updateFx(dt: number) {
@@ -609,11 +631,13 @@ export class Playtest {
 				this.bits.splice(i, 1)
 				continue
 			}
+			const t = 1 - b.life / b.max // 0 -> 1
+			b.vy += b.g * dt
 			b.s.x += b.vx * dt
 			b.s.y += b.vy * dt
 			b.s.rotation += b.spin * dt
-			b.s.alpha = b.life / b.max
-			if (b.grow) b.s.scale.set(b.s.scale.x * (1 + b.grow * dt))
+			b.s.alpha = 1 - t * t
+			b.s.scale.set(b.s0 * (1 + (b.endScale - 1) * t))
 		}
 		for (let i = this.booms.length - 1; i >= 0; i--) {
 			const e = this.booms[i]
@@ -630,23 +654,35 @@ export class Playtest {
 
 	private trail(dt: number) {
 		if (this.dead > 0) return
+		if (this.onGround && !this.wasGround) this.puff(4) // landing
+		this.wasGround = this.onGround
 		this.trailAcc += dt
 		const moving = Math.abs(this.vx) > 1 || !this.onGround || this.mode === "ship"
-		while (this.trailAcc > 0.018) {
-			this.trailAcc -= 0.018
+		while (this.trailAcc > 0.02) {
+			this.trailAcc -= 0.02
 			if (!moving) continue
 			const k = this.mini ? 0.6 : 1
 			const back = -this.facing
 			const jitter = (Math.random() - 0.5) * 10 * k
 			if (this.mode === "ship" || this.mode === "ufo") {
-				// flame out of the back
-				this.bit(this.x + back * 18 * k, this.y - 5 * this.gdir * k + jitter, back * 70, jitter * 3, 5 * k, 0.35, 0xffb000, 0, 0)
-			} else if (this.onGround) {
-				// dust kicked up by the feet
-				this.bit(this.x + back * 10 * k, this.y - this.gdir * (this.half - 1), back * 40, this.gdir * (10 + Math.random() * 30), 4 * k, 0.4, 0x7dff00)
-			} else {
-				this.bit(this.x + back * 8 * k, this.y + jitter, back * 20, 0, 6 * k, 0.4, 0x7dff00)
+				// exhaust: orange core + coloured sparks, shrinking while they drift back
+				this.bit(this.x + back * 20 * k, this.y - 5 * this.gdir * k + jitter, back * (90 + Math.random() * 40), jitter * 3, 14 * k, 0.35, 0xffa000, 0, 0, 0, 0.1)
+				if (Math.random() < 0.5) this.bit(this.x + back * 18 * k, this.y - 5 * this.gdir * k, back * 120, jitter * 5, 8 * k, 0.3, P1, 0, 0, 0, 0.1)
+			} else if (this.onGround && this.mode !== "ball") {
+				// dust kicked up by the feet: drifts up, slows down, shrinks
+				this.bit(this.x + back * 10 * k, this.y - this.gdir * (this.half - 2), back * (30 + Math.random() * 40), this.gdir * (20 + Math.random() * 30), 11 * k, 0.45, P1, 0, 0, this.gdir * -40, 0.1)
+			} else if (!this.onGround) {
+				this.bit(this.x + back * 8 * k, this.y + jitter, back * 20, 0, 12 * k, 0.35, P1, 0, 0, 0, 0.1)
 			}
+		}
+	}
+
+	/** puff of dust when the cube leaves or touches the floor */
+	private puff(n: number) {
+		const k = this.mini ? 0.6 : 1
+		for (let i = 0; i < n; i++) {
+			const dir = i % 2 ? 1 : -1
+			this.bit(this.x + dir * 6 * k, this.y - this.gdir * (this.half - 2), dir * (40 + Math.random() * 90), this.gdir * (10 + Math.random() * 40), 12 * k, 0.4 + Math.random() * 0.2, P1, 0, 0, this.gdir * -60, 0.1)
 		}
 	}
 
@@ -655,15 +691,21 @@ export class Playtest {
 		const s = new PIXI.Sprite(PIXI.Texture.from(`/gd/fx/${(BOOM as any)[0].f}`))
 		s.anchor.set(0.5)
 		s.scale.set(0.5, -0.5)
-		s.tint = 0x7dff00
+		s.tint = P1
+		s.blendMode = PIXI.BLEND_MODES.ADD
 		s.position.set(this.x, this.y)
 		this.fx.addChild(s)
 		this.booms.push({ s, t: 0 })
-		// shards flying out of the cube
-		for (let i = 0; i < 14; i++) {
+		// radial burst of round particles, like the GD death explosion: fast, slowed by drag, shrinking away
+		for (let i = 0; i < 26; i++) {
+			const a = (i / 26) * Math.PI * 2 + Math.random() * 0.4
+			const v = 160 + Math.random() * 340
+			this.bit(this.x, this.y, Math.cos(a) * v, Math.sin(a) * v, 14 + Math.random() * 14, 0.5 + Math.random() * 0.4, i % 3 ? P1 : P2, 0, 0, 0, 0.05)
+		}
+		for (let i = 0; i < 10; i++) {
 			const a = Math.random() * Math.PI * 2
-			const v = 120 + Math.random() * 260
-			this.bit(this.x, this.y, Math.cos(a) * v, Math.sin(a) * v + 80, 5 + Math.random() * 6, 0.55 + Math.random() * 0.3, i % 2 ? 0x7dff00 : 0x00ffff, (Math.random() - 0.5) * 12)
+			const v = 60 + Math.random() * 120
+			this.bit(this.x, this.y, Math.cos(a) * v, Math.sin(a) * v, 30 + Math.random() * 20, 0.35, 0xffffff, 0, 0, 0, 0.2)
 		}
 	}
 

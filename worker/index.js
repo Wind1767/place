@@ -102,6 +102,8 @@ const gdServers = (env) =>
     .map((x) => x.trim().replace(/\/$/, ""))
     // never send the GD password over plain http
     .filter((x) => x.startsWith("https://"));
+// a Vercel proxy (gd-proxy/api/gd.js) takes the GD path in ?p=; any other server gets the normal /database/<path>
+const gdUrl = (server, path) => (/vercel\.app|\/api\/gd$/.test(server) ? `${server.replace(/\/api\/gd$/, "")}/api/gd?p=${path}` : `${server}/${path}`);
 const gdHeaders = (env) => {
   const h = { "content-type": "application/x-www-form-urlencoded", "user-agent": "" };
   if (env.GD_PROXY_TOKEN) h.authorization = String(env.GD_PROXY_TOKEN);
@@ -179,7 +181,7 @@ async function gdLogin(env, username, password) {
   let blocked = false;
   for (const server of gdServers(env)) {
     try {
-      const res = await fetch(`${server}/accounts/loginGJAccount.php`, {
+      const res = await fetch(gdUrl(server, "accounts/loginGJAccount.php"), {
         method: "POST",
         headers: gdHeaders(env),
         body: body(),
@@ -209,7 +211,7 @@ async function gdLogin(env, username, password) {
 // Canonical (correctly capitalised) account name – on failure, use the username that was typed.
 async function gdUserName(env, accountID, fallback, server) {
   try {
-    const res = await fetch(`${server || gdServers(env)[0]}/getGJUserInfo20.php`, {
+    const res = await fetch(gdUrl(server || gdServers(env)[0], "getGJUserInfo20.php"), {
       method: "POST",
       headers: gdHeaders(env),
       body: new URLSearchParams({ targetAccountID: String(accountID), secret: GD_SECRET }),
@@ -286,7 +288,7 @@ async function login(req, env) {
   }
   if (!r.ok) {
     return r.blocked
-      ? err(502, "Login failed, please try again later", `Geometry Dash servers are unreachable or blocking this server (set GD_SERVER to a proxy): ${r.raw}`)
+      ? err(502, "Login server is blocked right now. The site owner needs to set up the GD proxy (see gd-proxy/README.md)", `Geometry Dash servers are unreachable or blocking this server (set GD_SERVER to a proxy): ${r.raw}`)
       : err(401, "Wrong username or password", `GD replied: ${r.raw}`);
   }
   const name = virtual ? VIRTUAL_ADMIN_NAME : await gdUserName(env, r.accountID, username.trim(), r.server);

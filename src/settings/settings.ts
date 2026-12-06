@@ -2,35 +2,35 @@ import { pixiApp } from "../editor/app"
 import { writable } from "svelte/store"
 
 // `group` decides under which heading the setting is listed in the Settings window.
-export const SETTING_GROUPS = ["Information", "Game view", "Playtest", "Interface"]
+export const SETTING_GROUPS = ["Gameplay", "Visual", "Editor", "Other"]
 
 const DEFAULT_SETTINGS = {
     showDeletion: {
-        group: "Information",
+        group: "Other",
         enabled: true,
         label: "Show who deleted an object",
         info: "Shows the name of the player who deleted an object when you hover it.",
     },
     showFloaters: {
-        group: "Information",
+        group: "Other",
         enabled: true,
         label: "Show 'Placed by' / 'Deleted by' texts",
         info: "Shows small floating 'Placed by' and 'Deleted by' texts when someone builds near you.",
     },
     showTooltips: {
-        group: "Information",
+        group: "Other",
         enabled: true,
         label: "Show who placed an object",
         info: "Shows who placed an object when you hover or tap it.",
     },
     disableBG: {
-        group: "Game view",
+        group: "Visual",
         enabled: false,
         label: "Disable background colors",
         info: "Turns off the colour changes of the background.",
     },
     showGrid: {
-        group: "Game view",
+        group: "Visual",
         enabled: true,
         label: "Show grid lines",
         info: "Draws the grid lines over the build area.",
@@ -39,7 +39,7 @@ const DEFAULT_SETTINGS = {
         },
     },
     hideGround: {
-        group: "Game view",
+        group: "Visual",
         enabled: false,
         label: "Hide ground",
         info: "Hides the ground so you can see the bottom of the level.",
@@ -48,19 +48,19 @@ const DEFAULT_SETTINGS = {
         },
     },
     showObjInfo: {
-        group: "Information",
+        group: "Editor",
         enabled: false,
         label: "Show object info on select",
         info: "Shows the id, position, rotation and colours of the selected object.",
     },
     showObjectOutline: {
-        group: "Game view",
+        group: "Visual",
         enabled: false,
         label: "Show outline around objects",
         info: "Draws an outline around every object.",
     },
     hideDecoObjects: {
-        group: "Game view",
+        group: "Visual",
         enabled: false,
         label: "Hide decoration objects",
         info: "Hides decoration objects, only blocks and hazards stay.",
@@ -69,7 +69,7 @@ const DEFAULT_SETTINGS = {
         },
     },
     showDanger: {
-        group: "Game view",
+        group: "Visual",
         enabled: false,
         label: "Reveal dangerous objects",
         info: "Highlights the objects that can kill the player.",
@@ -78,7 +78,7 @@ const DEFAULT_SETTINGS = {
         },
     },
     showHitboxes: {
-        group: "Game view",
+        group: "Visual",
         enabled: false,
         label: "Show hitboxes",
         info: "Shows hitboxes: red = hazard, blue = solid, green = pad, ring or portal.",
@@ -87,14 +87,14 @@ const DEFAULT_SETTINGS = {
         },
     },
     noclip: {
-        group: "Playtest",
+        group: "Gameplay",
         enabled: false,
         label: "Noclip (hazards do not kill)",
         info: "The player does not die from hazards in the playtest. Solid blocks still stop you.",
         cb: () => {},
     },
     hideMenu: {
-        group: "Interface",
+        group: "Editor",
         enabled: false,
         label: "Hide menu",
         info: "Hides the build menu. Use the View button to get it back.",

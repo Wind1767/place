@@ -107,15 +107,16 @@
 {/if}
 
 <style>
-	/* the playtest icon art has more padding than the other corner icons: enlarge it to the same visual size, and pop it in */
+	/* same size as every other corner button; pops in with the Geometry Dash elastic bounce */
 	.corner_btn > img {
-		transform: scale(1.3);
-		animation: pt_pop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.2) backwards;
+		animation: pt_pop 0.45s linear backwards;
 	}
 	@keyframes pt_pop {
-		0% { transform: scale(0.4); opacity: 0; }
-		65% { transform: scale(1.45); opacity: 1; }
-		100% { transform: scale(1.3); }
+		0% { transform: scale(0); opacity: 0; }
+		30% { transform: scale(1.25); opacity: 1; animation-timing-function: ease-in-out; }
+		55% { transform: scale(0.88); }
+		78% { transform: scale(1.06); }
+		100% { transform: scale(1); }
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.corner_btn > img { animation: none; }

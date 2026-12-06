@@ -86,6 +86,7 @@
     .chat {
         font-family: ChatFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
         line-height: 1.2;
-        text-shadow: 0 0 2px #000, 0 1px 2px #000, 0 0 4px rgba(0, 0, 0, 0.6);
+        text-shadow: -0.07em -0.07em 0 #000, 0.07em -0.07em 0 #000, -0.07em 0.07em 0 #000, 0.07em 0.07em 0 #000,
+            0 -0.09em 0 #000, 0 0.09em 0 #000, -0.09em 0 0 #000, 0.09em 0 0 #000, 0.05em 0.12em 0 rgba(0, 0, 0, 0.45);
     }
 </style>

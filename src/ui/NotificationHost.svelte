@@ -6,6 +6,15 @@
     import GDButton from "./GDButton.svelte"
 
     $: current = $notices[0]
+    // Same unit as the other GD panels: g = min(1dvh, 0.563vw), i.e. the screen is ~100g tall.
+    // Sizes are written in g with a readable minimum, so desktop and phones keep the same proportions.
+    let vw = 800
+    let vh = 600
+    $: g = Math.min(vh / 100, vw * 0.00563)
+    $: titleSize = Math.round(Math.max(26, Math.min(44, g * 6.4)))
+    $: bodySize = Math.round(Math.max(18, Math.min(30, g * 4.4)))
+    $: btnSize = Math.round(Math.max(24, Math.min(36, g * 5.2)))
+    $: k = Math.max(0.62, Math.min(1, g / 5.6)) // frame border scale
 
     const close = () => {
         if (current) toast.pop(current.id)
@@ -13,6 +22,8 @@
 </script>
 
 <svelte:window
+    bind:innerWidth={vw}
+    bind:innerHeight={vh}
     on:keydown={(e) => {
         if (current && (e.key === "Enter" || e.key === "Escape")) {
             e.preventDefault()
@@ -28,18 +39,19 @@
             <div
                 class="notif {current.kind}"
                 role="alertdialog"
+                style="--nk: {k}"
                 in:gdPopIn
                 out:gdPopOut
             >
-                <GDText font="gold" text={current.title} size={36} />
+                <GDText font="gold" text={current.title} size={titleSize} />
                 <GDText
                     font="chat"
                     text={current.msg}
-                    size={24}
+                    size={bodySize}
                     maxWidth={520}
                     align="center"
                 />
-                <GDButton label="OK" color="green" textSize={30} on:click={close} />
+                <GDButton label="OK" color="green" textSize={btnSize} on:click={close} />
             </div>
         </div>
     {/key}
@@ -65,8 +77,8 @@
         max-width: min(640px, 94vw);
         max-height: 92dvh;
         border-style: solid;
-        border-width: 34px;
-        border-image: url("/gd/ui/square01_001-clean.png") 60 fill / 34px stretch;
+        border-width: calc(34px * var(--nk, 1));
+        border-image: url("/gd/ui/square01_001-clean.png") 60 fill / calc(34px * var(--nk, 1)) stretch;
         /* flat navy under the slices hides hairline seams */
         background: linear-gradient(#002446, #002446) no-repeat center / calc(100% - 40px) calc(100% - 40px);
         padding: 0 14px 6px;

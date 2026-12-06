@@ -146,15 +146,15 @@
 
     {#if loginPopupVisible}
         <div class="login_popup_container">
+            {#if showLoader}
+                <div class="loading_container blur_bg">
+                    <Spinner size={72} />
+                </div>
+            {/if}
 
             <!-- Geometry Dash style login popup: brown panel with a white frame -->
             <GDPanel variant="brown" width="min(720px, 100%)">
             <div class="gd_login">
-                {#if showLoader}
-                    <div class="loading_container blur_bg">
-                        <Spinner size={72} />
-                    </div>
-                {/if}
                 <form class="gd_login_form" on:submit|preventDefault={submit}>
                     <div class="gd_login_title">Login</div>
 
@@ -462,6 +462,7 @@
         font-family: Cabin;
         color: white;
         position: absolute;
+        inset: 0; /* covers the whole screen, not just the small login panel */
         width: 100%;
         height: 100%;
         display: flex;
@@ -470,7 +471,7 @@
         flex-direction: column;
         gap: 20px;
         z-index: 10;
-        border-radius: 16px;
+        border-radius: 0;
         font-style: italic;
     }
 
@@ -546,8 +547,9 @@
     }
     .gd_input {
         height: max(40px, calc(7.2 * var(--g)));
-        line-height: 1.4; /* the Pusab font is tall: without a line box the top of the placeholder is cut */
+        line-height: normal; /* use the font's own metrics: a fixed line-height clipped the top of Pusab glyphs */
         overflow: visible;
+        padding-top: 0.22em; /* Pusab's ascent is bigger than its descent: nudge the text down so it sits centred */
         border: 0;
         border-radius: 8px;
         background: #5b3220;
@@ -555,12 +557,14 @@
         text-align: center;
         font-family: Pusab, Cabin, sans-serif;
         font-size: max(17px, calc(3.89 * var(--g)));
-        padding: 0 12px;
+        padding: 0.22em 12px 0;
         width: 100%;
         box-sizing: border-box;
         user-select: text;
     }
     .gd_input::placeholder {
+        line-height: normal;
+        text-overflow: clip;
         color: #6fa2ff;
         text-shadow: calc(-0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(-0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000, calc(0.3 * var(--g)) calc(0.4 * var(--g)) 0 rgba(0, 0, 0, 0.4);
         opacity: 1;

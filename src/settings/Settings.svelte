@@ -6,7 +6,6 @@
         saveSettings,
         settings_writable,
         musicVolume,
-        resetSettings,
         SETTING_GROUPS,
     } from "./settings"
     import GDSlider from "../ui/GDSlider.svelte"
@@ -15,15 +14,7 @@
     import GDButton from "../ui/GDButton.svelte"
     import GDPanel from "../ui/GDPanel.svelte"
 
-    const TABS = [...SETTING_GROUPS, "Audio"]
-    const HINTS: Record<string, string> = {
-        Information: "What the editor tells you about the objects around you.",
-        "Game view": "How the level looks while you build.",
-        Playtest: "Rules of the playtest (the play button on the left).",
-        Interface: "Menus and buttons.",
-        Audio: "Sound of the editor.",
-    }
-
+    const TABS = ["Gameplay", "Visual", "Editor", "Audio", "Other"]
     let settingsOpen = false
     let tab = TABS[0]
     let infoText: string | null = null // the text of the open "i" popup
@@ -98,9 +89,6 @@
                         {/if}
                     </div>
 
-                    <div class="gd_footer">
-                        <GDButton label="Reset" color="red" textSize={20} on:click={resetSettings} />
-                    </div>
                 </div>
 
                 <!-- the green X sits on the top-left corner of the window, half outside, like in the game -->
@@ -253,21 +241,31 @@
         display: flex;
         flex-wrap: wrap;
         justify-content: center;
-        gap: calc(1.2 * var(--g));
+        gap: calc(1.4 * var(--g));
+        padding: calc(0.6 * var(--g)) 0 calc(0.8 * var(--g));
     }
     .gd_tabbtn {
-        padding: 0 calc(1 * var(--g));
+        padding: calc(0.7 * var(--g)) calc(1.6 * var(--g)) calc(0.4 * var(--g));
         font-family: Pusab, Cabin, sans-serif;
-        font-size: max(11px, calc(2.6 * var(--g)));
+        font-size: max(11px, calc(2.7 * var(--g)));
+        line-height: 1.2;
         color: #fff;
-        text-shadow: calc(-0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(-0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000, calc(0.3 * var(--g)) calc(0.4 * var(--g)) 0 rgba(0, 0, 0, 0.4);
-        border: calc(1.8 * var(--g)) solid transparent;
-        border-image: url(/ui/panel/GJ_button_05.png) 26 fill / calc(1.8 * var(--g)) / 0 stretch;
-        background: none;
+        text-shadow: calc(-0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(-0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000;
+        background: #5d647b;
+        border: calc(0.5 * var(--g)) solid #2c3040;
+        border-radius: calc(1.2 * var(--g));
+        box-shadow: 0 0 0 calc(0.45 * var(--g)) #aab0c4, inset 0 calc(0.4 * var(--g)) 0 rgba(255, 255, 255, 0.18);
         cursor: pointer;
+        transition: transform 0.45s cubic-bezier(0.3, 1.9, 0.5, 0.95), background 0.12s;
+    }
+    .gd_tabbtn:active {
+        transform: scale(1.12);
+        transition: transform 0.1s ease-out;
     }
     .gd_tabbtn.active {
-        border-image-source: url(/ui/panel/GJ_button_02.png);
+        background: #22dcdc;
+        border-color: #0a8c8c;
+        box-shadow: 0 0 0 calc(0.45 * var(--g)) #fff, inset 0 calc(0.4 * var(--g)) 0 rgba(255, 255, 255, 0.45);
     }
     .gd_pane {
         flex: 1;
@@ -312,7 +310,12 @@
         cursor: pointer;
         text-align: left;
     }
+    .gd_check:active img {
+        transform: scale(1.2);
+        transition: transform 0.1s ease-out;
+    }
     .gd_check img {
+        transition: transform 0.45s cubic-bezier(0.3, 1.9, 0.5, 0.95);
         width: calc(6.2 * var(--g));
         height: calc(6.2 * var(--g));
         flex: none;
