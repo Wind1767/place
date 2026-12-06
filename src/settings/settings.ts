@@ -100,6 +100,13 @@ const DEFAULT_SETTINGS = {
         info: "The playtest begins at the nearest Start Pos object. Turn it off to start from the left edge of your screen instead.",
         cb: () => {},
     },
+    freeMode: {
+        group: "Gameplay",
+        enabled: false,
+        label: "Free Mode",
+        info: "In the playtest every gamemode can be steered freely left and right with A / D. When off, only the cube walks freely and the other gamemodes run forward by themselves like in Geometry Dash.",
+        cb: () => {},
+    },
     hideMenu: {
         group: "Editor",
         enabled: false,

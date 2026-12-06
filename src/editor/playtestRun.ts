@@ -221,6 +221,7 @@ export class Playtest {
 		this.gdAccel = false
 		this.mini = false
 		this.dash = 0
+		this.facing = 1
 		this.speed = [SPEED, 251.16, 387.42, 468, 576][this.startSpeedIdx] ?? SPEED
 		this.setMode((['cube', 'ship', 'ball', 'ufo', 'robot', 'spider'] as Mode[])[this.startModeIdx] ?? 'cube')
 		// climb out of anything solid the spawn point lies in
@@ -361,7 +362,9 @@ export class Playtest {
 	}
 
 	private sim(dt: number) {
-		const dirIn = (this.right ? 1 : 0) - (this.left ? 1 : 0)
+		let dirIn = (this.right ? 1 : 0) - (this.left ? 1 : 0)
+		// the cube always walks with A / D; the other gamemodes run forward on their own like in Geometry Dash, unless Free Mode is on
+		if (this.mode !== "cube" && !settings.freeMode?.enabled) dirIn = 1
 		if (dirIn) this.facing = dirIn
 		this.vx = dirIn * this.speed
 		if (this.dash > 0) {
@@ -618,18 +621,15 @@ export class Playtest {
 		})
 	}
 
-	// ---------- particles (Web Dashers style: soft round sprites, additive blend, shrink + fade; GDWeb player colours) ----------
+	// ---------- particles (Web Dashers style: hard-edged square sprites, additive blend, shrink + fade; GDWeb player colours) ----------
 	private static dot: PIXI.Texture | null = null
 	private static getDot() {
 		if (Playtest.dot) return Playtest.dot
 		const c = document.createElement("canvas")
 		c.width = c.height = 64
 		const g = c.getContext("2d")!
-		const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32)
-		grad.addColorStop(0, "rgba(255,255,255,1)")
-		grad.addColorStop(0.45, "rgba(255,255,255,0.9)")
-		grad.addColorStop(1, "rgba(255,255,255,0)")
-		g.fillStyle = grad
+		// Geometry Dash particles are hard-edged SQUARES (not soft round dots)
+		g.fillStyle = "#fff"
 		g.fillRect(0, 0, 64, 64)
 		return (Playtest.dot = PIXI.Texture.from(c))
 	}
@@ -751,12 +751,12 @@ export class Playtest {
 		this.cube.position.set(this.x, this.y)
 		const m = this.mode
 		const k = this.mini ? 0.6 : 1
-		this.cube.scale.x = k
+		this.cube.scale.x = k * this.facing // face the way we are moving (also when going backwards)
 		this.cube.scale.y = (m === "ball" ? 1 : this.gdir) * k // mirror vertically when gravity is flipped
-		if (m === "ship") this.cube.rotation = Math.atan2(this.vy, 300) * 0.8
+		if (m === "ship") this.cube.rotation = Math.atan2(this.vy, 300) * 0.8 * this.facing
 		else if (m === "cube") {
 			if (this.onGround) this.spin = Math.round(this.spin / (Math.PI / 2)) * (Math.PI / 2)
-			else this.spin -= dt * 7 * this.gdir
+			else this.spin -= dt * 7 * this.gdir * this.facing
 			this.cube.rotation = this.spin
 		} else if (m === "ball") {
 			this.spin -= (this.vx / 15) * dt

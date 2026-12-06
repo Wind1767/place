@@ -46,7 +46,7 @@
         toastSuccessTheme,
     } from "../const"
     import { onMount } from "svelte"
-    import { settings, settings_writable } from "../settings/settings"
+    import { settings, settings_writable, saveSettings } from "../settings/settings"
     import {
         getPlacedUsername,
         LEVEL_BOUNDS,
@@ -900,6 +900,26 @@
     // ---------- GD editor tool buttons (zoom, copy, deselect, view) ----------
     let viewMode = false // "View": hides the build menu so the whole level can be looked at
     $: if (typeof document !== "undefined") document.body.classList.toggle("viewing", viewMode)
+    // right-hand cluster of 12 GD editor buttons: copy, deselect, view, free mode + the transform actions of the Edit tab
+    const CLUSTER = ["ccw", "cw", "flip_horiz", "flip_vert", "scale_up", "scale_down", "z_plus", "z_minus"]
+    const clusterEdit = (image: string) => {
+        const obj = pixiApp?.editorNode?.objectPreview
+        if (!obj) return
+        for (const tab of EDIT_BUTTONS) {
+            const b = tab.buttons.find((x: any) => x.image === image)
+            if (b) {
+                b.cb(obj)
+                pixiApp.editorNode.updateObjectPreview()
+                return
+            }
+        }
+    }
+    const toggleFreeMode = () => {
+        settings.freeMode.enabled = !settings.freeMode.enabled
+        settings_writable.update((s) => s)
+        saveSettings()
+    }
+
     const zoomBy = (d: number) => {
         const n = pixiApp?.editorNode
         if (!n) return
@@ -1323,6 +1343,14 @@
             <button class="tool_btn invis_button wiggle_button" aria-label="View" title="Hide / show the build menu" on:click={() => (viewMode = !viewMode)}>
                 <img draggable="false" src={"/gd/editor/btn/viewBtn" + (viewMode ? "On" : "Off") + ".png"} alt="" />
             </button>
+            <button class="tool_btn invis_button wiggle_button" class:tool_on={$settings_writable.freeMode?.enabled} aria-label="Free Mode" aria-pressed={!!$settings_writable.freeMode?.enabled} title="Free Mode: steer every gamemode freely in the playtest" on:click={toggleFreeMode}>
+                <img draggable="false" src="/gd/editor/btn/GJ_freeModeBtn.png" alt="" />
+            </button>
+            {#each CLUSTER as image}
+                <button class="tool_btn invis_button wiggle_button" aria-label={image.replaceAll("_", " ")} title={image.replaceAll("_", " ")} disabled={pixiApp?.editorNode?.objectPreview == null} on:click={() => clusterEdit(image)}>
+                    <img draggable="false" src={`/gd/editor/edit/${image}.png`} alt="" />
+                </button>
+            {/each}
         </div>
     {/if}
 
@@ -3469,10 +3497,11 @@
         right: calc(env(safe-area-inset-right, 0px) + var(--corner-gap));
         /* below the profile / settings buttons AND the player name that sits under them */
         top: calc(env(safe-area-inset-top, 0px) + var(--corner-gap) * 2 + var(--corner-size) + 34px);
-        display: flex;
-        flex-direction: column;
+        display: grid;
+        grid-template-columns: repeat(2, auto);
         gap: 6px;
     }
+    .tool_btn.tool_on { filter: drop-shadow(0 0 6px #7dff00) brightness(1.15); }
     .tool_btn {
         width: calc(var(--corner-size) * 0.9);
         padding: 0;
