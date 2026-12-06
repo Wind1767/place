@@ -8,17 +8,28 @@ import { settings, getMusicVolume } from "../settings/settings"
 import RIGS from "../playerRigs.json"
 import BOOM from "../explosion.json"
 
+// Physics ported from Web Dashers (core/player.js + utils/config.js). Its velocities are "pixels per frame" in a world
+// whose blocks are 60 px and whose vertical scale factor d is 0.9; ours has 30-unit blocks and runs in seconds, so
+// V converts a Web Dashers velocity and ACC a Web Dashers acceleration (per frame squared) to units per second.
+const V = 0.9 * 60 * 0.5 // 27
+const ACC = 0.9 * 60 * 60 * 0.5 // 1620
+const P = 1.916398 // Web Dashers' base gravity (the "p" constant)
 const SPEED = 311.58 // units per second (GD normal speed)
-const GRAVITY = 3449.5 // 0.958199 per tick at 60 ticks per second
-const JUMP = 670.8 // 11.180032 per tick
-const FALL_MAX = 900
+const GRAVITY = P * ACC
+const FALL_MAX = 30 * V // terminal velocity of the cube, ball, robot and spider
 const HALF = 15 // the cube is 30 x 30
 const HURT = 12 // smaller box used against hazards
 const VIEW_HEIGHT = 360 // world units visible from top to bottom
-const PADS: Record<number, number> = { 35: 960, 140: 600, 1332: 1200 } // yellow, pink, red launch speeds
-const ORBS: Record<number, number> = { 36: 670.8, 141: 432, 1333: 864 } // yellow, pink, red
+// gravity and jump start speed depend on the speed portal (_gdSpeedConsts in player.js); `speed` is in units per second
+const speedConsts = (speed: number) => {
+	if (speed < 280) return { grav: 1.880398, yStart: 21.240064 }
+	if (speed < 350) return { grav: P, yStart: 22.360064 }
+	if (speed < 430) return { grav: 1.914398, yStart: 22.840064 }
+	return { grav: 1.922398, yStart: 22.460064 }
+}
+const PAD_IDS = new Set([35, 140, 1332]) // yellow, pink, red pads (blue pad 67 below)
+const ORB_IDS = new Set([36, 141, 1333]) // yellow, pink, red orbs (blue 84, green 1022, black 1330 below)
 const FLIP_PADS = new Set([67]) // blue pad: flips gravity and launches
-const FLIP_ORBS: Record<number, number> = { 84: 120, 1022: 450 } // blue, green: flip gravity (green also boosts)
 const DASH_ORBS = new Set([1704, 1751]) // green / pink dash: a quick burst forward
 const SPEEDS: Record<number, number> = { 200: 251.16, 201: 311.58, 202: 387.42, 203: 468, 1334: 576 } // speed portals
 const SIZE_PORTALS: Record<number, boolean> = { 99: false, 101: true } // normal / mini
@@ -53,6 +64,9 @@ export class Playtest {
 	private vy = 0
 	private onGround = false
 	private startX = 0
+	private gdAccel = false // a pad / orb launch is faster than the normal ship / ufo limit: do not clamp it until it slows down
+	private robotAcc = 0
+	private robotJump = false
 	private startY = 0 // 0 = on the ground
 	private endX = Infinity // x of the nearest End trigger (object 3600) ahead of the start
 	private dead = 0 // seconds left until respawn
@@ -72,7 +86,6 @@ export class Playtest {
 	private dash = 0 // seconds of dash left
 	private speed = SPEED
 	private facing = 1
-	private boost = 0 // robot: how long the jump can still be held
 	private cube: PIXI.Container | null = null
 	private saved: { zoom: number; cam: PIXI.Point | { x: number; y: number } } | null = null
 	private tick = (d: number) => this.step(Math.min(d / 60, 1 / 20))
@@ -183,7 +196,8 @@ export class Playtest {
 		this.spin = 0
 		this.used.clear()
 		this.gdir = 1
-		this.boost = 0
+		this.robotJump = false
+		this.gdAccel = false
 		this.mini = false
 		this.dash = 0
 		this.speed = SPEED
@@ -339,45 +353,78 @@ export class Playtest {
 		const mode = this.mode
 		const edge = this.jumpEdge
 
-		// ---- what a click / hold does in each mode ----
-		if (mode === "cube") {
+		// ---- what a click / hold does and how gravity acts in each mode (ported from Web Dashers' player.js) ----
+		const c = speedConsts(this.speed)
+		const mf = this.mini ? 0.8 : 1 // mini jump factor
+		let g = this.gdir
+		if (this.dash > 0) {
+			this.vy = 0
+		} else if (mode === "cube") {
 			if (this.jump && this.onGround) {
-				this.vy = s * JUMP
+				this.vy = this.trunc(s * c.yStart * mf * V)
 				this.onGround = false
 			}
+			this.vy = this.trunc(this.vy - g * c.grav * ACC * dt)
+			if (this.vy * g < -FALL_MAX) this.vy = -g * FALL_MAX
 		} else if (mode === "ball") {
 			if (edge && this.onGround) {
-				this.gdir = -s // the ball flips gravity
-				this.vy = this.gdir * -60
+				// the jump speed points the old way "up", then gravity flips
+				this.vy = this.trunc(s * c.yStart * mf * 0.6 * V)
+				this.gdir = -s
 				this.onGround = false
 			}
-		} else if (mode === "ufo") {
-			if (edge) this.vy = s * JUMP * 0.62
-		} else if (mode === "robot") {
-			if (this.jump && this.onGround) {
-				this.vy = s * 330
-				this.boost = 0.28
-				this.onGround = false
-			} else if (this.jump && this.boost > 0) {
-				this.vy = s * Math.min(Math.abs(this.vy) + 2200 * dt, 570)
-				this.boost -= dt
-			} else this.boost = 0
+			this.vy = this.trunc(this.vy - this.gdir * P * 0.6 * ACC * dt)
+			if (this.vy * this.gdir < -FALL_MAX) this.vy = -this.gdir * FALL_MAX
 		} else if (mode === "spider") {
 			if (edge && this.onGround) this.spiderJump()
+			this.vy = this.trunc(this.vy - this.gdir * P * 0.6 * ACC * dt)
+			if (this.vy * this.gdir < -FALL_MAX) this.vy = -this.gdir * FALL_MAX
+		} else if (mode === "ship") {
+			const k = this.mini ? 1.176470588 : 1
+			const falling = g > 0 ? this.vy < P * V : this.vy > -P * V
+			let m1 = this.jump ? -1 : 0.8 // holding thrusts, releasing drags down
+			if (!this.jump && !falling && !this.gdAccel) m1 = 1.2
+			const m2 = this.jump && falling ? 0.5 : 0.4
+			this.vy -= P * ACC * dt * g * m1 * m2 * k
+			if (!this.gdAccel) {
+				const lo = g > 0 ? -12.8 * V * k : -16 * V * k
+				const hi = g > 0 ? 16 * V * k : 12.8 * V * k
+				this.vy = Math.max(lo, Math.min(hi, this.vy))
+			} else if (this.vy * g < 16 * V * k && this.vy * g > -12.8 * V * k) this.gdAccel = false
+		} else if (mode === "ufo") {
+			const f = this.mini ? 0.85 : 1
+			const up = this.vy * s
+			if (this.gdAccel && ((up >= 0 && up < (16 / f) * V) || (up <= 0 && up > (-12.8 / f) * V))) this.gdAccel = false
+			if (edge) {
+				const jv = (this.mini ? 13.6 : 14) * V
+				if (this.vy * s < jv) this.vy = this.trunc(jv * s)
+				this.onGround = false
+			}
+			const mult = this.vy * s >= 2 * c.grav * V ? 1.2 : 0.8
+			this.vy = this.trunc(this.vy - s * mult * P * 0.5 * ACC * dt / f)
+			if (!this.gdAccel) {
+				const upNow = Math.max((-12.8 / f) * V, Math.min((16 / f) * V, this.vy * s))
+				this.vy = this.trunc(upNow * s)
+			}
+		} else if (mode === "robot") {
+			const grav = 0.9 * c.grav * ACC
+			if (edge && this.onGround) {
+				this.vy = this.trunc(s * c.yStart * 0.5 * mf * V)
+				this.robotAcc = 0
+				this.robotJump = true
+				this.onGround = false
+			} else if (this.robotJump) {
+				// holding the button keeps the jump speed for a moment (gravity is cancelled)
+				if (this.jump && this.robotAcc < 1.5) this.robotAcc += dt * 60 * 0.1
+				else this.vy = this.trunc(this.vy - s * grav * dt)
+				if (this.vy * s < 2 * c.grav * V) this.robotJump = false
+			} else {
+				this.vy = this.trunc(this.vy - s * grav * dt)
+				if (this.vy * s < -FALL_MAX) this.vy = -s * FALL_MAX
+			}
 		}
 
-		// ---- gravity / thrust ----
-		const g = this.gdir
-		if (this.dash > 0) this.vy = 0
-		else if (mode === "ship") {
-			this.vy += (this.jump ? g : -g) * (this.jump ? 1500 : 1100) * dt
-			this.vy = Math.max(-380, Math.min(380, this.vy))
-		} else {
-			const k = mode === "ufo" ? 0.6 : mode === "ball" ? 0.9 : 1
-			this.vy -= g * GRAVITY * k * dt
-			const fall = mode === "ufo" ? 420 : FALL_MAX
-			if (this.vy * g < -fall) this.vy = -g * fall
-		}
+		g = this.gdir // a ball jump, pad or orb may have flipped gravity just now
 
 		// ---- vertical move and landing (works for both gravity directions) ----
 		const prevY = this.y
@@ -431,28 +478,46 @@ export class Playtest {
 					continue
 				}
 				if (this.used.has(key)) continue
-				if (PADS[b.id]) {
+				const ship = this.mode === "ship"
+				const ufo = this.mode === "ufo"
+				const ball = this.mode === "ball"
+				const spider = this.mode === "spider"
+				const robot = this.mode === "robot"
+				const mf = this.mini ? 0.8 : 1
+				const yS = speedConsts(this.speed).yStart
+				if (PAD_IDS.has(b.id) || FLIP_PADS.has(b.id)) {
 					this.used.add(key)
-					this.vy = this.gdir * PADS[b.id]
+					let bump = 1
+					if (b.id === 140) bump = ship ? 0.35 : ufo ? 0.4 : ball || spider ? 0.7 : 0.65
+					else if (b.id === 1332) bump = ship ? (this.mini ? 0.95 : 0.63) : ufo ? (this.mini ? 0.98 : 0.6) : 1.25
+					else if (b.id === 67) bump = 0.8
+					const vel = 16 * 2 * bump * mf * (ball || spider ? 0.6 : 1) * V
+					this.vy = this.trunc(this.gdir * vel) // pushed the old way "up"; a blue pad then flips gravity
+					this.gdAccel = b.id === 1332
+					if (b.id === 67) this.gdir = -this.gdir
+					this.robotJump = false
 					this.onGround = false
-				} else if (FLIP_PADS.has(b.id)) {
+				} else if (edge && (ORB_IDS.has(b.id) || b.id === 84 || b.id === 1022 || b.id === 1330)) {
 					this.used.add(key)
-					this.gdir = -this.gdir
-					this.vy = this.gdir * 480
+					let base = robot ? 0.9 : 1
+					if (b.id === 141) base = ship ? 0.37 : ufo ? 0.42 : ball ? 0.77 : 0.72
+					else if (b.id === 1333) {
+						base = ship ? (this.mini ? 1.4 : 1) : ufo ? (this.mini ? 1.36 : 1.02) : ball ? 1.34 : robot ? 1.28 : spider ? 1.34 : 1.38
+						this.gdAccel = true
+					} else if (b.id === 84) base = 0.8
+					else if (b.id === 1022) base = ship ? 0.7 : 1
+					let vel = yS * base * mf
+					if (ball || spider) vel *= 0.7
+					if (b.id === 1330) {
+						// black orb: slams you toward the ground
+						vel = ship ? -28 : ufo ? -22.4 : spider ? -33 : -30
+						this.gdAccel = true
+					}
+					if (b.id === 1022) this.gdir = -this.gdir // green: flip first, then launch
+					this.vy = this.trunc(this.gdir * vel * V)
+					if (b.id === 84) this.gdir = -this.gdir // blue: launch, then flip
+					this.robotJump = false
 					this.onGround = false
-				} else if (edge && ORBS[b.id]) {
-					this.used.add(key)
-					this.vy = this.gdir * ORBS[b.id]
-					this.onGround = false
-				} else if (edge && FLIP_ORBS[b.id] !== undefined) {
-					this.used.add(key)
-					this.gdir = -this.gdir
-					this.vy = -this.gdir * FLIP_ORBS[b.id]
-					this.onGround = false
-				} else if (edge && b.id === 1330) {
-					// black orb: slams you toward the ground
-					this.used.add(key)
-					this.vy = -this.gdir * 900
 				} else if (edge && DASH_ORBS.has(b.id)) {
 					this.used.add(key)
 					this.dash = 0.28
@@ -461,9 +526,17 @@ export class Playtest {
 		}
 	}
 
+	// Web Dashers' _gdTrunc: velocities are rounded to 3 decimals of a half step, like the real game does
+	private trunc(v: number) {
+		const h = v / V / 2
+		const i = Math.trunc(h)
+		return 2 * (i + Math.trunc((h - i) * 1000) / 1000) * V
+	}
+
 	private enterMode(m: Mode) {
 		this.setMode(m)
-		this.boost = 0
+		this.robotJump = false
+		this.gdAccel = false
 		if (m === "ship") this.vy *= 0.4
 	}
 
