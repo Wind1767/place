@@ -367,6 +367,7 @@ export const EDIT_BUTTONS = [
                 scale: 1.0,
                 cb: (obj: GDObject) => {
                     if (obj.id === 31) obj.startMode = (obj.startMode + 1) % 6 // next gamemode
+                    else if (obj.id === 899) obj.startMode = (obj.startMode + 1) % 2 // colour trigger: background / ground
                 },
                 shortcut: { key: "m", shift: false, alt: false },
             },
@@ -375,6 +376,7 @@ export const EDIT_BUTTONS = [
                 scale: 1.0,
                 cb: (obj: GDObject) => {
                     if (obj.id === 31) obj.startSpeed = (obj.startSpeed + 1) % 5 // next speed
+                    else if (obj.id === 899) obj.startSpeed = (obj.startSpeed + 1) % 10 // colour trigger: fade time
                 },
                 shortcut: { key: "m", shift: true, alt: false },
             },

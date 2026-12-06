@@ -121,6 +121,9 @@ export class EditorApp {
     public mousePos: Vector = vec(0, 0)
     public editorNode: EditorNode
     public playingMusic: boolean
+    // set by colour triggers during the playtest (null = the default colours)
+    public bgColorOverride: number | null = null
+    public groundColorOverride: number | null = null
     public musicLine: PIXI.Graphics
     public startLine: PIXI.Graphics
     public music: any
@@ -451,10 +454,10 @@ export class EditorApp {
                 }
                 // GD Background 1 + Ground 1, default blue (does not change over time)
                 // background + ground always come from /world, with the default blue colours
-                bgTiling.tint = settings.disableBG.enabled ? 0x888888 : DEFAULT_BG_COLOR
+                bgTiling.tint = settings.disableBG.enabled ? 0x888888 : this.bgColorOverride ?? DEFAULT_BG_COLOR
                 this.editorNode.groundTiling.tint = settings.disableBG.enabled
                     ? 0x666666
-                    : DEFAULT_GROUND_COLOR
+                    : this.groundColorOverride ?? DEFAULT_GROUND_COLOR
             })
         }
 

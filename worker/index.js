@@ -467,8 +467,12 @@ async function userColor(url, env) {
 function validateObject(props, st, isAdmin = false) {
   if (props.length < 13 || props.length > 16) return "Invalid object"; // 13 fields (+ optional z layer, Start Pos mode and speed): no extra data smuggled into the level
   if (props.length >= 14 && !/^-?[0-3]$/.test(props[13])) return "Invalid object zLayer";
-  if (props.length > 14 && (props[0] !== "31" || props.length !== 16 || !/^[0-5]$/.test(props[14]) || !/^[0-4]$/.test(props[15])))
-    return "Invalid object options";
+  if (props.length > 14) {
+    // options exist for Start Pos (31: gamemode 0-5, speed 0-4) and the colour trigger (899: target 0-1, duration 0-9)
+    const lim = props[0] === "31" ? [5, 4] : props[0] === "899" ? [1, 9] : null;
+    if (!lim || props.length !== 16 || !/^\d$/.test(props[14]) || !/^\d$/.test(props[15]) || +props[14] > lim[0] || +props[15] > lim[1])
+      return "Invalid object options";
+  }
   const [id, x, y, rotation, flip, scale, zOrder, mainColor, mainBlending, mainOpacity, detailColor, detailBlending, detailOpacity] =
     props;
   // every number must really be a number: parseFloat("5abc") is 5, which used to let junk text into the level

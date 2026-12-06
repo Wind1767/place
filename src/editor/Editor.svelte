@@ -1263,6 +1263,14 @@
                 {/each}
             {/if}
 
+            {#if $selectedObject.obj.id === 899}
+                <div class="info_line">
+                    <b> Colour trigger: </b>
+                    {["Background", "Ground"][$selectedObject.obj.startMode || 0]}
+                    · <b> Fade: </b>
+                    {["0", "0.5", "1", "2", "3", "5", "8", "10", "15", "20"][$selectedObject.obj.startSpeed || 0]}s
+                </div>
+            {/if}
             {#if $selectedObject.obj.id === 31}
                 <div class="info_line">
                     <b> Start mode: </b>
@@ -1751,7 +1759,7 @@
                                             class="edit_button invis_button wiggle_button"
                                             title={i === 0 ? "Next gamemode (M)" : "Next speed (Shift+M)"}
                                             aria-label={i === 0 ? "Next gamemode" : "Next speed"}
-                                            disabled={pixiApp.editorNode.objectPreview?.id !== 31}
+                                            disabled={pixiApp.editorNode.objectPreview?.id !== 31 && pixiApp.editorNode.objectPreview?.id !== 899}
                                             on:click={() => {
                                                 const o = pixiApp.editorNode.objectPreview
                                                 if (o) {

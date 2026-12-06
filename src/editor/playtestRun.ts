@@ -2,7 +2,7 @@
 // the editor has loaded, uses src/hitboxes.json for collisions, and moves a cube with the keyboard / touch buttons.
 import * as PIXI from "pixi.js"
 import HITBOXES from "../hitboxes.json"
-import { pixiApp } from "./app"
+import { pixiApp, DEFAULT_BG_COLOR } from "./app"
 import { vec } from "../utils/vector"
 import { settings, getMusicVolume } from "../settings/settings"
 import RIGS from "../playerRigs.json"
@@ -39,7 +39,7 @@ const SPEEDS: Record<number, number> = { 200: 251.16, 201: 311.58, 202: 387.42, 
 const SIZE_PORTALS: Record<number, boolean> = { 99: false, 101: true } // normal / mini
 const MIRROR_PORTALS = new Set([45, 46]) // only change the look of the level in the real game: nothing to do here
 
-const CEIL = 330 // ceiling (units) for every mode except a cube with normal gravity
+const CEIL = Infinity // no invisible ceiling: you can fly as high as you like
 // gamemode portals (wave 660 and swing 1933 are not playable here: the portal stays, but it does nothing)
 const PORTALS: Record<number, Mode> = { 12: "cube", 13: "ship", 47: "ball", 111: "ufo", 745: "robot", 1331: "spider", 660: "wave", 1933: "swing" }
 const GRAVITY_PORTALS: Record<number, number> = { 10: 1, 11: -1 }
@@ -79,6 +79,11 @@ export class Playtest {
 	private exits: { x: number; y: number }[] = [] // teleport exits (749)
 	private startY = 0 // 0 = on the ground
 	private ends: number[] = []
+	// colour triggers (899): the main colour is the target colour; startMode 0 = background, 1 = ground; startSpeed = fade time
+	private triggers: { x: number; hex: number; target: number; dur: number }[] = []
+	private trigI = 0
+	private fades: { target: number; from: number; to: number; t: number; dur: number }[] = []
+	private cols = [DEFAULT_BG_COLOR, 0x0066ff]
 	private endX = Infinity // x of the nearest End trigger (object 3600) ahead of the start
 	private dead = 0 // seconds left until respawn
 	private spin = 0
@@ -117,6 +122,7 @@ export class Playtest {
 		this.startSpeedIdx = 0
 		this.endX = Infinity
 		this.ends = []
+		this.triggers = []
 		this.exits = []
 		// Start Pos (31): with "Start at Start Pos" on, begin at the one nearest to the middle of the screen (anywhere in the level),
 		// otherwise at the left edge of the screen. End trigger (3600): reaching it finishes the run
@@ -132,6 +138,7 @@ export class Playtest {
 					if (!bestStart || Math.hypot(o.x - mid.x, o.y - mid.y) < Math.hypot(bestStart.x - mid.x, bestStart.y - mid.y)) bestStart = o
 				} else if (o.id === 3600) this.ends.push(o.x)
 				else if (o.id === 749) this.exits.push({ x: o.x, y: o.y })
+				else if (o.id === 899) this.triggers.push({ x: o.x, hex: parseInt(o.mainColor?.hex ?? "ffffff", 16) || 0, target: o.startMode ? 1 : 0, dur: [0, 0.5, 1, 2, 3, 5, 8, 10, 15, 20][o.startSpeed || 0] })
 			}
 		}
 		if (useStart && bestStart) {
@@ -141,6 +148,7 @@ export class Playtest {
 			this.startSpeedIdx = bestStart.startSpeed || 0
 		}
 		// the nearest End trigger ahead of the start
+		this.triggers.sort((a, b) => a.x - b.x)
 		this.endX = Math.min(Infinity, ...this.ends.filter((x) => x > this.startX))
 		if (this.endX <= this.startX) this.endX = Infinity
 		const cube = new PIXI.Container()
@@ -181,6 +189,7 @@ export class Playtest {
 		const ed0 = pixiApp.editorNode
 		document.body.classList.remove("playtesting")
 		this.state = "idle"
+		pixiApp.bgColorOverride = pixiApp.groundColorOverride = null
 		this.left = this.right = this.jump = false
 		ed0.world.interactiveChildren = true
 		ed0.selectableWorld.interactiveChildren = true
@@ -224,6 +233,12 @@ export class Playtest {
 		this.mini = false
 		this.dash = 0
 		this.facing = 1
+		// colour triggers: back to the default colours, then apply every trigger that lies before the start point at once
+		this.cols = [DEFAULT_BG_COLOR, 0x0066ff]
+		this.fades = []
+		this.trigI = 0
+		while (this.trigI < this.triggers.length && this.triggers[this.trigI].x <= this.startX) this.cols[this.triggers[this.trigI].target] = this.triggers[this.trigI++].hex
+		this.applyCols()
 		this.speed = [SPEED, 251.16, 387.42, 468, 576][this.startSpeedIdx] ?? SPEED
 		this.setMode((['cube', 'ship', 'ball', 'ufo', 'robot', 'spider'] as Mode[])[this.startModeIdx] ?? 'cube')
 		// climb out of anything solid the spawn point lies in
@@ -365,7 +380,35 @@ export class Playtest {
 		this.focus(false)
 	}
 
+	private applyCols() {
+		pixiApp.bgColorOverride = this.cols[0]
+		pixiApp.groundColorOverride = this.cols[1]
+	}
+
+	private mix(a: number, b: number, k: number) {
+		const ch = (s: number) => Math.round(((a >> s) & 255) * (1 - k) + ((b >> s) & 255) * k)
+		return (ch(16) << 16) | (ch(8) << 8) | ch(0)
+	}
+
+	private updateTriggers(dt: number) {
+		while (this.trigI < this.triggers.length && this.triggers[this.trigI].x <= this.x) {
+			const t = this.triggers[this.trigI++]
+			this.fades = this.fades.filter((f) => f.target !== t.target)
+			if (t.dur <= 0) this.cols[t.target] = t.hex
+			else this.fades.push({ target: t.target, from: this.cols[t.target], to: t.hex, t: 0, dur: t.dur })
+		}
+		for (let i = this.fades.length - 1; i >= 0; i--) {
+			const f = this.fades[i]
+			f.t += dt
+			const k = Math.min(1, f.t / f.dur)
+			this.cols[f.target] = this.mix(f.from, f.to, k)
+			if (k >= 1) this.fades.splice(i, 1)
+		}
+		this.applyCols()
+	}
+
 	private sim(dt: number) {
+		this.updateTriggers(dt)
 		let dirIn = (this.right ? 1 : 0) - (this.left ? 1 : 0)
 		// the cube always walks with A / D; the other gamemodes run forward on their own like in Geometry Dash, unless Free Mode is on
 		if (this.mode !== "cube" && !settings.freeMode?.enabled) dirIn = 1
