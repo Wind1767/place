@@ -1274,6 +1274,12 @@
                     <b> Toggle trigger: </b> group {$selectedObject.obj.startMode} {$selectedObject.obj.startSpeed ? "on" : "off"}
                 </div>
             {/if}
+            {#if $selectedObject.obj.id === 1007}
+                <div class="info_line">
+                    <b> Alpha trigger: </b> group {$selectedObject.obj.startMode} to {(($selectedObject.obj.startSpeed % 11) / 10).toFixed(1)}
+                    in {[0, 0.5, 1, 2, 4][Math.floor($selectedObject.obj.startSpeed / 11) % 5]}s
+                </div>
+            {/if}
             {#if $selectedObject.obj.id === 901}
                 <div class="info_line">
                     <b> Move trigger: </b> group {$selectedObject.obj.startMode}

@@ -83,10 +83,12 @@ export class Playtest {
 	private triggers: { x: number; hex: number; target: number; dur: number }[] = []
 	private trigI = 0
 	// group triggers: move (901) and toggle (1049) act on every object that has the target group id
-	private gEvents: { x: number; kind: "move" | "toggle"; group: number; dx: number; dy: number; dur: number; on: boolean }[] = []
+	private gEvents: { x: number; kind: "move" | "toggle" | "alpha"; group: number; dx: number; dy: number; dur: number; on: boolean; a?: number }[] = []
 	private gEvI = 0
 	private gOff = new Map<number, { x: number; y: number }>()
 	private gHidden = new Set<number>()
+	private gAlpha = new Map<number, number>()
+	private gFades: { group: number; from: number; to: number; t: number; dur: number }[] = []
 	private gMoves: { group: number; fx: number; fy: number; tx: number; ty: number; t: number; dur: number }[] = []
 	private fades: { target: number; from: number; to: number; t: number; dur: number }[] = []
 	private cols = [DEFAULT_BG_COLOR, 0x0066ff]
@@ -145,6 +147,7 @@ export class Playtest {
 					if (!bestStart || Math.hypot(o.x - mid.x, o.y - mid.y) < Math.hypot(bestStart.x - mid.x, bestStart.y - mid.y)) bestStart = o
 				} else if (o.id === 3600) this.ends.push(o.x)
 				else if (o.id === 749) this.exits.push({ x: o.x, y: o.y })
+				else if (o.id === 1007) this.gEvents.push({ x: o.x, kind: "alpha", group: o.startMode || 0, dx: 0, dy: 0, dur: [0, 0.5, 1, 2, 4][Math.floor((o.startSpeed || 0) / 11) % 5], on: true, a: ((o.startSpeed || 0) % 11) / 10 })
 				else if (o.id === 1049) this.gEvents.push({ x: o.x, kind: "toggle", group: o.startMode || 0, dx: 0, dy: 0, dur: 0, on: !!o.startSpeed })
 				else if (o.id === 901) {
 					const p = o.startSpeed || 0
@@ -406,11 +409,20 @@ export class Playtest {
 	private resetGroups() {
 		this.gOff.clear()
 		this.gHidden.clear()
+		this.gAlpha.clear()
+		this.gFades = []
 		this.gMoves = []
 	}
 
-	private fireGroup(e: { kind: "move" | "toggle"; group: number; dx: number; dy: number; dur: number; on: boolean }, instant = false) {
+	private fireGroup(e: { a?: number; kind: "move" | "toggle" | "alpha"; group: number; dx: number; dy: number; dur: number; on: boolean }, instant = false) {
 		if (e.group <= 0) return
+		if (e.kind === "alpha") {
+			const from = this.gAlpha.get(e.group) ?? 1
+			this.gFades = this.gFades.filter((f) => f.group !== e.group)
+			if (instant || e.dur <= 0) this.gAlpha.set(e.group, e.a ?? 1)
+			else this.gFades.push({ group: e.group, from, to: e.a ?? 1, t: 0, dur: e.dur })
+			return
+		}
 		if (e.kind === "toggle") {
 			if (e.on) this.gHidden.delete(e.group)
 			else this.gHidden.add(e.group)
@@ -423,6 +435,13 @@ export class Playtest {
 
 	private updateGroups(dt: number) {
 		while (this.gEvI < this.gEvents.length && this.gEvents[this.gEvI].x <= this.x) this.fireGroup(this.gEvents[this.gEvI++])
+		for (let i = this.gFades.length - 1; i >= 0; i--) {
+			const f = this.gFades[i]
+			f.t += dt
+			const k = Math.min(1, f.t / f.dur)
+			this.gAlpha.set(f.group, f.from + (f.to - f.from) * k)
+			if (k >= 1) this.gFades.splice(i, 1)
+		}
 		for (let i = this.gMoves.length - 1; i >= 0; i--) {
 			const m = this.gMoves[i]
 			m.t += dt
@@ -445,6 +464,8 @@ export class Playtest {
 				node.position.set(o.x + (off?.x ?? 0), o.y + (off?.y ?? 0))
 				if (node.__pt === undefined) node.__pt = node.visible
 				node.visible = node.__pt && !this.gHidden.has(o.group)
+				if (node.__pa === undefined) node.__pa = node.alpha
+				node.alpha = node.__pa * (this.gAlpha.get(o.group) ?? 1)
 			}
 		}
 	}
@@ -461,6 +482,8 @@ export class Playtest {
 				node.position.set(o.x, o.y)
 				if (node.__pt !== undefined) node.visible = node.__pt
 				node.__pt = undefined
+				if (node.__pa !== undefined) node.alpha = node.__pa
+				node.__pa = undefined
 			}
 		}
 	}
@@ -495,7 +518,7 @@ export class Playtest {
 	private sim(dt: number) {
 		this.updateTriggers(dt)
 		this.updateGroups(dt)
-		if (this.gOff.size || this.gHidden.size) this.applyGroups()
+		if (this.gOff.size || this.gHidden.size || this.gAlpha.size) this.applyGroups()
 		let dirIn = (this.right ? 1 : 0) - (this.left ? 1 : 0)
 		// the cube always walks with A / D; the other gamemodes run forward on their own like in Geometry Dash, unless Free Mode is on
 		if (this.mode !== "cube" && !settings.freeMode?.enabled) dirIn = 1
