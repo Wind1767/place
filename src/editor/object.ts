@@ -34,7 +34,8 @@ export class GDObject {
         public detailColor: GdColor,
         public zLayer: number = 0, // GD z layer: -3 = B4 .. 0 = default (B1) .. 3 = T3
         public startMode: number = 0, // Start Pos only: 0 cube, 1 ship, 2 ball, 3 ufo, 4 robot, 5 spider
-        public startSpeed: number = 0 // Start Pos only: 0 = 1x (default), 1 = 0.5x, 2 = 2x, 3 = 3x, 4 = 4x
+        public startSpeed: number = 0, // Start Pos only: 0 = 1x (default), 1 = 0.5x, 2 = 2x, 3 = 3x, 4 = 4x
+        public group: number = 0 // group id 0-999 (0 = none); triggers (move 901, toggle 1049) use startMode as their target group
     ) {}
 
     toDatabaseString() {
@@ -43,7 +44,9 @@ export class GDObject {
         };${this.scale};${
             this.zOrder
         };${this.mainColor.toDatabaseString()};${this.detailColor.toDatabaseString()}${
-            this.startMode || this.startSpeed
+            this.group
+                ? `;${this.zLayer};${this.startMode};${this.startSpeed};${this.group}`
+                : this.startMode || this.startSpeed
                 ? `;${this.zLayer};${this.startMode};${this.startSpeed}`
                 : this.zLayer
                 ? `;${this.zLayer}`
@@ -64,7 +67,8 @@ export class GDObject {
             this.detailColor.clone(),
             this.zLayer,
             this.startMode,
-            this.startSpeed
+            this.startSpeed,
+            this.group
         )
     }
 
@@ -86,6 +90,7 @@ export class GDObject {
             zLayer,
             startMode,
             startSpeed,
+            group,
         ] = s.split(";")
         //console.log(color)
         return new GDObject(
@@ -109,7 +114,8 @@ export class GDObject {
             ),
             zLayer === undefined ? 0 : parseInt(zLayer) || 0,
             parseInt(startMode) || 0,
-            parseInt(startSpeed) || 0
+            parseInt(startSpeed) || 0,
+            parseInt(group) || 0
         )
     }
 

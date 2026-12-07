@@ -360,25 +360,72 @@ export const EDIT_BUTTONS = [
         buttons: [],
     },
     {
-        tabName: "Start",
+        tabName: "Triggers",
         buttons: [
             {
                 image: "z_plus",
                 scale: 1.0,
+                title: "Next option (M): Start Pos gamemode, colour target, toggle on/off, move direction",
+                enabled: (o: GDObject) => [31, 899, 1049, 901].includes(o.id),
                 cb: (obj: GDObject) => {
                     if (obj.id === 31) obj.startMode = (obj.startMode + 1) % 6 // next gamemode
                     else if (obj.id === 899) obj.startMode = (obj.startMode + 1) % 2 // colour trigger: background / ground
+                    else if (obj.id === 1049) obj.startSpeed = obj.startSpeed ? 0 : 1 // toggle trigger: hide / show
+                    else if (obj.id === 901) obj.startSpeed = Math.floor(obj.startSpeed / 4) * 4 + ((obj.startSpeed % 4) + 1) % 4 // move: up / down / left / right
                 },
                 shortcut: { key: "m", shift: false, alt: false },
             },
             {
-                image: "z_plus",
+                image: "z_minus",
                 scale: 1.0,
+                title: "Next setting (Shift+M): Start Pos speed, colour fade time, move distance and time",
+                enabled: (o: GDObject) => [31, 899, 901].includes(o.id),
                 cb: (obj: GDObject) => {
                     if (obj.id === 31) obj.startSpeed = (obj.startSpeed + 1) % 5 // next speed
                     else if (obj.id === 899) obj.startSpeed = (obj.startSpeed + 1) % 10 // colour trigger: fade time
+                    else if (obj.id === 901) obj.startSpeed = (obj.startSpeed + 4) % 100 // move: distance, then time
                 },
                 shortcut: { key: "m", shift: true, alt: false },
+            },
+            {
+                image: "z_plus",
+                scale: 1.0,
+                title: "Group + (G): the group this object belongs to (0 = none)",
+                enabled: (_o: GDObject) => true,
+                cb: (obj: GDObject) => {
+                    obj.group = (obj.group + 1) % 1000
+                },
+                shortcut: { key: "g", shift: false, alt: false },
+            },
+            {
+                image: "z_minus",
+                scale: 1.0,
+                title: "Group - (Shift+G)",
+                enabled: (_o: GDObject) => true,
+                cb: (obj: GDObject) => {
+                    obj.group = (obj.group + 999) % 1000
+                },
+                shortcut: { key: "g", shift: true, alt: false },
+            },
+            {
+                image: "z_plus",
+                scale: 1.0,
+                title: "Target group + (T): the group a move / toggle trigger controls",
+                enabled: (o: GDObject) => o.id === 901 || o.id === 1049,
+                cb: (obj: GDObject) => {
+                    obj.startMode = (obj.startMode + 1) % 1000
+                },
+                shortcut: { key: "t", shift: false, alt: false },
+            },
+            {
+                image: "z_minus",
+                scale: 1.0,
+                title: "Target group - (Shift+T)",
+                enabled: (o: GDObject) => o.id === 901 || o.id === 1049,
+                cb: (obj: GDObject) => {
+                    obj.startMode = (obj.startMode + 999) % 1000
+                },
+                shortcut: { key: "t", shift: true, alt: false },
             },
         ],
     },

@@ -82,6 +82,12 @@ export class Playtest {
 	// colour triggers (899): the main colour is the target colour; startMode 0 = background, 1 = ground; startSpeed = fade time
 	private triggers: { x: number; hex: number; target: number; dur: number }[] = []
 	private trigI = 0
+	// group triggers: move (901) and toggle (1049) act on every object that has the target group id
+	private gEvents: { x: number; kind: "move" | "toggle"; group: number; dx: number; dy: number; dur: number; on: boolean }[] = []
+	private gEvI = 0
+	private gOff = new Map<number, { x: number; y: number }>()
+	private gHidden = new Set<number>()
+	private gMoves: { group: number; fx: number; fy: number; tx: number; ty: number; t: number; dur: number }[] = []
 	private fades: { target: number; from: number; to: number; t: number; dur: number }[] = []
 	private cols = [DEFAULT_BG_COLOR, 0x0066ff]
 	private endX = Infinity // x of the nearest End trigger (object 3600) ahead of the start
@@ -123,6 +129,7 @@ export class Playtest {
 		this.endX = Infinity
 		this.ends = []
 		this.triggers = []
+		this.gEvents = []
 		this.exits = []
 		// Start Pos (31): with "Start at Start Pos" on, begin at the one nearest to the middle of the screen (anywhere in the level),
 		// otherwise at the left edge of the screen. End trigger (3600): reaching it finishes the run
@@ -138,7 +145,13 @@ export class Playtest {
 					if (!bestStart || Math.hypot(o.x - mid.x, o.y - mid.y) < Math.hypot(bestStart.x - mid.x, bestStart.y - mid.y)) bestStart = o
 				} else if (o.id === 3600) this.ends.push(o.x)
 				else if (o.id === 749) this.exits.push({ x: o.x, y: o.y })
-				else if (o.id === 899) this.triggers.push({ x: o.x, hex: parseInt(o.mainColor?.hex ?? "ffffff", 16) || 0, target: o.startMode ? 1 : 0, dur: [0, 0.5, 1, 2, 3, 5, 8, 10, 15, 20][o.startSpeed || 0] })
+				else if (o.id === 1049) this.gEvents.push({ x: o.x, kind: "toggle", group: o.startMode || 0, dx: 0, dy: 0, dur: 0, on: !!o.startSpeed })
+				else if (o.id === 901) {
+					const p = o.startSpeed || 0
+					const d = [30, 60, 150, 300, 600][Math.floor(p / 4) % 5]
+					const dir = p % 4 // up, down, left, right (the editor world is y-up)
+					this.gEvents.push({ x: o.x, kind: "move", group: o.startMode || 0, dx: dir === 2 ? -d : dir === 3 ? d : 0, dy: dir === 0 ? d : dir === 1 ? -d : 0, dur: [0.25, 0.5, 1, 2, 4][Math.floor(p / 20) % 5], on: true })
+				} else if (o.id === 899) this.triggers.push({ x: o.x, hex: parseInt(o.mainColor?.hex ?? "ffffff", 16) || 0, target: o.startMode ? 1 : 0, dur: [0, 0.5, 1, 2, 3, 5, 8, 10, 15, 20][o.startSpeed || 0] })
 			}
 		}
 		if (useStart && bestStart) {
@@ -149,6 +162,7 @@ export class Playtest {
 		}
 		// the nearest End trigger ahead of the start
 		this.triggers.sort((a, b) => a.x - b.x)
+		this.gEvents.sort((a, b) => a.x - b.x)
 		this.endX = Math.min(Infinity, ...this.ends.filter((x) => x > this.startX))
 		if (this.endX <= this.startX) this.endX = Infinity
 		const cube = new PIXI.Container()
@@ -190,6 +204,7 @@ export class Playtest {
 		document.body.classList.remove("playtesting")
 		this.state = "idle"
 		pixiApp.bgColorOverride = pixiApp.groundColorOverride = null
+		this.restoreGroups()
 		this.left = this.right = this.jump = false
 		ed0.world.interactiveChildren = true
 		ed0.selectableWorld.interactiveChildren = true
@@ -239,6 +254,10 @@ export class Playtest {
 		this.trigI = 0
 		while (this.trigI < this.triggers.length && this.triggers[this.trigI].x <= this.startX) this.cols[this.triggers[this.trigI].target] = this.triggers[this.trigI++].hex
 		this.applyCols()
+		this.resetGroups()
+		this.gEvI = 0
+		while (this.gEvI < this.gEvents.length && this.gEvents[this.gEvI].x <= this.startX) this.fireGroup(this.gEvents[this.gEvI++], true)
+		this.applyGroups()
 		this.speed = [SPEED, 251.16, 387.42, 468, 576][this.startSpeedIdx] ?? SPEED
 		this.setMode((['cube', 'ship', 'ball', 'ufo', 'robot', 'spider'] as Mode[])[this.startModeIdx] ?? 'cube')
 		// climb out of anything solid the spawn point lies in
@@ -314,12 +333,16 @@ export class Playtest {
 			if (!chunk.loaded) continue
 			for (const node of chunk.children as any[]) {
 				const o = node.obj
-				if (!o || Math.abs(o.x - this.x) > 200 || Math.abs(o.y - this.y) > 400) continue
+				if (!o) continue
+				const off = o.group ? this.gOff.get(o.group) : undefined
+				if (o.group && this.gHidden.has(o.group)) continue // toggled off: no collision
+				const ox = o.x + (off?.x ?? 0), oy = o.y + (off?.y ?? 0)
+				if (Math.abs(ox - this.x) > 200 || Math.abs(oy - this.y) > 400) continue
 				const h = (HITBOXES as any)[o.id] ?? (PORTALS[o.id] || GRAVITY_PORTALS[o.id] || SIZE_PORTALS[o.id] !== undefined || SPEEDS[o.id] || o.id === 747 || MIRROR_PORTALS.has(o.id) ? { k: "portal", w: 34, h: 86 } : null)
 				if (!h) continue
 				const s = o.scale || 1
 				out.push({
-					cx: o.x, cy: o.y, w: (h.w ?? 0) * s, h: (h.h ?? 0) * s, rot: -((o.rotation || 0) * Math.PI) / 180,
+					cx: ox, cy: oy, w: (h.w ?? 0) * s, h: (h.h ?? 0) * s, rot: -((o.rotation || 0) * Math.PI) / 180,
 					r: (h.r ?? 0) * s, id: o.id, kind: h.k,
 				})
 			}
@@ -380,6 +403,68 @@ export class Playtest {
 		this.focus(false)
 	}
 
+	private resetGroups() {
+		this.gOff.clear()
+		this.gHidden.clear()
+		this.gMoves = []
+	}
+
+	private fireGroup(e: { kind: "move" | "toggle"; group: number; dx: number; dy: number; dur: number; on: boolean }, instant = false) {
+		if (e.group <= 0) return
+		if (e.kind === "toggle") {
+			if (e.on) this.gHidden.delete(e.group)
+			else this.gHidden.add(e.group)
+			return
+		}
+		const cur = this.gOff.get(e.group) ?? { x: 0, y: 0 }
+		if (instant || e.dur <= 0) this.gOff.set(e.group, { x: cur.x + e.dx, y: cur.y + e.dy })
+		else this.gMoves.push({ group: e.group, fx: cur.x, fy: cur.y, tx: cur.x + e.dx, ty: cur.y + e.dy, t: 0, dur: e.dur })
+	}
+
+	private updateGroups(dt: number) {
+		while (this.gEvI < this.gEvents.length && this.gEvents[this.gEvI].x <= this.x) this.fireGroup(this.gEvents[this.gEvI++])
+		for (let i = this.gMoves.length - 1; i >= 0; i--) {
+			const m = this.gMoves[i]
+			m.t += dt
+			const k = Math.min(1, m.t / m.dur)
+			this.gOff.set(m.group, { x: m.fx + (m.tx - m.fx) * k, y: m.fy + (m.ty - m.fy) * k })
+			if (k >= 1) this.gMoves.splice(i, 1)
+		}
+	}
+
+	/** put every loaded object that belongs to a group where the triggers moved it (and hide it when toggled off) */
+	private applyGroups() {
+		const ed = pixiApp?.editorNode
+		if (!ed) return
+		for (const chunk of ed.world.children as any[]) {
+			if (!chunk.loaded) continue
+			for (const node of chunk.children as any[]) {
+				const o = node.obj
+				if (!o || !o.group) continue
+				const off = this.gOff.get(o.group)
+				node.position.set(o.x + (off?.x ?? 0), o.y + (off?.y ?? 0))
+				if (node.__pt === undefined) node.__pt = node.visible
+				node.visible = node.__pt && !this.gHidden.has(o.group)
+			}
+		}
+	}
+
+	/** after the playtest: every grouped object back to where it was built */
+	private restoreGroups() {
+		const ed = pixiApp?.editorNode
+		this.resetGroups()
+		if (!ed) return
+		for (const chunk of ed.world.children as any[]) {
+			for (const node of chunk.children as any[]) {
+				const o = node.obj
+				if (!o || !o.group) continue
+				node.position.set(o.x, o.y)
+				if (node.__pt !== undefined) node.visible = node.__pt
+				node.__pt = undefined
+			}
+		}
+	}
+
 	private applyCols() {
 		pixiApp.bgColorOverride = this.cols[0]
 		pixiApp.groundColorOverride = this.cols[1]
@@ -409,6 +494,8 @@ export class Playtest {
 
 	private sim(dt: number) {
 		this.updateTriggers(dt)
+		this.updateGroups(dt)
+		if (this.gOff.size || this.gHidden.size) this.applyGroups()
 		let dirIn = (this.right ? 1 : 0) - (this.left ? 1 : 0)
 		// the cube always walks with A / D; the other gamemodes run forward on their own like in Geometry Dash, unless Free Mode is on
 		if (this.mode !== "cube" && !settings.freeMode?.enabled) dirIn = 1

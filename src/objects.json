@@ -1867,5 +1867,7 @@
     {"id": 747, "offset_x": 0, "offset_y": 0, "tintable": false, "solid": false, "category": "utilities", "nondeco": true, "adminOnly": true, "lazy": true, "source": "web-dashers"},
     {"id": 749, "offset_x": 0, "offset_y": 0, "tintable": false, "solid": false, "category": "utilities", "nondeco": true, "adminOnly": true, "lazy": true, "source": "web-dashers"},
     {"id": 1933, "offset_x": 0, "offset_y": 0, "tintable": false, "solid": false, "category": "utilities", "nondeco": true, "lazy": true, "source": "web-dashers"},
-    {"id": 899, "offset_x": 0, "offset_y": 0, "tintable": true, "solid": false, "category": "utilities", "nondeco": true, "adminOnly": true, "lazy": true, "source": "web-dashers"}
+    {"id": 899, "offset_x": 0, "offset_y": 0, "tintable": true, "solid": false, "category": "utilities", "nondeco": true, "adminOnly": true, "lazy": true, "source": "web-dashers"},
+    {"id": 901, "offset_x": 0, "offset_y": 0, "tintable": false, "solid": false, "category": "utilities", "nondeco": true, "adminOnly": true, "lazy": true, "source": "web-dashers"},
+    {"id": 1049, "offset_x": 0, "offset_y": 0, "tintable": false, "solid": false, "category": "utilities", "nondeco": true, "adminOnly": true, "lazy": true, "source": "web-dashers"}
 ]

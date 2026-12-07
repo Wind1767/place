@@ -1263,6 +1263,24 @@
                 {/each}
             {/if}
 
+            {#if $selectedObject.obj.group}
+                <div class="info_line">
+                    <b> Group: </b>
+                    {$selectedObject.obj.group}
+                </div>
+            {/if}
+            {#if $selectedObject.obj.id === 1049}
+                <div class="info_line">
+                    <b> Toggle trigger: </b> group {$selectedObject.obj.startMode} {$selectedObject.obj.startSpeed ? "on" : "off"}
+                </div>
+            {/if}
+            {#if $selectedObject.obj.id === 901}
+                <div class="info_line">
+                    <b> Move trigger: </b> group {$selectedObject.obj.startMode}
+                    {["up", "down", "left", "right"][$selectedObject.obj.startSpeed % 4]}
+                    {[30, 60, 150, 300, 600][Math.floor($selectedObject.obj.startSpeed / 4) % 5]} in {[0.25, 0.5, 1, 2, 4][Math.floor($selectedObject.obj.startSpeed / 20) % 5]}s
+                </div>
+            {/if}
             {#if $selectedObject.obj.id === 899}
                 <div class="info_line">
                     <b> Colour trigger: </b>
@@ -1739,9 +1757,9 @@
                                     {#each EDIT_BUTTONS[currentEditTab].buttons as editButton, i (currentEditTab * 100 + i)}
                                         <button
                                             class="edit_button invis_button wiggle_button"
-                                            title={i === 0 ? "Next gamemode (M)" : "Next speed (Shift+M)"}
-                                            aria-label={i === 0 ? "Next gamemode" : "Next speed"}
-                                            disabled={pixiApp.editorNode.objectPreview?.id !== 31 && pixiApp.editorNode.objectPreview?.id !== 899}
+                                            title={editButton.title}
+                                            aria-label={editButton.title}
+                                            disabled={!pixiApp.editorNode.objectPreview || !editButton.enabled(pixiApp.editorNode.objectPreview)}
                                             on:click={() => {
                                                 const o = pixiApp.editorNode.objectPreview
                                                 if (o) {

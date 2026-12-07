@@ -465,12 +465,20 @@ async function userColor(url, env) {
 
 // ---------- object validation (ported from cloudfunctions/functions/src/index.ts) ----------
 function validateObject(props, st, isAdmin = false) {
-  if (props.length < 13 || props.length > 16) return "Invalid object"; // 13 fields (+ optional z layer, Start Pos mode and speed): no extra data smuggled into the level
+  if (props.length < 13 || props.length > 17) return "Invalid object"; // 13 fields (+ optional z layer, Start Pos mode and speed): no extra data smuggled into the level
   if (props.length >= 14 && !/^-?[0-3]$/.test(props[13])) return "Invalid object zLayer";
   if (props.length > 14) {
-    // options exist for Start Pos (31: gamemode 0-5, speed 0-4) and the colour trigger (899: target 0-1, duration 0-9)
-    const lim = props[0] === "31" ? [5, 4] : props[0] === "899" ? [1, 9] : null;
-    if (!lim || props.length !== 16 || !/^\d$/.test(props[14]) || !/^\d$/.test(props[15]) || +props[14] > lim[0] || +props[15] > lim[1])
+    // optional fields 14/15 exist for Start Pos (31: gamemode 0-5, speed 0-4), the colour trigger (899: target 0-1, fade 0-9),
+    // the toggle trigger (1049: target group 0-999, on 0-1) and the move trigger (901: target group 0-999, move 0-99);
+    // field 16 is the object's group id (0-999) for every object
+    const lim = { 31: [5, 4], 899: [1, 9], 1049: [999, 1], 901: [999, 99] }[props[0]];
+    if (
+      (props.length !== 16 && props.length !== 17) ||
+      !/^\d{1,3}$/.test(props[14]) ||
+      !/^\d{1,2}$/.test(props[15]) ||
+      (lim ? +props[14] > lim[0] || +props[15] > lim[1] : props[14] !== "0" || props[15] !== "0") ||
+      (props.length === 17 && !/^\d{1,3}$/.test(props[16]))
+    )
       return "Invalid object options";
   }
   const [id, x, y, rotation, flip, scale, zOrder, mainColor, mainBlending, mainOpacity, detailColor, detailBlending, detailOpacity] =
@@ -873,9 +881,9 @@ async function updateBatch(req, env, ctx) {
     const newP = w.text.split(";");
     // fields 0..6 = id;x;y;rotation;flip;scale;zOrder
     if (
-      oldP.length < 13 || oldP.length > 16 ||
+      oldP.length < 13 || oldP.length > 17 ||
       oldP.slice(0, 7).join(";") !== newP.slice(0, 7).join(";") ||
-      [13, 14, 15].some((i) => (oldP[i] ?? "0") !== (newP[i] ?? "0"))
+      [13, 14, 15, 16].some((i) => (oldP[i] ?? "0") !== (newP[i] ?? "0"))
     )
       return err(400, "Only the colours can be changed");
     if (row.data === w.text) continue;
