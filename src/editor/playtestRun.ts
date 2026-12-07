@@ -5,6 +5,8 @@ import HITBOXES from "../hitboxes.json"
 import { pixiApp, DEFAULT_BG_COLOR } from "./app"
 import { vec } from "../utils/vector"
 import { settings, getMusicVolume } from "../settings/settings"
+import { levelSettings } from "../backend/state"
+import { get } from "svelte/store"
 import RIGS from "../playerRigs.json"
 import BOOM from "../explosion.json"
 
@@ -140,8 +142,9 @@ export class Playtest {
 		const size = vec(window.innerWidth, window.innerHeight)
 		this.startX = Math.max(30, ed.toWorld(vec(0, 0), size).x + 60)
 		this.startY = 0
-		this.startModeIdx = 0
-		this.startSpeedIdx = 0
+		// without a Start Pos the level's own default (Level settings popup) decides
+		this.startModeIdx = get(levelSettings).startMode
+		this.startSpeedIdx = get(levelSettings).startSpeed
 		this.endX = Infinity
 		this.ends = []
 		this.triggers = []

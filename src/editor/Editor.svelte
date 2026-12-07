@@ -60,6 +60,7 @@
     import MapScrubber from "../ui/MapScrubber.svelte"
     import StartPosPopup from "../ui/StartPosPopup.svelte"
     import GDButton from "../ui/GDButton.svelte"
+    import LevelSettingsPopup from "../ui/LevelSettingsPopup.svelte"
 
     $: Object.keys(settings).forEach((key) => {
         settings[key] = $settings_writable[key]
@@ -267,6 +268,7 @@
         }
         bump()
     }
+    let levelSettingsOpen = false // the Level settings popup (admins)
     let startPosOpen = false // the Start Pos popup (gamemode + speed buttons)
     let transformPage = 0 // the Transform tab shows 12 buttons per page, like the Geometry Dash / Web Dashers edit tab
     const PAGE_SIZE = 12
@@ -1881,6 +1883,11 @@
                                         />
                                     </div>
                                 {/if}
+                                {#if isAdminUser}
+                                    <div class="start_pos_open">
+                                        <GDButton color="purple" label="Level settings" textSize={22} on:click={() => (levelSettingsOpen = true)} />
+                                    </div>
+                                {/if}
                                 {#if startPosSelected}
                                     <div class="start_pos_open">
                                         <GDButton color="purple" label="Start Pos" textSize={22} on:click={() => (startPosOpen = true)} />
@@ -2144,6 +2151,9 @@
                 (click the icon in the top right corner)
             </div>
         </div>
+    {/if}
+    {#if levelSettingsOpen && isAdminUser}
+        <LevelSettingsPopup on:close={() => (levelSettingsOpen = false)} />
     {/if}
     {#if startPosOpen && pixiApp.editorNode?.objectPreview?.id === 31}
         <StartPosPopup

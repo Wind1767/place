@@ -163,6 +163,9 @@ async function loadSettings(env) {
     reloadId: m.reloadId || null,
     levelWidth: num("levelWidth", DEFAULT_LEVEL_W),
     levelHeight: num("levelHeight", DEFAULT_LEVEL_H),
+    levelStartMode: num("levelStartMode", 0), // gamemode of the playtest when the level has no Start Pos (0 cube .. 5 spider)
+    levelStartSpeed: num("levelStartSpeed", 0), // speed of the playtest without a Start Pos (0 = 1x, 1 = 0.5x, 2 = 2x, 3 = 3x, 4 = 4x)
+    levelName: m.levelName || "gdplace",
     globalMessage: m.globalMessage ? { id: m.globalMessageId || "0", text: m.globalMessage } : null,
     BG_CHANGES: m.BG_CHANGES ? JSON.parse(m.BG_CHANGES) : DEFAULT_COLORS.BG_CHANGES,
     GROUND_CHANGES: m.GROUND_CHANGES ? JSON.parse(m.GROUND_CHANGES) : DEFAULT_COLORS.GROUND_CHANGES,
@@ -407,7 +410,7 @@ async function state(req, env) {
     message: st.globalMessage,
     // only admins get the raw values they can edit, so the panel can show them after a refresh
     adminSettings: user && user.admin ? { chunkObjectLimit: st.chunkObjectLimitCustom } : null,
-    level: { width: st.levelWidth, height: st.levelHeight },
+    level: { width: st.levelWidth, height: st.levelHeight, startMode: st.levelStartMode, startSpeed: st.levelStartSpeed, name: st.levelName },
     reloadId: st.reloadId,
     colors: { BG_CHANGES: st.BG_CHANGES, GROUND_CHANGES: st.GROUND_CHANGES },
     me: user ? publicUser(user) : null,
@@ -923,7 +926,7 @@ async function updateBatch(req, env, ctx) {
 const pruneChanges = (env) => env.DB.prepare("DELETE FROM changes WHERE at < ?").bind(Date.now() - 6 * 3600 * 1000).run();
 
 // ---------- admin ----------
-const SETTING_KEYS = new Set(["placeTimer", "deleteTimer", "canEdit", "chunkObjectLimit", "streamLink", "levelWidth", "levelHeight"]);
+const SETTING_KEYS = new Set(["placeTimer", "deleteTimer", "canEdit", "chunkObjectLimit", "streamLink", "levelWidth", "levelHeight", "levelStartMode", "levelStartSpeed", "levelName"]);
 
 // Validates the value of a global setting. Returns an error string, or null when it is fine ("" = reset to default).
 function validateSetting(key, value) {
@@ -940,6 +943,12 @@ function validateSetting(key, value) {
       return int(10, 20000);
     case "levelHeight":
       return int(10, 2000);
+    case "levelStartMode":
+      return int(0, 5);
+    case "levelStartSpeed":
+      return int(0, 4);
+    case "levelName":
+      return /^[A-Za-z0-9 _-]{1,30}$/.test(v) ? null : "Use 1-30 letters, digits, spaces, - or _";
     case "canEdit":
       return v === "0" || v === "1" ? null : "Must be 0 or 1";
     case "streamLink": {

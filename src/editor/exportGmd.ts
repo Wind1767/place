@@ -3,8 +3,8 @@
 // .gdlvl = the .gmd plist XML, gzip-compressed and base64url-encoded.
 import { GDObject, GdColor } from "./object"
 import { api } from "../backend/init"
-
-const LEVEL_NAME = "gdplace"
+import { levelSettings } from "../backend/state"
+import { get } from "svelte/store"
 
 export const b64url = (bytes: Uint8Array) => {
     let bin = ""
@@ -42,6 +42,7 @@ export function buildHeader(channelStrings: string[]) {
 }
 
 export async function exportLevel(format: "gdlvl" | "gmd") {
+    const levelName = get(levelSettings).name
     // admin-only: the server checks the admin session
     const { objects } = (await api("admin", { action: "exportLevel" })) as { objects: string[] }
 
@@ -90,7 +91,7 @@ export async function exportLevel(format: "gdlvl" | "gmd") {
 
     const gmd =
         `<?xml version="1.0"?><plist version="1.0" gjver="2.0"><dict>` +
-        `<k>kCEK</k><i>4</i><k>k2</k><s>${LEVEL_NAME}</s><k>k3</k><s>${desc}</s>` +
+        `<k>kCEK</k><i>4</i><k>k2</k><s>${levelName}</s><k>k3</k><s>${desc}</s>` +
         `<k>k4</k><s>${levelString}</s><k>k5</k><s>gdplace</s><k>k13</k><t /><k>k21</k><i>2</i>` +
         `<k>k16</k><i>1</i><k>k80</k><i>0</i><k>k50</k><i>45</i></dict></plist>`
 
@@ -100,7 +101,7 @@ export async function exportLevel(format: "gdlvl" | "gmd") {
     const url = URL.createObjectURL(new Blob([file], { type: format === "gmd" ? "application/xml" : "application/octet-stream" }))
     const a = document.createElement("a")
     a.href = url
-    a.download = `${LEVEL_NAME}.${format}`
+    a.download = `${levelName}.${format}`
     document.body.appendChild(a)
     a.click()
     a.remove()
