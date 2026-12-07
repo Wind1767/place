@@ -57,6 +57,8 @@
     import { ready as stateReady, levelSize, reloadHook } from "../backend/state"
     import { clamp } from "../utils/math"
     import MapScrubber from "../ui/MapScrubber.svelte"
+    import StartPosPopup from "../ui/StartPosPopup.svelte"
+    import GDButton from "../ui/GDButton.svelte"
 
     $: Object.keys(settings).forEach((key) => {
         settings[key] = $settings_writable[key]
@@ -236,6 +238,8 @@
     }
 
     let currentEditTab = EditTab.Transform
+    $: startPosSelected = (rev, selId, pixiApp?.editorNode?.objectPreview?.id === 31)
+    let startPosOpen = false // the Start Pos popup (gamemode + speed buttons)
     let transformPage = 0 // the Transform tab shows 12 buttons per page, like the Geometry Dash / Web Dashers edit tab
     const PAGE_SIZE = 12
     const TRANSFORM_PAGES = Math.ceil(WD_EDIT_ITEMS.length / PAGE_SIZE)
@@ -1165,6 +1169,7 @@
                             new GdColor("ffffff", false, 1.0),
                             new GdColor("ffffff", false, 1.0)
                         )
+                        rev++ // a new preview object: refresh the Edit tab (enabled buttons, Start Pos popup button)
                     } else {
                         const obj = pixiApp.editorNode.objectPreview
 
@@ -1791,6 +1796,11 @@
                                         </button>
                                     {/each}
                                 </div>
+                                {#if startPosSelected}
+                                    <div class="start_pos_open">
+                                        <GDButton color="purple" label="Start Pos" textSize={22} on:click={() => (startPosOpen = true)} />
+                                    </div>
+                                {/if}
                             {/if}
 
                             {#if currentEditTab === EditTab.Colors}
@@ -2049,6 +2059,20 @@
                 (click the icon in the top right corner)
             </div>
         </div>
+    {/if}
+    {#if startPosOpen && pixiApp.editorNode?.objectPreview?.id === 31}
+        <StartPosPopup
+            mode={pixiApp.editorNode.objectPreview.startMode}
+            speed={pixiApp.editorNode.objectPreview.startSpeed}
+            on:change={(e) => {
+                const o = pixiApp.editorNode.objectPreview
+                if (!o) return
+                o.startMode = e.detail.mode
+                o.startSpeed = e.detail.speed
+                pixiApp.editorNode.updateObjectPreview()
+            }}
+            on:close={() => (startPosOpen = false)}
+        />
     {/if}
 </div>
 
@@ -3085,6 +3109,11 @@
         justify-content: center;
     }
 
+    .start_pos_open {
+        display: flex;
+        justify-content: center;
+        margin-top: 6px;
+    }
     .zlayers_container {
         display: grid;
         gap: 0px 0px;
