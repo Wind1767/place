@@ -21,6 +21,14 @@ export class GdColor {
     }
 }
 
+const safeDecode = (t: string) => {
+    try {
+        return decodeURIComponent(t)
+    } catch {
+        return ""
+    }
+}
+
 export class GDObject {
     constructor(
         public id: number,
@@ -35,7 +43,9 @@ export class GDObject {
         public zLayer: number = 0, // GD z layer: -3 = B4 .. 0 = default (B1) .. 3 = T3
         public startMode: number = 0, // Start Pos only: 0 cube, 1 ship, 2 ball, 3 ufo, 4 robot, 5 spider
         public startSpeed: number = 0, // Start Pos only: 0 = 1x (default), 1 = 0.5x, 2 = 2x, 3 = 3x, 4 = 4x
-        public group: number = 0 // group id 0-999 (0 = none); triggers (move 901, toggle 1049) use startMode as their target group
+        public group: number = 0, // group id 0-999 (0 = none); triggers (move 901, toggle 1049) use startMode as their target group
+        public editorLayer: number = 0, // editor layer 0-5: the editor can show one layer at a time (it does nothing in the playtest)
+        public text: string = "" // text object (914) only: up to 40 characters
     ) {}
 
     toDatabaseString() {
@@ -44,7 +54,11 @@ export class GDObject {
         };${this.scale};${
             this.zOrder
         };${this.mainColor.toDatabaseString()};${this.detailColor.toDatabaseString()}${
-            this.group
+            this.text
+                ? `;${this.zLayer};${this.startMode};${this.startSpeed};${this.group};${this.editorLayer};${encodeURIComponent(this.text)}`
+                : this.editorLayer
+                ? `;${this.zLayer};${this.startMode};${this.startSpeed};${this.group};${this.editorLayer}`
+                : this.group
                 ? `;${this.zLayer};${this.startMode};${this.startSpeed};${this.group}`
                 : this.startMode || this.startSpeed
                 ? `;${this.zLayer};${this.startMode};${this.startSpeed}`
@@ -68,7 +82,9 @@ export class GDObject {
             this.zLayer,
             this.startMode,
             this.startSpeed,
-            this.group
+            this.group,
+            this.editorLayer,
+            this.text
         )
     }
 
@@ -91,6 +107,8 @@ export class GDObject {
             startMode,
             startSpeed,
             group,
+            editorLayer,
+            text,
         ] = s.split(";")
         //console.log(color)
         return new GDObject(
@@ -115,7 +133,9 @@ export class GDObject {
             zLayer === undefined ? 0 : parseInt(zLayer) || 0,
             parseInt(startMode) || 0,
             parseInt(startSpeed) || 0,
-            parseInt(group) || 0
+            parseInt(group) || 0,
+            parseInt(editorLayer) || 0,
+            text ? safeDecode(text) : ""
         )
     }
 

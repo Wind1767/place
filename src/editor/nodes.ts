@@ -966,6 +966,9 @@ export class EditorNode extends PIXI.Container {
     public obamaEndingStart = null
 }
 const BLENDING_LAYER_CUTOFF = 45
+// editor layers: with a layer chosen (0-5) the objects of the other layers are drawn faded. -1 = show everything.
+export const view = { layer: -1 }
+export const OTHER_LAYER_ALPHA = 0.2
 export class ObjectNode extends PIXI.Container {
     isHovering: boolean = false
     mainColor: GdColor = new GdColor("ffffff", false, 1.0)
@@ -1093,6 +1096,7 @@ export class ObjectNode extends PIXI.Container {
             this.zOrder = obj.zOrder
         }
         this.zOrder += (obj.zLayer || 0) * 1000 // GD z layers: B4..T3 stack as whole bands
+        this.alpha = view.layer < 0 || (obj.editorLayer || 0) === view.layer ? 1 : OTHER_LAYER_ALPHA
 
         if (obj.mainColor.blending) {
             this.mainSprite().blendMode = PIXI.BLEND_MODES.ADD
@@ -1112,6 +1116,7 @@ export class ObjectNode extends PIXI.Container {
         if (obj.detailColor.opacity)
             this.detailSprite().alpha = obj.detailColor.opacity
         else this.detailSprite().alpha = 1.0
+        this.syncText()
     }
 
     mainSprite() {
@@ -1124,6 +1129,31 @@ export class ObjectNode extends PIXI.Container {
     setMainColor(color: GdColor) {
         this.mainColor = color
         this.mainSprite().tint = parseInt(color.hex, 16)
+        this.syncText()
+    }
+
+    // text object (914): once it has a text, the letters replace the "A" icon (the icon stays as the invisible hit area)
+    syncText() {
+        const o = this.obj
+        let t = this.getChildByName("txt") as PIXI.Text | null
+        if (o.id !== 914 || !o.text) {
+            if (t) t.visible = false
+            this.mainSprite().renderable = true
+            return
+        }
+        if (!t) {
+            t = new PIXI.Text(o.text, { fontFamily: "Pusab", fontSize: 96, fill: 0xffffff })
+            t.name = "txt"
+            t.anchor.set(0.5)
+            t.scale.set(0.25, -0.25) // like the sprites: 4x resolution, y axis points up
+            this.addChild(t)
+        }
+        if (t.text !== o.text) t.text = o.text
+        t.visible = true
+        t.tint = parseInt(this.mainColor.hex || "ffffff", 16)
+        t.alpha = this.mainColor.opacity || 1
+        t.blendMode = this.mainColor.blending ? PIXI.BLEND_MODES.ADD : PIXI.BLEND_MODES.NORMAL
+        this.mainSprite().renderable = false
     }
 
     setDetailColor(color: GdColor) {

@@ -26,6 +26,7 @@
         OBJECT_SETTINGS,
     } from "./object"
     import { EDIT_BUTTONS, PALETTE, WD_EDIT_ITEMS } from "./edit"
+    import { view, OTHER_LAYER_ALPHA } from "./nodes"
     import { lazyLoad } from "../lazyLoad"
     import { floatAction } from "../ui/floatText"
     import { nameCss } from "../utils/nameStyle"
@@ -238,7 +239,34 @@
     }
 
     let currentEditTab = EditTab.Transform
-    $: startPosSelected = (rev, selId, pixiApp?.editorNode?.objectPreview?.id === 31)
+    // the arguments only make these statements re-run whenever the selection or the preview changes
+    const previewId = (_rev: number, _sel: number) => pixiApp?.editorNode?.objectPreview?.id
+    $: startPosSelected = previewId(rev, selId) === 31
+    $: textSelected = previewId(rev, selId) === 914
+    // editor layers (0-5): the layer new objects go on, and which layer is shown at full strength (-1 = all)
+    const previewLayer = (_rev: number) => pixiApp?.editorNode?.objectPreview?.editorLayer
+    let viewLayer = -1
+    const EDITOR_LAYERS = [0, 1, 2, 3, 4, 5]
+    const refreshView = () => {
+        const ed = pixiApp?.editorNode
+        if (!ed) return
+        for (const chunk of ed.world.children as any[]) {
+            for (const node of (chunk.children ?? []) as any[]) {
+                if (!node.obj) continue
+                node.alpha = view.layer < 0 || (node.obj.editorLayer || 0) === view.layer ? 1 : OTHER_LAYER_ALPHA
+            }
+        }
+    }
+    const setViewLayer = (l: number) => {
+        viewLayer = view.layer = l
+        refreshView()
+        const o = pixiApp?.editorNode?.objectPreview
+        if (o && l >= 0) {
+            o.editorLayer = l // new objects land on the layer you are looking at
+            pixiApp.editorNode.updateObjectPreview()
+        }
+        bump()
+    }
     let startPosOpen = false // the Start Pos popup (gamemode + speed buttons)
     let transformPage = 0 // the Transform tab shows 12 buttons per page, like the Geometry Dash / Web Dashers edit tab
     const PAGE_SIZE = 12
@@ -1167,7 +1195,12 @@
                             1.0,
                             50,
                             new GdColor("ffffff", false, 1.0),
-                            new GdColor("ffffff", false, 1.0)
+                            new GdColor("ffffff", false, 1.0),
+                            0,
+                            0,
+                            0,
+                            0,
+                            Math.max(0, viewLayer)
                         )
                         rev++ // a new preview object: refresh the Edit tab (enabled buttons, Start Pos popup button)
                     } else {
@@ -1283,6 +1316,18 @@
                 <div class="info_line">
                     <b> Alpha trigger: </b> group {$selectedObject.obj.startMode} to {(($selectedObject.obj.startSpeed % 11) / 10).toFixed(1)}
                     in {[0, 0.5, 1, 2, 4][Math.floor($selectedObject.obj.startSpeed / 11) % 5]}s
+                </div>
+            {/if}
+            {#if $selectedObject.obj.editorLayer}
+                <div class="info_line">
+                    <b> Editor layer: </b>
+                    {$selectedObject.obj.editorLayer}
+                </div>
+            {/if}
+            {#if $selectedObject.obj.text}
+                <div class="info_line">
+                    <b> Text: </b>
+                    {$selectedObject.obj.text}
                 </div>
             {/if}
             {#if $selectedObject.obj.id === 1006}
@@ -1773,6 +1818,29 @@
                                         </t>
                                     {/if}
                                 </div>
+                                <div class="editor_layer_row">
+                                    <t class="edit_info_text">Editor layer</t>
+                                    {#each EDITOR_LAYERS as l}
+                                        <button
+                                            class="elayer_btn invis_button wiggle_button"
+                                            class:active={(previewLayer(rev) ?? 0) === l}
+                                            disabled={!pixiApp.editorNode.objectPreview}
+                                            title="Put the object on editor layer {l}"
+                                            on:click={() => {
+                                                const o = pixiApp.editorNode.objectPreview
+                                                if (!o) return
+                                                o.editorLayer = l
+                                                pixiApp.editorNode.updateObjectPreview()
+                                                bump()
+                                            }}>{l}</button
+                                        >
+                                    {/each}
+                                    <t class="edit_info_text">View</t>
+                                    <button class="elayer_btn invis_button wiggle_button" class:active={viewLayer < 0} title="Show every layer" on:click={() => setViewLayer(-1)}>All</button>
+                                    {#each EDITOR_LAYERS as l}
+                                        <button class="elayer_btn invis_button wiggle_button" class:active={viewLayer === l} title="Only layer {l} at full strength" on:click={() => setViewLayer(l)}>{l}</button>
+                                    {/each}
+                                </div>
                             {/if}
 
                             {#if currentEditTab === EditTab.Start}
@@ -1796,6 +1864,23 @@
                                         </button>
                                     {/each}
                                 </div>
+                                {#if textSelected}
+                                    <div class="start_pos_open">
+                                        <input
+                                            class="text_object_input"
+                                            type="text"
+                                            maxlength="40"
+                                            placeholder="Type the text here"
+                                            value={pixiApp.editorNode.objectPreview?.text ?? ""}
+                                            on:input={(e) => {
+                                                const o = pixiApp.editorNode.objectPreview
+                                                if (!o) return
+                                                o.text = e.currentTarget.value.replace(/[\u0000-\u001f]/g, "").slice(0, 40)
+                                                pixiApp.editorNode.updateObjectPreview()
+                                            }}
+                                        />
+                                    </div>
+                                {/if}
                                 {#if startPosSelected}
                                     <div class="start_pos_open">
                                         <GDButton color="purple" label="Start Pos" textSize={22} on:click={() => (startPosOpen = true)} />
@@ -3109,6 +3194,41 @@
         justify-content: center;
     }
 
+    .editor_layer_row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 4px 6px;
+        margin-top: 6px;
+    }
+    .elayer_btn {
+        min-width: 30px;
+        height: 28px;
+        padding: 0 8px;
+        border-radius: 6px;
+        border: 2px solid #000;
+        background: #2a3550;
+        color: #fff;
+        font-family: Pusab, Helvetica, sans-serif;
+        font-size: 14px;
+        cursor: pointer;
+    }
+    .elayer_btn.active {
+        background: #7dff00;
+        color: #000;
+    }
+    .elayer_btn:disabled {
+        opacity: 0.4;
+    }
+    .text_object_input {
+        width: min(360px, 90%);
+        padding: 4px 8px;
+        border-radius: 6px;
+        border: 2px solid #000;
+        font-family: Pusab, Helvetica, sans-serif;
+        font-size: 16px;
+    }
     .start_pos_open {
         display: flex;
         justify-content: center;
@@ -3122,7 +3242,7 @@
             "text"
             "text2";
         width: 100%;
-        height: 100%;
+        height: auto;
         grid-template-rows: min-content min-content min-content;
     }
 

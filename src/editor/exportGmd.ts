@@ -77,6 +77,9 @@ export async function exportLevel(format: "gdlvl" | "gmd") {
         if (o.scale && o.scale !== 1) p += `,32,${o.scale}`
         if (o.zLayer) p += `,24,${o.zLayer + 4}`
         if (o.zOrder) p += `,25,${o.zOrder}`
+        if (o.group) p += `,57,${o.group}`
+        if (o.editorLayer) p += `,20,${o.editorLayer}`
+        if (o.text) p += `,31,${b64url(new TextEncoder().encode(o.text))}`
         p += `,21,${channelOf(o.mainColor)},22,${channelOf(o.detailColor)}`
         parts.push(p)
     }

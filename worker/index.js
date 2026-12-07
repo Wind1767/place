@@ -465,7 +465,7 @@ async function userColor(url, env) {
 
 // ---------- object validation (ported from cloudfunctions/functions/src/index.ts) ----------
 function validateObject(props, st, isAdmin = false) {
-  if (props.length < 13 || props.length > 17) return "Invalid object"; // 13 fields (+ optional z layer, Start Pos mode and speed): no extra data smuggled into the level
+  if (props.length < 13 || props.length > 19) return "Invalid object"; // 13 fields (+ optional z layer, Start Pos mode and speed): no extra data smuggled into the level
   if (props.length >= 14 && !/^-?[0-3]$/.test(props[13])) return "Invalid object zLayer";
   if (props.length > 14) {
     // optional fields 14/15 exist for Start Pos (31: gamemode 0-5, speed 0-4), the colour trigger (899: target 0-1, fade 0-9),
@@ -473,13 +473,23 @@ function validateObject(props, st, isAdmin = false) {
     // field 16 is the object's group id (0-999) for every object
     const lim = { 31: [5, 4], 899: [1, 9], 1049: [999, 1], 901: [999, 99], 1007: [999, 54], 1006: [999, 99], 1268: [999, 9] }[props[0]];
     if (
-      (props.length !== 16 && props.length !== 17) ||
+      props.length < 16 ||
       !/^\d{1,3}$/.test(props[14]) ||
       !/^\d{1,2}$/.test(props[15]) ||
       (lim ? +props[14] > lim[0] || +props[15] > lim[1] : props[14] !== "0" || props[15] !== "0") ||
-      (props.length === 17 && !/^\d{1,3}$/.test(props[16]))
+      (props.length >= 17 && !/^\d{1,3}$/.test(props[16]))
     )
       return "Invalid object options";
+    // field 17 is the editor layer (0-5), field 18 the text of a text object (914): URI-encoded, 1-40 characters
+    if (props.length >= 18 && !/^[0-5]$/.test(props[17])) return "Invalid object editor layer";
+    if (props.length === 19) {
+      let text = "";
+      try {
+        text = decodeURIComponent(props[18]);
+      } catch {}
+      if (props[0] !== "914" || !/^[A-Za-z0-9%._~!*'()-]{1,200}$/.test(props[18]) || text.length < 1 || text.length > 40 || /[\u0000-\u001f]/.test(text))
+        return "Invalid object text";
+    }
   }
   const [id, x, y, rotation, flip, scale, zOrder, mainColor, mainBlending, mainOpacity, detailColor, detailBlending, detailOpacity] =
     props;
