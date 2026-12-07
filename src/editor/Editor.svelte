@@ -1280,6 +1280,19 @@
                     in {[0, 0.5, 1, 2, 4][Math.floor($selectedObject.obj.startSpeed / 11) % 5]}s
                 </div>
             {/if}
+            {#if $selectedObject.obj.id === 1006}
+                <div class="info_line">
+                    <b> Pulse trigger: </b> group {$selectedObject.obj.startMode}
+                    {["white", "red", "orange", "yellow", "green", "cyan", "blue", "purple", "magenta", "black"][$selectedObject.obj.startSpeed % 10]}
+                    fading out in {[0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8][Math.floor($selectedObject.obj.startSpeed / 10) % 10]}s
+                </div>
+            {/if}
+            {#if $selectedObject.obj.id === 1268}
+                <div class="info_line">
+                    <b> Spawn trigger: </b> group {$selectedObject.obj.startMode} after
+                    {[0, 0.25, 0.5, 1, 2, 3, 4, 6, 8, 10][$selectedObject.obj.startSpeed % 10]}s
+                </div>
+            {/if}
             {#if $selectedObject.obj.id === 901}
                 <div class="info_line">
                     <b> Move trigger: </b> group {$selectedObject.obj.startMode}

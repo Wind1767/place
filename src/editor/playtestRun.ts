@@ -43,6 +43,15 @@ const CEIL = Infinity // no invisible ceiling: you can fly as high as you like
 // gamemode portals (wave 660 and swing 1933 are not playable here: the portal stays, but it does nothing)
 const PORTALS: Record<number, Mode> = { 12: "cube", 13: "ship", 47: "ball", 111: "ufo", 745: "robot", 1331: "spider", 660: "wave", 1933: "swing" }
 const GRAVITY_PORTALS: Record<number, number> = { 10: 1, 11: -1 }
+// group triggers: move (901), toggle (1049), alpha (1007), pulse (1006) and spawn (1268)
+type GEvent = { own: number; x: number; kind: "move" | "toggle" | "alpha" | "pulse" | "spawn"; group: number; dx: number; dy: number; dur: number; on: boolean; a?: number; hex?: number }
+const PULSE_COLOURS = [0xffffff, 0xff0000, 0xff8000, 0xffff00, 0x00ff00, 0x00ffff, 0x0066ff, 0x8000ff, 0xff00ff, 0x000000]
+const PULSE_TIMES = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8] // seconds the pulse takes to fade back out
+const SPAWN_DELAYS = [0, 0.25, 0.5, 1, 2, 3, 4, 6, 8, 10] // seconds before the spawned group's triggers run
+const mixTint = (from: number, to: number, k: number) => {
+	const c = (sh: number) => Math.round(((from >> sh) & 255) * (1 - k) + ((to >> sh) & 255) * k)
+	return (c(16) << 16) | (c(8) << 8) | c(0)
+}
 export type Mode = "cube" | "ship" | "ball" | "ufo" | "robot" | "spider" | "wave" | "swing"
 
 type Box = { cx: number; cy: number; w: number; h: number; rot: number; r: number; id: number; kind: string }
@@ -83,7 +92,12 @@ export class Playtest {
 	private triggers: { x: number; hex: number; target: number; dur: number }[] = []
 	private trigI = 0
 	// group triggers: move (901) and toggle (1049) act on every object that has the target group id
-	private gEvents: { x: number; kind: "move" | "toggle" | "alpha"; group: number; dx: number; dy: number; dur: number; on: boolean; a?: number }[] = []
+	private gEvents: GEvent[] = []
+	// pulse trigger (1006): the group is tinted with a colour that fades back out; spawn trigger (1268): fires the triggers that belong to its target group
+	private gPulse = new Map<number, { hex: number; t: number; dur: number }>()
+	private gSpawns: { group: number; t: number; dur: number }[] = []
+	private spawnPool = new Map<number, GEvent[]>()
+	private gDirty = false
 	private gEvI = 0
 	private gOff = new Map<number, { x: number; y: number }>()
 	private gHidden = new Set<number>()
@@ -147,13 +161,15 @@ export class Playtest {
 					if (!bestStart || Math.hypot(o.x - mid.x, o.y - mid.y) < Math.hypot(bestStart.x - mid.x, bestStart.y - mid.y)) bestStart = o
 				} else if (o.id === 3600) this.ends.push(o.x)
 				else if (o.id === 749) this.exits.push({ x: o.x, y: o.y })
-				else if (o.id === 1007) this.gEvents.push({ x: o.x, kind: "alpha", group: o.startMode || 0, dx: 0, dy: 0, dur: [0, 0.5, 1, 2, 4][Math.floor((o.startSpeed || 0) / 11) % 5], on: true, a: ((o.startSpeed || 0) % 11) / 10 })
-				else if (o.id === 1049) this.gEvents.push({ x: o.x, kind: "toggle", group: o.startMode || 0, dx: 0, dy: 0, dur: 0, on: !!o.startSpeed })
+				else if (o.id === 1006) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "pulse", group: o.startMode || 0, dx: 0, dy: 0, dur: PULSE_TIMES[Math.floor((o.startSpeed || 0) / 10) % 10], on: true, hex: PULSE_COLOURS[(o.startSpeed || 0) % 10] })
+				else if (o.id === 1268) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "spawn", group: o.startMode || 0, dx: 0, dy: 0, dur: SPAWN_DELAYS[(o.startSpeed || 0) % 10], on: true })
+				else if (o.id === 1007) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "alpha", group: o.startMode || 0, dx: 0, dy: 0, dur: [0, 0.5, 1, 2, 4][Math.floor((o.startSpeed || 0) / 11) % 5], on: true, a: ((o.startSpeed || 0) % 11) / 10 })
+				else if (o.id === 1049) this.gEvents.push({ own: o.group || 0, x: o.x, kind: "toggle", group: o.startMode || 0, dx: 0, dy: 0, dur: 0, on: !!o.startSpeed })
 				else if (o.id === 901) {
 					const p = o.startSpeed || 0
 					const d = [30, 60, 150, 300, 600][Math.floor(p / 4) % 5]
 					const dir = p % 4 // up, down, left, right (the editor world is y-up)
-					this.gEvents.push({ x: o.x, kind: "move", group: o.startMode || 0, dx: dir === 2 ? -d : dir === 3 ? d : 0, dy: dir === 0 ? d : dir === 1 ? -d : 0, dur: [0.25, 0.5, 1, 2, 4][Math.floor(p / 20) % 5], on: true })
+					this.gEvents.push({ own: o.group || 0, x: o.x, kind: "move", group: o.startMode || 0, dx: dir === 2 ? -d : dir === 3 ? d : 0, dy: dir === 0 ? d : dir === 1 ? -d : 0, dur: [0.25, 0.5, 1, 2, 4][Math.floor(p / 20) % 5], on: true })
 				} else if (o.id === 899) this.triggers.push({ x: o.x, hex: parseInt(o.mainColor?.hex ?? "ffffff", 16) || 0, target: o.startMode ? 1 : 0, dur: [0, 0.5, 1, 2, 3, 5, 8, 10, 15, 20][o.startSpeed || 0] })
 			}
 		}
@@ -165,6 +181,16 @@ export class Playtest {
 		}
 		// the nearest End trigger ahead of the start
 		this.triggers.sort((a, b) => a.x - b.x)
+		// a trigger that belongs to a group some spawn trigger targets is spawn-triggered: it no longer fires by position
+		const spawnTargets = new Set(this.gEvents.filter((e) => e.kind === "spawn").map((e) => e.group))
+		this.spawnPool = new Map()
+		this.gEvents = this.gEvents.filter((e) => {
+			if (e.own <= 0 || !spawnTargets.has(e.own)) return true
+			const list = this.spawnPool.get(e.own) ?? []
+			list.push(e)
+			this.spawnPool.set(e.own, list)
+			return false
+		})
 		this.gEvents.sort((a, b) => a.x - b.x)
 		this.endX = Math.min(Infinity, ...this.ends.filter((x) => x > this.startX))
 		if (this.endX <= this.startX) this.endX = Infinity
@@ -412,10 +438,28 @@ export class Playtest {
 		this.gAlpha.clear()
 		this.gFades = []
 		this.gMoves = []
+		this.gPulse.clear()
+		this.gSpawns = []
+		this.gDirty = false
 	}
 
-	private fireGroup(e: { a?: number; kind: "move" | "toggle" | "alpha"; group: number; dx: number; dy: number; dur: number; on: boolean }, instant = false) {
+	/** run every trigger that belongs to the group a spawn trigger points at */
+	private fireSpawn(group: number, instant: boolean, depth: number) {
+		if (depth > 8) return // a spawn trigger that (indirectly) spawns itself must not loop forever
+		for (const ev of this.spawnPool.get(group) ?? []) this.fireGroup(ev, instant, depth + 1)
+	}
+
+	private fireGroup(e: GEvent, instant = false, depth = 0) {
 		if (e.group <= 0) return
+		if (e.kind === "spawn") {
+			if (instant || e.dur <= 0) this.fireSpawn(e.group, instant, depth)
+			else this.gSpawns.push({ group: e.group, t: 0, dur: e.dur })
+			return
+		}
+		if (e.kind === "pulse") {
+			if (!instant) this.gPulse.set(e.group, { hex: e.hex ?? 0xffffff, t: 0, dur: Math.max(0.05, e.dur) })
+			return
+		}
 		if (e.kind === "alpha") {
 			const from = this.gAlpha.get(e.group) ?? 1
 			this.gFades = this.gFades.filter((f) => f.group !== e.group)
@@ -442,6 +486,21 @@ export class Playtest {
 			this.gAlpha.set(f.group, f.from + (f.to - f.from) * k)
 			if (k >= 1) this.gFades.splice(i, 1)
 		}
+		for (let i = this.gSpawns.length - 1; i >= 0; i--) {
+			const sp = this.gSpawns[i]
+			sp.t += dt
+			if (sp.t >= sp.dur) {
+				this.gSpawns.splice(i, 1)
+				this.fireSpawn(sp.group, false, 0)
+			}
+		}
+		for (const [g, pu] of this.gPulse) {
+			pu.t += dt
+			if (pu.t >= pu.dur) {
+				this.gPulse.delete(g)
+				this.gDirty = true // one more applyGroups to put the original colours back
+			}
+		}
 		for (let i = this.gMoves.length - 1; i >= 0; i--) {
 			const m = this.gMoves[i]
 			m.t += dt
@@ -455,11 +514,27 @@ export class Playtest {
 	private applyGroups() {
 		const ed = pixiApp?.editorNode
 		if (!ed) return
+		this.gDirty = false
 		for (const chunk of ed.world.children as any[]) {
 			if (!chunk.loaded) continue
 			for (const node of chunk.children as any[]) {
 				const o = node.obj
 				if (!o || !o.group) continue
+				const pulse = this.gPulse.get(o.group)
+				if (pulse) {
+					if (node.__pm === undefined) {
+						node.__pm = node.mainSprite().tint
+						node.__pd = node.detailSprite().tint
+					}
+					const k = 1 - pulse.t / pulse.dur
+					node.mainSprite().tint = mixTint(node.__pm, pulse.hex, k)
+					node.detailSprite().tint = mixTint(node.__pd, pulse.hex, k)
+				} else if (node.__pm !== undefined) {
+					node.mainSprite().tint = node.__pm
+					node.detailSprite().tint = node.__pd
+					node.__pm = undefined
+					node.__pd = undefined
+				}
 				const off = this.gOff.get(o.group)
 				node.position.set(o.x + (off?.x ?? 0), o.y + (off?.y ?? 0))
 				if (node.__pt === undefined) node.__pt = node.visible
@@ -484,6 +559,12 @@ export class Playtest {
 				node.__pt = undefined
 				if (node.__pa !== undefined) node.alpha = node.__pa
 				node.__pa = undefined
+				if (node.__pm !== undefined) {
+					node.mainSprite().tint = node.__pm
+					node.detailSprite().tint = node.__pd
+					node.__pm = undefined
+					node.__pd = undefined
+				}
 			}
 		}
 	}
@@ -518,7 +599,7 @@ export class Playtest {
 	private sim(dt: number) {
 		this.updateTriggers(dt)
 		this.updateGroups(dt)
-		if (this.gOff.size || this.gHidden.size || this.gAlpha.size) this.applyGroups()
+		if (this.gOff.size || this.gHidden.size || this.gAlpha.size || this.gPulse.size || this.gDirty) this.applyGroups()
 		let dirIn = (this.right ? 1 : 0) - (this.left ? 1 : 0)
 		// the cube always walks with A / D; the other gamemodes run forward on their own like in Geometry Dash, unless Free Mode is on
 		if (this.mode !== "cube" && !settings.freeMode?.enabled) dirIn = 1

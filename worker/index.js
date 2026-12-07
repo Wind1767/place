@@ -469,9 +469,9 @@ function validateObject(props, st, isAdmin = false) {
   if (props.length >= 14 && !/^-?[0-3]$/.test(props[13])) return "Invalid object zLayer";
   if (props.length > 14) {
     // optional fields 14/15 exist for Start Pos (31: gamemode 0-5, speed 0-4), the colour trigger (899: target 0-1, fade 0-9),
-    // the toggle trigger (1049: target group 0-999, on 0-1) and the move trigger (901: target group 0-999, move 0-99), the alpha trigger (1007: target group, opacity 0-10 + 11 * fade 0-4);
+    // the toggle trigger (1049: target group 0-999, on 0-1) and the move trigger (901: target group 0-999, move 0-99), the alpha trigger (1007: target group, opacity 0-10 + 11 * fade 0-4), the pulse trigger (1006: target group, colour 0-9 + 10 * fade-out time 0-9) and the spawn trigger (1268: target group, delay 0-9);
     // field 16 is the object's group id (0-999) for every object
-    const lim = { 31: [5, 4], 899: [1, 9], 1049: [999, 1], 901: [999, 99], 1007: [999, 54] }[props[0]];
+    const lim = { 31: [5, 4], 899: [1, 9], 1049: [999, 1], 901: [999, 99], 1007: [999, 54], 1006: [999, 99], 1268: [999, 9] }[props[0]];
     if (
       (props.length !== 16 && props.length !== 17) ||
       !/^\d{1,3}$/.test(props[14]) ||
