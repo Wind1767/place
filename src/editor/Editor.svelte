@@ -25,7 +25,7 @@
         getObjSettings,
         OBJECT_SETTINGS,
     } from "./object"
-    import { EDIT_BUTTONS, PALETTE } from "./edit"
+    import { EDIT_BUTTONS, PALETTE, WD_EDIT_ITEMS } from "./edit"
     import { lazyLoad } from "../lazyLoad"
     import { floatAction } from "../ui/floatText"
     import { nameCss } from "../utils/nameStyle"
@@ -238,7 +238,7 @@
     let currentEditTab = EditTab.Transform
     let transformPage = 0 // the Transform tab shows 12 buttons per page, like the Geometry Dash / Web Dashers edit tab
     const PAGE_SIZE = 12
-    const TRANSFORM_PAGES = Math.ceil(EDIT_BUTTONS[EditTab.Transform].buttons.length / PAGE_SIZE)
+    const TRANSFORM_PAGES = Math.ceil(WD_EDIT_ITEMS.length / PAGE_SIZE)
 
     enum ColorChannel {
         Main,
@@ -1604,41 +1604,23 @@
                         <div class="objects_grid">
                             {#if currentEditTab === EditTab.Transform}
                                 <div class="obj_buttons_container grid_padding">
-                                    {#each EDIT_BUTTONS[currentEditTab].buttons.slice(transformPage * PAGE_SIZE, transformPage * PAGE_SIZE + PAGE_SIZE) as editButton, i (currentEditTab * 100 + transformPage * PAGE_SIZE + i)}
+                                    {#each WD_EDIT_ITEMS.slice(transformPage * PAGE_SIZE, transformPage * PAGE_SIZE + PAGE_SIZE) as item, i (transformPage * PAGE_SIZE + i)}
                                         <button
-                                            class="edit_button invis_button wiggle_button"
-                                            title={editButton.image.replaceAll("_", " ")}
-                                            aria-label={editButton.image.replaceAll("_", " ")}
-                                            disabled={pixiApp.editorNode
-                                                .objectPreview == null ||
-                                                (["cw_5", "ccw_5"].includes(
-                                                    editButton["image"]
-                                                ) &&
-                                                    getObjSettings(
-                                                        pixiApp.editorNode
-                                                            .objectPreview?.id
-                                                    ).solid)}
+                                            class="wd_btn invis_button wiggle_button"
+                                            title={item.title}
+                                            aria-label={item.title}
+                                            disabled={pixiApp.editorNode.objectPreview == null ||
+                                                (item.needsFreeRotation && getObjSettings(pixiApp.editorNode.objectPreview?.id).solid)}
                                             on:click={() => {
-                                                if (
-                                                    pixiApp.editorNode
-                                                        .objectPreview != null
-                                                ) {
-                                                    editButton.cb(
-                                                        pixiApp.editorNode
-                                                            .objectPreview
-                                                    )
-
+                                                const o = pixiApp.editorNode.objectPreview
+                                                if (o) {
+                                                    item.cb(o)
                                                     pixiApp.editorNode.updateObjectPreview()
                                                 }
                                             }}
                                         >
-                                            <img
-                                                draggable="false"
-                                                style="transform: scale({editButton.scale})"
-                                                class="button_icon"
-                                                alt=""
-                                                use:lazyLoad={`/gd/editor/edit/${editButton["image"]}.png`}
-                                            />
+                                            <img class="wd_bg" draggable="false" src="/gd/editor/wd/GJ_button_01.png" alt="" />
+                                            <img class="wd_icon" draggable="false" src={item.icon} alt="" style="transform: translate(-50%, -50%) rotate({item.angle}deg) scaleX({item.flipX ? -1 : 1}) scale({item.scale})" />
                                         </button>
                                     {/each}
                                     <!-- page arrows + dots like the Web Dashers / GD edit tab (12 buttons per page) -->
@@ -3545,7 +3527,11 @@
         pointer-events: none;
         filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45));
     }
-    .page_nav { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 2px 0; }
+    .wd_btn { position: relative; width: 52px; height: 52px; padding: 0; cursor: pointer; }
+    .wd_btn:disabled { opacity: 0.45; cursor: default; }
+    .wd_bg { width: 100%; height: 100%; display: block; pointer-events: none; }
+    .wd_icon { position: absolute; left: 50%; top: 50%; pointer-events: none; max-width: 70%; max-height: 70%; }
+    .page_nav { flex: 0 0 100%; grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 2px 0; }
     .page_arrow { width: 26px; padding: 0; line-height: 0; cursor: pointer; }
     .page_arrow img { width: 100%; height: auto; display: block; pointer-events: none; }
     .page_arrow.flip img { transform: scaleX(-1); }
