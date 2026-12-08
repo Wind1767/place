@@ -53,7 +53,11 @@
 </div>
 
 <style>
+	@keyframes overlay_fade {
+		from { background: rgba(0, 0, 0, 0); }
+	}
 	.overlay {
+		animation: overlay_fade 0.2s ease-out;
 		position: fixed;
 		inset: 0;
 		z-index: 60;
