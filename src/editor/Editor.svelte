@@ -3820,7 +3820,7 @@
         gap: calc(var(--corner-gap) + 4px);
     }
     .zoom_btn {
-        width: calc(var(--corner-size) * 0.7);
+        width: calc(var(--corner-size) * 0.85);
         padding: 0;
         line-height: 0;
         cursor: pointer;
