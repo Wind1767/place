@@ -260,6 +260,18 @@
         }
     }
     // page arrows of the Web Dashers toolbox: scroll the object tray by one visible page
+    let trayPages = 1
+    let trayPage = 0
+    const updateTrayPages = () => {
+        const el = document.getElementById("objects_list")
+        if (!el) return
+        trayPages = Math.max(1, Math.ceil(el.scrollWidth / Math.max(1, el.clientWidth) - 0.05))
+        trayPage = Math.min(trayPages - 1, Math.round(el.scrollLeft / Math.max(1, el.clientWidth * 0.9)))
+    }
+    const trayDots = (node: HTMLElement) => {
+        const t = setInterval(updateTrayPages, 250)
+        return { destroy: () => clearInterval(t) }
+    }
     const pageTray = (dir: number) => {
         const el = document.getElementById("objects_list")
         if (el) el.scrollBy({ left: dir * el.clientWidth * 0.9, behavior: "smooth" })
@@ -1621,6 +1633,9 @@
                         {/each}
                     </div>
                     <div class="objects_grid_container build_objects_grid">
+                        <div class="page_dots" use:trayDots>
+                            {#each Array(Math.min(trayPages, 24)) as _, i}<span class="page_dot" class:on={i === trayPage} />{/each}
+                        </div>
                         <button class="page_arrow left invis_button wiggle_button" aria-label="Previous page" on:click={() => pageTray(-1)}><img draggable="false" src="/wd/frames/GJ_GameSheet03/GJ_arrow_02_001.png" alt="" /></button>
                         <button class="page_arrow right invis_button wiggle_button" aria-label="Next page" on:click={() => pageTray(1)}><img draggable="false" src="/wd/frames/GJ_GameSheet03/GJ_arrow_02_001.png" alt="" /></button>
                         <div
@@ -3769,6 +3784,18 @@
         text-shadow: 0 2px 0 #0007;
     }
     .build_objects_grid { position: relative; }
+    .page_dots {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 1px;
+        display: flex;
+        justify-content: center;
+        gap: 6px;
+        pointer-events: none;
+    }
+    .page_dot { width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, 0.35); }
+    .page_dot.on { background: #fff; }
     .page_arrow {
         position: absolute;
         top: 50%;
