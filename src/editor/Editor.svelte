@@ -2548,11 +2548,10 @@
     }
 
     .menu_panel {
-        background-color: #000c;
-        border-radius: 16px;
-        box-shadow: 0 8px 12px 0 #000a;
-        backdrop-filter: blur(30px);
-        -webkit-backdrop-filter: blur(30px);
+        /* like the Web Dashers editor toolbox: black at 75%, no blur */
+        background-color: rgba(0, 0, 0, 0.75);
+        border-radius: 12px;
+        box-shadow: none;
     }
 
     .side_panel {
