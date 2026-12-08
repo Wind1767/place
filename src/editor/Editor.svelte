@@ -26,6 +26,7 @@
         OBJECT_SETTINGS,
     } from "./object"
     import { EDIT_BUTTONS, PALETTE, WD_EDIT_ITEMS } from "./edit"
+    import OBJECT_NAMES from "../objectNames.json"
     import { view, OTHER_LAYER_ALPHA } from "./nodes"
     import { lazyLoad } from "../lazyLoad"
     import { floatAction } from "../ui/floatText"
@@ -260,6 +261,13 @@
         }
     }
     // page arrows of the Web Dashers toolbox: scroll the object tray by one visible page
+    // hover name tooltip of the object list (dark box like the GD editor)
+    let tip: { text: string; x: number; y: number } | null = null
+    const objName = (id: number) => (OBJECT_NAMES as Record<string, string>)[String(id)] ?? "Object " + id
+    const showTip = (e: MouseEvent, id: number) => {
+        const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
+        tip = { text: objName(id), x: r.left + r.width / 2, y: r.top }
+    }
     let trayPages = 1
     let trayPage = 0
     const updateTrayPages = () => {
@@ -423,7 +431,7 @@
         const minCell = mobileScreen ? 40 : 70 * wscale
         const maxCell = mobileScreen ? 50 : 108 * wscale
         if (inner > 0) {
-            trayRows = Math.max(1, Math.min(3, Math.floor((inner + TRAY_GAP) / (minCell + TRAY_GAP))))
+            trayRows = 2 // like the GD editor: always two rows, the list scrolls sideways
             trayCell = Math.max(
                 40,
                 Math.min(maxCell, Math.floor((inner - TRAY_GAP * (trayRows - 1)) / trayRows))
@@ -1445,6 +1453,9 @@
             </button>
         </div>
 
+        {#if tip}
+            <div class="obj_tip" style="left:{tip.x}px;top:{tip.y}px">{tip.text}</div>
+        {/if}
         <div class="tool_col">
             <button class="tool_btn invis_button wiggle_button col2" aria-label="Copy" title="Copy the selected object (C)" on:click={duplicateObject}>
                 <img draggable="false" src="/gd/editor/btn/GJ_duplicateObjectBtn2_001.png" alt="" />
@@ -1661,7 +1672,9 @@
                                         class="obj_button invis_button wiggle_button"
                                         data-category={objectData.category}
                                         data-id={objectData.id}
-                                        title={"Object " + objectData.id + (objectData.comment ? " — " + objectData.comment : "")}
+                                        on:mouseenter={(e) => showTip(e, objectData.id)}
+                                        on:mouseleave={() => (tip = null)}
+                                        on:blur={() => (tip = null)}
                                         aria-label={`Select object ${objectData.id}`}
                                         id={selId == objectData.id
                                             ? "selected_obj_button"
@@ -3887,5 +3900,41 @@
     .zoom_btn:enabled:active, .tool_btn:enabled:active { transform: scale(0.88); }
     @media (prefers-reduced-motion: reduce) {
         .zoom_btn, .tool_btn, .gd_tab { animation: none; }
+    }
+
+    /* ---- object list like the GD editor: two rows, scrolls sideways, thin scrollbar ---- */
+    .build_objects_grid .tray .objects_grid {
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        scrollbar-width: thin;
+        scrollbar-color: #9a9a9a #0006;
+        scrollbar-gutter: auto;
+        justify-content: flex-start;
+    }
+    .build_objects_grid .tray .objects_grid::-webkit-scrollbar { height: 8px; }
+    .build_objects_grid .tray .objects_grid::-webkit-scrollbar-track { background: #0006; border-radius: 4px; }
+    .build_objects_grid .tray .objects_grid::-webkit-scrollbar-thumb { background: #9a9a9a; border-radius: 4px; }
+    .build_objects_grid .tray .obj_buttons_container {
+        display: grid !important;
+        grid-auto-flow: column;
+        grid-template-rows: repeat(var(--rows, 2), var(--cell, 64px));
+        grid-auto-columns: var(--cell, 64px);
+        gap: 8px;
+        width: max-content !important;
+        min-width: 100%;
+        justify-content: start;
+    }
+    .obj_tip {
+        position: fixed;
+        z-index: 60;
+        transform: translate(-50%, calc(-100% - 8px));
+        padding: 4px 10px;
+        border-radius: 5px;
+        background: rgba(0, 0, 0, 0.82);
+        border: 1px solid #fff4;
+        color: #fff;
+        font: 14px ChatFont, Helvetica, sans-serif;
+        white-space: nowrap;
+        pointer-events: none;
     }
 </style>

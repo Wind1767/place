@@ -1,4 +1,5 @@
 <script lang="ts">
+	import RotateNotice from "./ui/RotateNotice.svelte"
     import Auth from "./auth/Auth.svelte"
     import Settings from "./settings/Settings.svelte"
     import Editor from "./editor/Editor.svelte"
@@ -21,6 +22,7 @@
 <Admin />
 <FloatingText />
 <LoadingScreen />
+<RotateNotice />
 <NotificationHost />
 
 <style>
