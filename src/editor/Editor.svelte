@@ -259,6 +259,11 @@
             }
         }
     }
+    // page arrows of the Web Dashers toolbox: scroll the object tray by one visible page
+    const pageTray = (dir: number) => {
+        const el = document.getElementById("objects_list")
+        if (el) el.scrollBy({ left: dir * el.clientWidth * 0.9, behavior: "smooth" })
+    }
     const setViewLayer = (l: number) => {
         viewLayer = view.layer = l
         refreshView()
@@ -1435,6 +1440,13 @@
             <button class="tool_btn invis_button wiggle_button" class:tool_on={$settings_writable.freeMode?.enabled} aria-label="Free Mode" aria-pressed={!!$settings_writable.freeMode?.enabled} title="Free Mode: steer every gamemode freely in the playtest" on:click={toggleFreeMode}>
                 <img draggable="false" src="/gd/editor/btn/GJ_freeModeBtn.png" alt="" />
             </button>
+            <div class="layer_selector" title="Editor layer">
+                <button class="layer_arrow invis_button wiggle_button faint" aria-label="First layer" on:click={() => setViewLayer(-1)}><img draggable="false" src="/wd/frames/GJ_GameSheet03/GJ_arrow_02_001.png" alt="" /></button>
+                <button class="layer_arrow invis_button wiggle_button" aria-label="Previous layer" on:click={() => setViewLayer(Math.max(-1, viewLayer - 1))}><img draggable="false" src="/wd/frames/GJ_GameSheet03/GJ_arrow_03_001.png" alt="" /></button>
+                <span class="layer_label">{viewLayer < 0 ? "All" : viewLayer}</span>
+                <button class="layer_arrow invis_button wiggle_button flip" aria-label="Next layer" on:click={() => setViewLayer(Math.min(5, viewLayer + 1))}><img draggable="false" src="/wd/frames/GJ_GameSheet03/GJ_arrow_03_001.png" alt="" /></button>
+                <button class="layer_arrow invis_button wiggle_button flip faint" aria-label="Last layer" on:click={() => setViewLayer(5)}><img draggable="false" src="/wd/frames/GJ_GameSheet03/GJ_arrow_02_001.png" alt="" /></button>
+            </div>
         </div>
     {/if}
 
@@ -1609,6 +1621,8 @@
                         {/each}
                     </div>
                     <div class="objects_grid_container build_objects_grid">
+                        <button class="page_arrow left invis_button wiggle_button" aria-label="Previous page" on:click={() => pageTray(-1)}><img draggable="false" src="/wd/frames/GJ_GameSheet03/GJ_arrow_02_001.png" alt="" /></button>
+                        <button class="page_arrow right invis_button wiggle_button" aria-label="Next page" on:click={() => pageTray(1)}><img draggable="false" src="/wd/frames/GJ_GameSheet03/GJ_arrow_02_001.png" alt="" /></button>
                         <div
                             class="tray"
                             bind:clientHeight={trayH}
@@ -3730,6 +3744,43 @@
         grid-template-columns: repeat(2, auto);
         gap: 6px;
     }
+    .layer_selector {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        margin-top: 6px;
+    }
+    .layer_arrow { width: 22px; padding: 0; line-height: 0; cursor: pointer; }
+    .layer_arrow img { width: 100%; display: block; pointer-events: none; }
+    .layer_arrow.flip img { transform: scaleX(-1); }
+    .layer_arrow.faint { opacity: 0.5; width: 16px; }
+    .layer_label {
+        min-width: 38px;
+        text-align: center;
+        font-family: Pusab, sans-serif;
+        color: #fff;
+        font-size: 18px;
+        text-shadow: 0 2px 0 #0007;
+    }
+    .build_objects_grid { position: relative; }
+    .page_arrow {
+        position: absolute;
+        top: 50%;
+        z-index: 3;
+        width: 26px;
+        padding: 0;
+        line-height: 0;
+        cursor: pointer;
+        transform: translateY(-50%);
+        opacity: 0.85;
+        filter: drop-shadow(0 2px 2px #0008);
+    }
+    .page_arrow.left { left: -4px; }
+    .page_arrow.right { right: -4px; }
+    .page_arrow img { width: 100%; display: block; pointer-events: none; }
+    .page_arrow.right img { transform: scaleX(-1); }
     .tool_btn.tool_on { filter: drop-shadow(0 0 6px #7dff00) brightness(1.15); }
     .tool_btn {
         width: calc(var(--corner-size) * 0.9);
