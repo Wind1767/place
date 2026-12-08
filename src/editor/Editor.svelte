@@ -3744,20 +3744,24 @@
         grid-template-columns: repeat(2, auto);
         gap: 6px;
     }
+    /* like Web Dashers: the editor layer selector floats at the bottom right, just above the toolbox */
     .layer_selector {
-        grid-column: 1 / -1;
+        position: fixed;
+        right: calc(env(safe-area-inset-right, 0px) + 10px);
+        bottom: calc(min(var(--menu-height), 36vh) + 14px);
         display: flex;
         align-items: center;
-        justify-content: center;
-        gap: 2px;
-        margin-top: 6px;
+        gap: 4px;
     }
     .layer_arrow { width: 22px; padding: 0; line-height: 0; cursor: pointer; }
     .layer_arrow img { width: 100%; display: block; pointer-events: none; }
     .layer_arrow.flip img { transform: scaleX(-1); }
     .layer_arrow.faint { opacity: 0.5; width: 16px; }
     .layer_label {
-        min-width: 38px;
+        min-width: 66px;
+        padding: 6px 0 4px;
+        border-radius: 10px;
+        background: rgba(0, 20, 70, 0.7);
         text-align: center;
         font-family: Pusab, sans-serif;
         color: #fff;
