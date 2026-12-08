@@ -1437,6 +1437,12 @@
             <button class="zoom_btn invis_button wiggle_button" aria-label="Zoom out" on:click={() => zoomBy(-6)}>
                 <img draggable="false" src="/gd/editor/btn/GJ_zoomOutBtn_001.png" alt="" />
             </button>
+            <button class="zoom_btn invis_button wiggle_button" aria-label="View" title="Hide / show the build menu" on:click={() => (viewMode = !viewMode)}>
+                <img draggable="false" src={"/gd/editor/btn/viewBtn" + (viewMode ? "On" : "Off") + ".png"} alt="" />
+            </button>
+            <button class="zoom_btn invis_button wiggle_button" class:tool_on={$settings_writable.freeMode?.enabled} aria-label="Free Mode" aria-pressed={!!$settings_writable.freeMode?.enabled} title="Free Mode: steer every gamemode freely in the playtest" on:click={toggleFreeMode}>
+                <img draggable="false" src="/gd/editor/btn/GJ_freeModeBtn.png" alt="" />
+            </button>
         </div>
 
         <div class="tool_col">
@@ -1451,12 +1457,6 @@
             </button>
             <button class="tool_btn invis_button wiggle_button col2" aria-label="Deselect" title="Deselect" on:click={deselectAll}>
                 <img draggable="false" src="/gd/editor/btn/GJ_deSelBtn2_001.png" alt="" />
-            </button>
-            <button class="tool_btn invis_button wiggle_button" aria-label="View" title="Hide / show the build menu" on:click={() => (viewMode = !viewMode)}>
-                <img draggable="false" src={"/gd/editor/btn/viewBtn" + (viewMode ? "On" : "Off") + ".png"} alt="" />
-            </button>
-            <button class="tool_btn invis_button wiggle_button" class:tool_on={$settings_writable.freeMode?.enabled} aria-label="Free Mode" aria-pressed={!!$settings_writable.freeMode?.enabled} title="Free Mode: steer every gamemode freely in the playtest" on:click={toggleFreeMode}>
-                <img draggable="false" src="/gd/editor/btn/GJ_freeModeBtn.png" alt="" />
             </button>
             <div class="layer_selector" title="Editor layer">
                 <button class="layer_arrow invis_button wiggle_button faint" aria-label="First layer" on:click={() => setViewLayer(-1)}><img draggable="false" src="/wd/frames/GJ_GameSheet03/GJ_arrow_02_001.png" alt="" /></button>
@@ -3819,6 +3819,7 @@
     .page_arrow.right { right: -4px; }
     .page_arrow img { width: 100%; display: block; pointer-events: none; }
     .page_arrow.right img { transform: scaleX(-1); }
+    .zoom_btn.tool_on { filter: drop-shadow(0 0 6px #7dff00) brightness(1.15); }
     .tool_btn.tool_on { filter: drop-shadow(0 0 6px #7dff00) brightness(1.15); }
     .tool_btn {
         width: calc(var(--corner-size) * 0.9);
