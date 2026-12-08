@@ -61,6 +61,7 @@
     import StartPosPopup from "../ui/StartPosPopup.svelte"
     import GDButton from "../ui/GDButton.svelte"
     import LevelSettingsPopup from "../ui/LevelSettingsPopup.svelte"
+    import TimelinePopup from "../ui/TimelinePopup.svelte"
 
     $: Object.keys(settings).forEach((key) => {
         settings[key] = $settings_writable[key]
@@ -268,6 +269,7 @@
         }
         bump()
     }
+    let timelineOpen = false // the Timeline popup (events of the level, left to right)
     let levelSettingsOpen = false // the Level settings popup (admins)
     let startPosOpen = false // the Start Pos popup (gamemode + speed buttons)
     let transformPage = 0 // the Transform tab shows 12 buttons per page, like the Geometry Dash / Web Dashers edit tab
@@ -1883,6 +1885,9 @@
                                         />
                                     </div>
                                 {/if}
+                                <div class="start_pos_open">
+                                    <GDButton color="purple" label="Timeline" textSize={22} on:click={() => (timelineOpen = true)} />
+                                </div>
                                 {#if isAdminUser}
                                     <div class="start_pos_open">
                                         <GDButton color="purple" label="Level settings" textSize={22} on:click={() => (levelSettingsOpen = true)} />
@@ -2151,6 +2156,9 @@
                 (click the icon in the top right corner)
             </div>
         </div>
+    {/if}
+    {#if timelineOpen}
+        <TimelinePopup on:close={() => (timelineOpen = false)} />
     {/if}
     {#if levelSettingsOpen && isAdminUser}
         <LevelSettingsPopup on:close={() => (levelSettingsOpen = false)} />
