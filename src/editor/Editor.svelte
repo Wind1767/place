@@ -743,6 +743,15 @@
 
     // drop everything that is selected: the multi-selection, the single selected object, and (swipe players)
     // the chosen object, so a tap/drag on the map does not place anything
+    // top bar buttons of the GD editor: grid lines on/off, hide the editor UI
+    const toggleGridLines = () => {
+        $settings_writable.showGrid.enabled = !$settings_writable.showGrid.enabled
+        settings.showGrid.enabled = $settings_writable.showGrid.enabled
+        pixiApp?.editorNode?.toggleGrid()
+        saveSettings()
+    }
+    let uiHidden = false
+    $: if (typeof document !== "undefined") document.body.classList.toggle("ui_hidden", uiHidden)
     const deselectAll = () => {
         const n = pixiApp?.editorNode
         if (!n) return
@@ -1438,6 +1447,12 @@
 
     {#if $appReady && $canEdit && !settings.hideMenu.enabled}
         <!-- small zoom buttons in the left column, right under the playtest button (row 3 / 4 like the playtest button) -->
+        <div class="top_tools">
+            <button class="top_tool invis_button wiggle_button" aria-label="Grid" title="Show or hide the grid lines" class:off={!$settings_writable.showGrid.enabled} on:click={toggleGridLines}>GRID</button>
+            <button class="top_tool invis_button wiggle_button" aria-label="Hide UI" title="Hide or show the editor buttons" class:off={uiHidden} on:click={() => (uiHidden = !uiHidden)}>
+                <img draggable="false" src="/wd/frames/GJ_GameSheet03/GJ_pauseEditorBtn_001.png" alt="" style="display:none" />UI
+            </button>
+        </div>
         <div class="zoom_col" style="--row: {isAdminUser ? 4 : 3}">
             <button class="zoom_btn invis_button wiggle_button" aria-label="Zoom in" on:click={() => zoomBy(6)}>
                 <img draggable="false" src="/gd/editor/btn/GJ_zoomInBtn_001.png" alt="" />
@@ -3936,5 +3951,36 @@
         font: 14px ChatFont, Helvetica, sans-serif;
         white-space: nowrap;
         pointer-events: none;
+    }
+
+    .top_tools {
+        position: fixed;
+        z-index: 15;
+        top: calc(env(safe-area-inset-top, 0px) + var(--corner-gap));
+        right: calc(env(safe-area-inset-right, 0px) + var(--corner-gap) * 2 + var(--corner-size) * 2 + 14px);
+        display: flex;
+        gap: 8px;
+    }
+    .top_tool {
+        width: calc(var(--corner-size) * 0.7);
+        height: calc(var(--corner-size) * 0.7);
+        border-radius: 50%;
+        background: radial-gradient(circle at 50% 30%, #9dff3a, #3fae10);
+        border: 3px solid #000;
+        box-shadow: 0 0 0 2px #fff4 inset;
+        font-family: Pusab, Helvetica, sans-serif;
+        font-size: calc(var(--corner-size) * 0.22);
+        color: #fff;
+        -webkit-text-stroke: 1px #000;
+        paint-order: stroke fill;
+        padding: 0;
+        cursor: pointer;
+    }
+    .top_tool.off { filter: grayscale(0.9) brightness(0.8); }
+    :global(body.ui_hidden) .menu,
+    :global(body.ui_hidden) .tool_col,
+    :global(body.ui_hidden) .zoom_col,
+    :global(body.ui_hidden) .layer_selector {
+        display: none !important;
     }
 </style>
