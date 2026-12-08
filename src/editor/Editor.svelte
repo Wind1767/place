@@ -2383,6 +2383,8 @@
         position: fixed;
         left: 0;
         bottom: 0;
+        /* the Web Dashers toolbox: one full-width black bar at 75% */
+        background-color: rgba(0, 0, 0, 0.75);
         animation-name: menu_in;
         animation-duration: 0.24s;
         animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -2549,9 +2551,21 @@
 
     .menu_panel {
         /* like the Web Dashers editor toolbox: black at 75%, no blur */
-        background-color: rgba(0, 0, 0, 0.75);
-        border-radius: 12px;
+        background-color: transparent;
+        border-radius: 0;
         box-shadow: none;
+        /* GD's edit_vLine separator between the Build / Edit / Delete tabs and the objects */
+        position: relative;
+    }
+    .menu_panel::after {
+        content: "";
+        position: absolute;
+        right: calc(var(--grid-gap) / -2 - 4px);
+        top: 8%;
+        height: 84%;
+        width: 6px;
+        background: url(/wd/frames/GJ_GameSheet03/edit_vLine_001.png) center / 100% 100% no-repeat;
+        pointer-events: none;
     }
 
     .side_panel {
