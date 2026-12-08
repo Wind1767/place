@@ -1440,10 +1440,16 @@
         </div>
 
         <div class="tool_col">
-            <button class="tool_btn invis_button wiggle_button" aria-label="Copy" title="Copy the selected object (C)" on:click={duplicateObject}>
+            <button class="tool_btn invis_button wiggle_button col2" aria-label="Copy" title="Copy the selected object (C)" on:click={duplicateObject}>
                 <img draggable="false" src="/gd/editor/btn/GJ_duplicateObjectBtn2_001.png" alt="" />
             </button>
-            <button class="tool_btn invis_button wiggle_button" aria-label="Deselect" title="Deselect" on:click={deselectAll}>
+            <button class="tool_btn invis_button wiggle_button" aria-label="Edit group" title="Edit group: open the group settings" on:click={() => { switchMenu(EditorMenu.Edit); currentEditTab = EditTab.Start }}>
+                <img draggable="false" src="/gd/editor/btn/GJ_groupIDBtn2_001.png" alt="" />
+            </button>
+            <button class="tool_btn invis_button wiggle_button" aria-label="Edit object" title="Edit object: open the object settings" on:click={() => { switchMenu(EditorMenu.Edit); currentEditTab = EditTab.Transform }}>
+                <img draggable="false" src="/gd/editor/btn/GJ_editObjBtn3_001.png" alt="" />
+            </button>
+            <button class="tool_btn invis_button wiggle_button col2" aria-label="Deselect" title="Deselect" on:click={deselectAll}>
                 <img draggable="false" src="/gd/editor/btn/GJ_deSelBtn2_001.png" alt="" />
             </button>
             <button class="tool_btn invis_button wiggle_button" aria-label="View" title="Hide / show the build menu" on:click={() => (viewMode = !viewMode)}>
@@ -3768,6 +3774,7 @@
         align-items: center;
         gap: 4px;
     }
+    .tool_btn.col2 { grid-column: 2; }
     .layer_arrow { width: 22px; padding: 0; line-height: 0; cursor: pointer; }
     .layer_arrow img { width: 100%; display: block; pointer-events: none; }
     .layer_arrow.flip img { transform: scaleX(-1); }
