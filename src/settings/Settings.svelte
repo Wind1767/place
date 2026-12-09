@@ -244,28 +244,28 @@
         gap: calc(1.4 * var(--g));
         padding: calc(0.6 * var(--g)) 0 calc(0.8 * var(--g));
     }
+    /* category buttons: GJ_button_05 (idle) / GJ_button_02 (selected), 9-sliced like the Web Dashers Options popup */
     .gd_tabbtn {
-        padding: calc(0.7 * var(--g)) calc(1.6 * var(--g)) calc(0.4 * var(--g));
+        --bw: calc(2.4 * var(--g));
+        padding: calc(0.3 * var(--g)) calc(1.2 * var(--g)) 0;
+        min-height: calc(5.6 * var(--g));
         font-family: Pusab, Cabin, sans-serif;
         font-size: max(11px, calc(2.7 * var(--g)));
         line-height: 1.2;
         color: #fff;
         text-shadow: calc(-0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(-0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000;
-        background: #5d647b;
-        border: calc(0.5 * var(--g)) solid #2c3040;
-        border-radius: calc(1.2 * var(--g));
-        box-shadow: 0 0 0 calc(0.45 * var(--g)) #aab0c4, inset 0 calc(0.4 * var(--g)) 0 rgba(255, 255, 255, 0.18);
+        background: none;
+        border: var(--bw) solid transparent;
+        border-image: url(/ui/panel/GJ_button_05.png) 24 fill / var(--bw) stretch;
         cursor: pointer;
-        transition: transform 0.45s cubic-bezier(0.3, 1.9, 0.5, 0.95), background 0.12s;
+        transition: transform 0.45s cubic-bezier(0.3, 1.9, 0.5, 0.95);
     }
     .gd_tabbtn:active {
         transform: scale(1.12);
         transition: transform 0.1s ease-out;
     }
     .gd_tabbtn.active {
-        background: #22dcdc;
-        border-color: #0a8c8c;
-        box-shadow: 0 0 0 calc(0.45 * var(--g)) #fff, inset 0 calc(0.4 * var(--g)) 0 rgba(255, 255, 255, 0.45);
+        border-image-source: url(/ui/panel/GJ_button_02.png);
     }
     .gd_pane {
         flex: 1;
