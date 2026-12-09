@@ -54,8 +54,8 @@
         position: absolute;
         inset: 0;
         color: #000;
-        -webkit-text-stroke: 0.2em #000;
-        text-shadow: 0 0.07em 0 rgba(0, 0, 0, 0.55);
+        -webkit-text-stroke: 0.12em #000;
+        text-shadow: 0 0.04em 0 rgba(0, 0, 0, 0.5);
         text-align: inherit;
     }
     .fill {

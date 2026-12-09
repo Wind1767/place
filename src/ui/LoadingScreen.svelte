@@ -39,7 +39,7 @@
             </div>
         {:else}
             <img class="robtop" src="/ui/load_robtop.png" alt="" draggable="false" />
-            <div class="title"><GDText font="gold" text="GDPlace" size={Math.round(86 * u)} /></div>
+            <img class="title" src="/logo.png" alt="gd/place" draggable="false" />
             <div class="slider">
                 <div class="fill" style:width="{($loadProgress / 100) * 380 * u}px" />
                 <img class="groove" src="/ui/load_groove.png" alt="" draggable="false" />
@@ -83,7 +83,8 @@
         left: 50%;
         top: 50%;
         transform: translate(-50%, -50%);
-        white-space: nowrap;
+        width: calc(420 * var(--u));
+        image-rendering: pixelated;
     }
     .slider {
         position: absolute;
