@@ -750,6 +750,16 @@
         pixiApp?.editorNode?.toggleGrid()
         saveSettings()
     }
+    // phones: full screen button (hides the browser bars). Not shown where the browser cannot do it (iPhone Safari).
+    const fsEl = (): any => document.documentElement as any
+    const canFullscreen = typeof document !== "undefined" && !!(document.fullscreenEnabled || (document as any).webkitFullscreenEnabled)
+    let isFullscreen = false
+    const syncFullscreen = () => (isFullscreen = !!(document.fullscreenElement || (document as any).webkitFullscreenElement))
+    const toggleFullscreen = () => {
+        const d = document as any
+        if (isFullscreen) (d.exitFullscreen || d.webkitExitFullscreen)?.call(d)
+        else (fsEl().requestFullscreen || fsEl().webkitRequestFullscreen)?.call(fsEl())
+    }
     let uiHidden = false
     $: if (typeof document !== "undefined") document.body.classList.toggle("ui_hidden", uiHidden)
     const deselectAll = () => {
@@ -987,7 +997,7 @@
     }
 </script>
 
-<svelte:window
+<svelte:window on:fullscreenchange={syncFullscreen} on:webkitfullscreenchange={syncFullscreen}
     on:pointerup={(e) => {
         swipePointers.delete(e.pointerId)
         if (pixiApp) pixiApp.dragging = null
@@ -1447,10 +1457,16 @@
 
     {#if $appReady && $canEdit && !settings.hideMenu.enabled}
         <!-- small zoom buttons in the left column, right under the playtest button (row 3 / 4 like the playtest button) -->
+        <button class="wd_trash invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Delete" title="Delete objects" on:click={() => switchMenu(EditorMenu.Delete)}>
+            <img draggable="false" src="/wd/frames/GJ_GameSheet03/GJ_trashBtn_001.png" alt="" />
+        </button>
+        {#if canFullscreen}
+            <button class="fs_btn wd_square invis_button wiggle_button" aria-label={isFullscreen ? "Exit full screen" : "Full screen"} on:click={toggleFullscreen}><span class="wd_label">{isFullscreen ? "Exit" : "Full"}</span></button>
+        {/if}
         <div class="top_tools">
-            <button class="top_tool invis_button wiggle_button" aria-label="Grid" title="Show or hide the grid lines" class:off={!$settings_writable.showGrid.enabled} on:click={toggleGridLines}>GRID</button>
-            <button class="top_tool invis_button wiggle_button" aria-label="Hide UI" title="Hide or show the editor buttons" class:off={uiHidden} on:click={() => (uiHidden = !uiHidden)}>
-                <img draggable="false" src="/wd/frames/GJ_GameSheet03/GJ_pauseEditorBtn_001.png" alt="" style="display:none" />UI
+            <button class="top_tool wd_square invis_button wiggle_button" aria-label="Grid" title="Show or hide the grid lines" class:off={!$settings_writable.showGrid.enabled} on:click={toggleGridLines}>GRID</button>
+            <button class="top_tool wd_square invis_button wiggle_button" aria-label="Hide UI" title="Hide or show the editor buttons" class:off={uiHidden} on:click={() => (uiHidden = !uiHidden)}>
+                UI
             </button>
         </div>
         <div class="zoom_col" style="--row: {isAdminUser ? 4 : 3}">
@@ -1463,8 +1479,8 @@
             <button class="zoom_btn invis_button wiggle_button" aria-label="View" title="Hide / show the build menu" on:click={() => (viewMode = !viewMode)}>
                 <img draggable="false" src={"/gd/editor/btn/viewBtn" + (viewMode ? "On" : "Off") + ".png"} alt="" />
             </button>
-            <button class="zoom_btn invis_button wiggle_button" class:tool_on={$settings_writable.freeMode?.enabled} aria-label="Free Mode" aria-pressed={!!$settings_writable.freeMode?.enabled} title="Free Mode: steer every gamemode freely in the playtest" on:click={toggleFreeMode}>
-                <img draggable="false" src="/gd/editor/btn/GJ_freeModeBtn.png" alt="" />
+            <button class="zoom_btn wd_square invis_button wiggle_button" class:tool_on={$settings_writable.freeMode?.enabled} aria-label="Free Mode" aria-pressed={!!$settings_writable.freeMode?.enabled} title="Free Mode: steer every gamemode freely in the playtest" on:click={toggleFreeMode}>
+                <span class="wd_label">Free<br />Mode</span>
             </button>
         </div>
 
@@ -1472,16 +1488,16 @@
             <div class="obj_tip" style="left:{tip.x}px;top:{tip.y}px">{tip.text}</div>
         {/if}
         <div class="tool_col">
-            <button class="tool_btn invis_button wiggle_button col2" aria-label="Copy" title="Copy the selected object (C)" on:click={duplicateObject}>
+            <button class="tool_btn invis_button wiggle_button col2" class:dim={selId === 0 && multiCount === 0} aria-label="Copy" title="Copy the selected object (C)" on:click={duplicateObject}>
                 <img draggable="false" src="/gd/editor/btn/GJ_duplicateObjectBtn2_001.png" alt="" />
             </button>
-            <button class="tool_btn invis_button wiggle_button" aria-label="Edit group" title="Edit group: open the group settings" on:click={() => { switchMenu(EditorMenu.Edit); currentEditTab = EditTab.Start }}>
+            <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Edit group" title="Edit group: open the group settings" on:click={() => { switchMenu(EditorMenu.Edit); currentEditTab = EditTab.Start }}>
                 <img draggable="false" src="/gd/editor/btn/GJ_groupIDBtn2_001.png" alt="" />
             </button>
-            <button class="tool_btn invis_button wiggle_button" aria-label="Edit object" title="Edit object: open the object settings" on:click={() => { switchMenu(EditorMenu.Edit); currentEditTab = EditTab.Transform }}>
+            <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Edit object" title="Edit object: open the object settings" on:click={() => { switchMenu(EditorMenu.Edit); currentEditTab = EditTab.Transform }}>
                 <img draggable="false" src="/gd/editor/btn/GJ_editObjBtn3_001.png" alt="" />
             </button>
-            <button class="tool_btn invis_button wiggle_button col2" aria-label="Deselect" title="Deselect" on:click={deselectAll}>
+            <button class="tool_btn invis_button wiggle_button col2" class:dim={selId === 0 && multiCount === 0} aria-label="Deselect" title="Deselect" on:click={deselectAll}>
                 <img draggable="false" src="/gd/editor/btn/GJ_deSelBtn2_001.png" alt="" />
             </button>
             <div class="layer_selector" title="Editor layer">
@@ -1808,22 +1824,14 @@
                                             aria-label="Swipe to place many objects"
                                             aria-pressed={swipeOn}
                                             on:click={toggleSwipe}
-                                        >
-                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                                <path d="M2.5 15c3-6 6 6 9 0s6 6 9 0" />
-                                                <path d="M16.5 5.5l4.5 3.5-4.5 3.5" />
-                                            </svg>
+                                        ><span class="wd_label">swipe</span>
                                         </button>
                                         <button
                                         class="edit_button swipe_button invis_button wiggle_button"
                                         title="Deselect"
                                         aria-label="Deselect"
                                         on:click={deselectAll}
-                            >
-                                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                            <rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 3" />
-                                            <path d="M9 9l6 6M15 9l-6 6" />
-                                        </svg>
+                            ><span class="wd_label">deselect</span>
                             </button>
                                     {/if}
                                     {/if}
@@ -2121,28 +2129,23 @@
                                 aria-label="Swipe to select many objects"
                                 aria-pressed={swipeOn}
                                 on:click={toggleSwipe}
-                            >
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <path d="M2.5 15c3-6 6 6 9 0s6 6 9 0" />
-                                    <path d="M16.5 5.5l4.5 3.5-4.5 3.5" />
-                                </svg>
+                            ><span class="wd_label">swipe</span>
                             </button>
                             <button
                                 class="edit_button swipe_button invis_button wiggle_button"
                                 title="Deselect"
                                 aria-label="Deselect"
                                 on:click={deselectAll}
-                            >
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                    <rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 3" />
-                                    <path d="M9 9l6 6M15 9l-6 6" />
-                                </svg>
+                            ><span class="wd_label">deselect</span>
                             </button>
                         {/if}
                     </div>
                 {/if}
             </div>
 
+            {#if swipeAllowed}
+                <button class="wd_swipe invis_button wiggle_button" class:on={swipeOn} aria-label="Swipe" aria-pressed={swipeOn} on:click={toggleSwipe}><span class="wd_label">swipe</span></button>
+            {/if}
             {#if pendingObjectCount > 0 && currentMenu != EditorMenu.Delete}
                 <button
                     class="cancel_pending invis_button wiggle_button"
@@ -3983,4 +3986,223 @@
     :global(body.ui_hidden) .layer_selector {
         display: none !important;
     }
+
+    /* ======== Web Dashers editor layout =========
+       Same stage as Web Dashers (height 640 units, anchored to the screen edges), same sprites, same
+       coordinates (level-editor.js _createEditorGui). 1 unit = var(--u). Only text is drawn by us. */
+    .menu {
+        --u: calc(100dvh / 640);
+        --cell: calc(76 * var(--u)) !important;
+        --rows: 2 !important;
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: auto;
+        height: calc(200 * var(--u)) !important;
+        display: block !important;
+        padding: 0 !important;
+        background: rgba(0, 0, 0, 0.75);
+    }
+    /* separators (edit_vLine_001 from the sheet) */
+    .menu::before,
+    .menu::after {
+        content: "";
+        position: absolute;
+        top: calc(21 * var(--u));
+        width: calc(3 * var(--u));
+        height: calc(158 * var(--u));
+        background: url(/wd/frames/GJ_GameSheet03/edit_vLine_001.png) center / 100% 100% no-repeat;
+        pointer-events: none;
+    }
+    .menu::before { left: calc(50% - 368.7 * var(--u)); }
+    .menu::after { left: calc(50% + 373.5 * var(--u)); }
+    .menu .menu_panel::after { display: none !important; }
+    .menu .side_panel,
+    .menu .portrait_button_container,
+    .menu .buttons_panel,
+    .menu .objects_grid_container.build_objects_grid {
+        display: contents !important;
+    }
+    /* Build / Edit / Delete: 85x81 sprites at scale 1.15, gaps 92 x 101 around (W/2 - 475, bar centre) */
+    .menu .gd_tab {
+        position: absolute !important;
+        width: calc(89.7 * var(--u)) !important;
+        height: calc(89.7 * var(--u)) !important;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+    .menu .gd_tab img,
+    .menu .gd_tab .gd_tab_icon { width: 100% !important; height: 100% !important; object-fit: contain; }
+    .menu .side_panel > .gd_tab:nth-of-type(1) { left: calc(50% - 565.4 * var(--u)); top: calc(5.3 * var(--u)); }
+    .menu .side_panel > .gd_tab:nth-of-type(2) { left: calc(50% - 473.4 * var(--u)); top: calc(5.3 * var(--u)); }
+    .menu .side_panel > .gd_tab:nth-of-type(3) { left: calc(50% - 565.4 * var(--u)); top: calc(106.3 * var(--u)); }
+    /* page arrows at W/2 +- 330, scale 0.7 of 65x80 */
+    .menu .page_arrow {
+        position: absolute;
+        top: calc(100 * var(--u) - 28 * var(--u));
+        width: calc(45.5 * var(--u));
+        height: calc(56 * var(--u));
+        transform: none;
+        opacity: 1;
+        filter: none;
+    }
+    .menu .page_arrow.left { left: calc(50% - 352.75 * var(--u)); }
+    .menu .page_arrow.right { left: calc(50% + 307.25 * var(--u)); right: auto; }
+    .menu .page_arrow img { width: 100%; height: 100%; }
+    /* object list: 6 columns at a 90 x 80 pitch around W/2, two rows, scrolls sideways */
+    .menu .tray {
+        position: absolute;
+        left: calc(50% - 270 * var(--u));
+        width: calc(540 * var(--u));
+        top: calc(22 * var(--u));
+        height: calc(172 * var(--u));
+        padding: 0 !important;
+    }
+    .menu .tray .objects_grid { padding: 0 !important; height: 100% !important; }
+    .menu .build_objects_grid .tray .obj_buttons_container {
+        gap: calc(4 * var(--u)) calc(14 * var(--u)) !important;
+        padding: 0 !important;
+        grid-auto-columns: calc(76 * var(--u)) !important;
+        grid-template-rows: repeat(2, calc(76 * var(--u))) !important;
+    }
+    .menu .page_dots {
+        position: absolute;
+        left: 50%;
+        bottom: calc(2 * var(--u));
+        transform: translateX(-50%);
+        width: auto;
+    }
+    /* category strip sits right above the bar (WD: 218 units from the bottom) */
+    .menu .tabs {
+        position: absolute !important;
+        left: 50% !important;
+        right: auto !important;
+        top: auto !important;
+        bottom: calc(100% + 2 * var(--u)) !important;
+        transform: translateX(-50%) !important;
+        margin: 0 !important;
+        --tab-size: calc(58 * var(--u));
+    }
+    /* swipe: GJ_button_01 / 02 at scale 0.8, centre W/2 + 450 */
+    .wd_swipe {
+        position: absolute;
+        left: calc(50% + 418 * var(--u));
+        top: calc(68 * var(--u));
+        width: calc(64 * var(--u));
+        height: calc(64 * var(--u));
+    }
+    .wd_swipe { background: url(/wd/ui-graphics/sprites/GJ_button_01.png) center / 100% 100% no-repeat; }
+    .wd_swipe.on { background-image: url(/wd/ui-graphics/sprites/GJ_button_02.png); }
+    /* Place / Delete use the same sprites (Place: green, Delete: red), text only is ours */
+    .menu .place_button,
+    .menu .delete_button {
+        position: fixed !important;
+        right: calc(8 * var(--u)) !important;
+        left: auto !important;
+        top: calc(318 * var(--u)) !important;
+        width: calc(126 * var(--u)) !important;
+        height: calc(52 * var(--u)) !important;
+        background: url(/wd/ui-graphics/sprites/GJ_button_01.png) center / 100% 100% no-repeat !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        font-size: calc(22 * var(--u)) !important;
+    }
+    .menu .delete_button { background-image: url(/wd/ui-graphics/sprites/GJ_button_06.png) !important; }
+    .menu .place_button::before { display: none !important; }
+    .wd_label {
+        font-family: Pusab, Helvetica, sans-serif;
+        color: #fff;
+        font-size: calc(16 * var(--u));
+        line-height: 1.05;
+        -webkit-text-stroke: calc(2 * var(--u)) #000;
+        paint-order: stroke fill;
+        text-align: center;
+        pointer-events: none;
+    }
+    .wd_square {
+        background: url(/wd/ui-graphics/sprites/GJ_button_01.png) center / 100% 100% no-repeat !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        -webkit-text-stroke: calc(2 * var(--u)) #000;
+        paint-order: stroke fill;
+    }
+    .wd_square.off { background-image: url(/wd/ui-graphics/sprites/GJ_button_04.png) !important; filter: none; }
+    .zoom_btn.wd_square.tool_on { background-image: url(/wd/ui-graphics/sprites/GJ_button_02.png) !important; filter: none; }
+
+    /* side buttons: container at (W - 48, 120): copy, edit object, edit group, deselect, layer selector */
+    .tool_col { display: contents; }
+    .tool_col .tool_btn {
+        position: fixed;
+        width: calc(70 * var(--u));
+        height: calc(70 * var(--u));
+        padding: 0;
+        grid-column: auto;
+    }
+    .tool_col .tool_btn img { width: 100%; height: 100%; object-fit: contain; }
+    .tool_col .tool_btn:nth-of-type(1) { right: calc(13 * var(--u)); top: calc(85 * var(--u)); }
+    .tool_col .tool_btn:nth-of-type(2) { right: calc(88 * var(--u)); top: calc(160 * var(--u)); }
+    .tool_col .tool_btn:nth-of-type(3) { right: calc(13 * var(--u)); top: calc(160 * var(--u)); }
+    .tool_col .tool_btn:nth-of-type(4) { right: calc(13 * var(--u)); top: calc(235 * var(--u)); }
+    .layer_selector {
+        right: calc(123 * var(--u) - 110 * var(--u)) !important;
+        bottom: auto !important;
+        top: calc(275 * var(--u) + 120 * var(--u) - 20 * var(--u));
+        width: calc(220 * var(--u));
+        justify-content: space-between;
+        gap: 0 !important;
+    }
+    .layer_arrow { width: calc(36 * var(--u)) !important; }
+    .layer_arrow.faint { width: calc(29 * var(--u)) !important; }
+    .layer_label { font-size: calc(25 * var(--u)) !important; min-width: calc(62 * var(--u)) !important; }
+
+    /* left: zoom at (48, H/2 + 100 / + 175) = 0.9 scale; extra buttons in a second column */
+    .zoom_col { display: contents; }
+    .zoom_col .zoom_btn {
+        position: fixed;
+        width: calc(68.4 * var(--u)) !important;
+        height: calc(71 * var(--u)) !important;
+        padding: 0;
+    }
+    .zoom_col .zoom_btn img { width: 100%; height: 100%; object-fit: contain; }
+    .zoom_col .zoom_btn:nth-child(1) { left: calc(14 * var(--u)); top: calc(264 * var(--u)); }
+    .zoom_col .zoom_btn:nth-child(2) { left: calc(14 * var(--u)); top: calc(339 * var(--u)); }
+    .zoom_col .zoom_btn:nth-child(3) { left: calc(94 * var(--u)); top: calc(264 * var(--u)); }
+    .zoom_col .zoom_btn:nth-child(4) { left: calc(94 * var(--u)); top: calc(339 * var(--u)); }
+    /* top bar: trash at (50, 40) */
+    .wd_trash {
+        position: fixed;
+        z-index: 15;
+        left: calc(13 * var(--u));
+        top: calc(3 * var(--u));
+        width: calc(73.8 * var(--u));
+        height: calc(76.5 * var(--u));
+        padding: 0;
+    }
+    .wd_trash img { width: 100%; height: 100%; object-fit: contain; }
+    .top_tools {
+        top: calc(8 * var(--u)) !important;
+        right: calc(176 * var(--u)) !important;
+        gap: calc(8 * var(--u)) !important;
+    }
+    .top_tool { width: calc(66 * var(--u)) !important; height: calc(66 * var(--u)) !important; font-size: calc(16 * var(--u)) !important; }
+    .fs_btn {
+        display: none;
+        position: fixed;
+        z-index: 15;
+        right: calc(324 * var(--u));
+        top: calc(8 * var(--u));
+        width: calc(66 * var(--u));
+        height: calc(66 * var(--u));
+        padding: 0;
+    }
+    @media (pointer: coarse) {
+        .fs_btn { display: flex; }
+    }
+    .tool_btn.dim, .wd_trash.dim { opacity: 0.5; }
 </style>

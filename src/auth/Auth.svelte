@@ -468,8 +468,8 @@
     /* the name sits right under the profile / settings buttons, never over the music button */
     .username_display {
         position: absolute;
-        top: calc(env(safe-area-inset-top, 0px) + var(--corner-gap) + var(--corner-size) + 4px);
-        right: calc(env(safe-area-inset-right, 0px) + var(--corner-gap));
+        top: calc(84 * var(--u));
+        right: calc(92 * var(--u));
         max-width: calc(100vw - var(--corner-gap) * 2);
         padding: 2px 4px;
         display: block;
