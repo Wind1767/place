@@ -623,6 +623,33 @@
     }
 
     // returns true when swipe took over the pointer (so the map must not start a camera drag)
+    // Free Move: hold the preview object and drag it off-grid (pixel positions), without panning the camera
+    let freeDrag: { grab: ReturnType<typeof vec>; moved: boolean } | null = null
+    const startFreeDrag = (e: PointerEvent): boolean => {
+        const prev = pixiApp.editorNode.objectPreview
+        if (!freeMoving || !prev || e.pointerType === undefined) return false
+        const w = pixiApp.editorNode.toWorld(vec(e.pageX, e.pageY), pixiApp.canvasSize())
+        if (Math.hypot(w.x - prev.x, w.y - prev.y) > 30) return false
+        freeDrag = { grab: vec(prev.x - w.x, prev.y - w.y), moved: false }
+        pixiApp.dragging = null
+        return true
+    }
+    const moveFreeDrag = (e: PointerEvent) => {
+        const prev = pixiApp.editorNode.objectPreview
+        if (!freeDrag || !prev) return
+        const w = pixiApp.editorNode.toWorld(vec(e.pageX, e.pageY), pixiApp.canvasSize())
+        prev.x = Math.round(w.x + freeDrag.grab.x)
+        prev.y = Math.round(w.y + freeDrag.grab.y)
+        freeDrag.moved = true
+        lastPreviewCell = { x: Math.floor(prev.x / 30), y: Math.floor(prev.y / 30) }
+        pixiApp.editorNode.updateObjectPreview()
+    }
+    const endFreeDrag = (): boolean => {
+        const d = freeDrag
+        freeDrag = null
+        return !!d && d.moved
+    }
+
     const swipeDown = (e: PointerEvent): boolean => {
         const paint = swipeActive()
         const marq = !paint && marqueeActive()
@@ -1096,6 +1123,7 @@
         bind:this={$pixiCanvas}
         on:pointerdown={(e) => {
             if (swipeDown(e)) return
+            if (startFreeDrag(e)) return
             pixiApp.draggingThresholdReached = false
             pixiApp.dragging = {
                 prevCamera: pixiApp.editorNode.cameraPos.clone(),
@@ -1162,10 +1190,14 @@
         on:pinchup={() => {
                 pixiApp.pinching = null
         }}
-        on:pointermove={swipeMove}
+        on:pointermove={(e) => {
+            swipeMove(e)
+            moveFreeDrag(e)
+        }}
         on:pointercancel={(e) => swipeEnd(e, true)}
         on:pointerup={(e) => {
             swipeEnd(e)
+            if (endFreeDrag()) return
             pixiApp.pinching = null
             pixiApp.mousePos = vec(e.pageX, e.pageY)
             if (swipeJustDrew) {
