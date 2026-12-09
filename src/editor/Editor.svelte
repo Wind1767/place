@@ -4097,6 +4097,7 @@
         bottom: calc(100% + 2 * var(--u)) !important;
         transform: translateX(-50%) !important;
         margin: 0 !important;
+        max-width: calc(100% - 420 * var(--u)) !important;
         --tab-size: calc(58 * var(--u));
     }
     /* Place / Delete use the same sprites (Place: green, Delete: red), text only is ours */
