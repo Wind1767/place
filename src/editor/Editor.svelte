@@ -760,6 +760,17 @@
         if (isFullscreen) (d.exitFullscreen || d.webkitExitFullscreen)?.call(d)
         else (fsEl().requestFullscreen || fsEl().webkitRequestFullscreen)?.call(fsEl())
     }
+    // swipe / rotate / free move / snap menu (bottom right, like Web Dashers' swipe button)
+    let freeMove = false
+    let snapOn = true
+    $: freeMoving = freeMove || !snapOn
+    const rotateTap = () => {
+        const o = pixiApp?.editorNode?.objectPreview
+        if (!o) return
+        o.transform(90, false, false, true)
+        pixiApp.editorNode.updateObjectPreview()
+        rev++
+    }
     let uiHidden = false
     $: if (typeof document !== "undefined") document.body.classList.toggle("ui_hidden", uiHidden)
     const deselectAll = () => {
@@ -1187,10 +1198,11 @@
                         pixiApp.editorNode.selectedObjectId
                     )
 
-                    let snapped = pixiApp.editorNode
-                        .toWorld(pixiApp.mousePos, pixiApp.canvasSize())
-                        .snapped(30)
-                        .plus(vec(15, 15))
+                    const worldPos = pixiApp.editorNode.toWorld(pixiApp.mousePos, pixiApp.canvasSize())
+                    // free move / snap off: the object follows the pointer to the pixel instead of the 30 unit grid
+                    let snapped = freeMoving
+                        ? vec(Math.round(worldPos.x), Math.round(worldPos.y))
+                        : worldPos.snapped(30).plus(vec(15, 15))
 
                     const editorNode = pixiApp.editorNode
                     const currentPreview = editorNode.objectPreview
@@ -2143,9 +2155,12 @@
                 {/if}
             </div>
 
-            {#if swipeAllowed}
-                <button class="wd_swipe invis_button wiggle_button" class:on={swipeOn} aria-label="Swipe" aria-pressed={swipeOn} on:click={toggleSwipe}><span class="wd_label">swipe</span></button>
-            {/if}
+            <div class="wd_modes">
+                <button class="wd_mode invis_button wiggle_button" class:on={swipeOn} class:off_state={!swipeAllowed} disabled={!swipeAllowed} title={swipeAllowed ? "Swipe: drag to select many objects" : "Swipe is not available for your account"} aria-pressed={swipeOn} on:click={toggleSwipe}><span class="wd_label">swipe</span></button>
+                <button class="wd_mode invis_button wiggle_button" class:off_state={!pixiApp?.editorNode?.objectPreview} title="Rotate the object 90 degrees" on:click={rotateTap}><span class="wd_label">rotate</span></button>
+                <button class="wd_mode invis_button wiggle_button" class:on={freeMove} title="Free move: place objects anywhere, not only on the grid" aria-pressed={freeMove} on:click={() => (freeMove = !freeMove)}><span class="wd_label">free<br />move</span></button>
+                <button class="wd_mode invis_button wiggle_button" class:on={snapOn} title="Snap to grid" aria-pressed={snapOn} on:click={() => (snapOn = !snapOn)}><span class="wd_label">snap</span></button>
+            </div>
             {#if pendingObjectCount > 0 && currentMenu != EditorMenu.Delete}
                 <button
                     class="cancel_pending invis_button wiggle_button"
@@ -4084,16 +4099,6 @@
         margin: 0 !important;
         --tab-size: calc(58 * var(--u));
     }
-    /* swipe: GJ_button_01 / 02 at scale 0.8, centre W/2 + 450 */
-    .wd_swipe {
-        position: absolute;
-        left: calc(50% + 418 * var(--u));
-        top: calc(68 * var(--u));
-        width: calc(64 * var(--u));
-        height: calc(64 * var(--u));
-    }
-    .wd_swipe { background: url(/wd/ui-graphics/sprites/GJ_button_01.png) center / 100% 100% no-repeat; }
-    .wd_swipe.on { background-image: url(/wd/ui-graphics/sprites/GJ_button_02.png); }
     /* Place / Delete use the same sprites (Place: green, Delete: red), text only is ours */
     .menu .place_button,
     .menu .delete_button {
@@ -4205,4 +4210,25 @@
         .fs_btn { display: flex; }
     }
     .tool_btn.dim, .wd_trash.dim { opacity: 0.5; }
+    .wd_modes {
+        position: absolute;
+        right: calc(8 * var(--u));
+        top: calc(34 * var(--u));
+        display: grid;
+        grid-template-columns: repeat(2, calc(56 * var(--u)));
+        grid-auto-rows: calc(56 * var(--u));
+        gap: calc(8 * var(--u));
+    }
+    .wd_mode {
+        width: 100%;
+        height: 100%;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: url(/wd/ui-graphics/sprites/GJ_button_01.png) center / 100% 100% no-repeat;
+    }
+    .wd_mode.on { background-image: url(/wd/ui-graphics/sprites/GJ_button_02.png); }
+    .wd_mode.off_state { opacity: 0.5; }
+    .wd_mode .wd_label { font-size: calc(14 * var(--u)); }
 </style>
