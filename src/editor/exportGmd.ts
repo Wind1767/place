@@ -41,6 +41,62 @@ export function buildHeader(channelStrings: string[]) {
     )
 }
 
+
+// ---- trigger parameters -> real Geometry Dash object keys ----
+// GDPlace packs a trigger's settings into startMode / startSpeed (the same tables as playtestRun.ts and
+// triggerInfo.ts). The game does not know those fields, so every trigger is written with its real keys.
+const PULSE_HEX = [0xffffff, 0xff0000, 0xff8000, 0xffff00, 0x00ff00, 0x00ffff, 0x0066ff, 0x8000ff, 0xff00ff, 0x000000]
+const PULSE_TIMES = [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4, 6, 8]
+const SPAWN_DELAYS = [0, 0.25, 0.5, 1, 2, 3, 4, 6, 8, 10]
+const COLOUR_FADES = [0, 0.5, 1, 2, 3, 5, 8, 10, 15, 20]
+const MOVE_DISTANCES = [30, 60, 150, 300, 600]
+const MOVE_TIMES = [0.25, 0.5, 1, 2, 4]
+const ALPHA_FADES = [0, 0.5, 1, 2, 4]
+const GD_GAMEMODE = [0, 1, 2, 3, 5, 6] // cube, ship, ball, ufo, robot, spider (GD's wave is 4)
+
+function triggerKeys(o: GDObject, spawnTargets: Set<number>): string {
+    const mode = o.startMode || 0
+    const sp = o.startSpeed || 0
+    let k = ""
+    switch (o.id) {
+        case 31: // Start Pos: game mode and speed
+            return `,kA2,${GD_GAMEMODE[mode] ?? 0},kA4,${sp}`
+        case 899: {
+            const [r, g, b] = rgb(o.mainColor.hex)
+            // colour channel 1000 = background, 1001 = ground
+            k = `,7,${r},8,${g},9,${b},10,${COLOUR_FADES[sp] ?? 0},23,${mode ? 1001 : 1000},35,1`
+            break
+        }
+        case 901: {
+            const d = MOVE_DISTANCES[Math.floor(sp / 4) % 5]
+            const dir = sp % 4 // up, down, left, right (y-up like the game)
+            const dx = dir === 2 ? -d : dir === 3 ? d : 0
+            const dy = dir === 0 ? d : dir === 1 ? -d : 0
+            k = `,28,${dx},29,${dy},10,${MOVE_TIMES[Math.floor(sp / 20) % 5]},51,${mode}`
+            break
+        }
+        case 1049:
+            k = `,51,${mode},56,${sp ? 1 : 0}`
+            break
+        case 1007:
+            k = `,35,${((sp % 11) / 10).toFixed(1)},10,${ALPHA_FADES[Math.floor(sp / 11) % 5]},51,${mode}`
+            break
+        case 1006: {
+            const c = PULSE_HEX[sp % 10]
+            k = `,7,${(c >> 16) & 255},8,${(c >> 8) & 255},9,${c & 255},45,0,46,0,47,${PULSE_TIMES[Math.floor(sp / 10) % 10]},52,1,51,${mode}`
+            break
+        }
+        case 1268:
+            k = `,51,${mode},63,${SPAWN_DELAYS[sp % 10]}`
+            break
+        default:
+            return ""
+    }
+    // a trigger whose own group is spawned by a Spawn trigger only runs when spawned (GD: "spawn triggered")
+    if (o.group && spawnTargets.has(o.group)) k += ",62,1,87,1"
+    return k
+}
+
 export async function exportLevel(format: "gdlvl" | "gmd") {
     const levelName = get(levelSettings).name
     // admin-only: the server checks the admin session
@@ -63,14 +119,18 @@ export async function exportLevel(format: "gdlvl" | "gmd") {
         return id
     }
 
-    const parts: string[] = []
+    const parsed: GDObject[] = []
     for (const s of objects) {
-        let o: GDObject
         try {
-            o = GDObject.fromDatabaseString(s)
+            parsed.push(GDObject.fromDatabaseString(s))
         } catch {
             continue
         }
+    }
+    const spawnTargets = new Set<number>(parsed.filter((o) => o.id === 1268 && o.startMode).map((o) => o.startMode))
+
+    const parts: string[] = []
+    for (const o of parsed) {
         if (!Number.isFinite(o.id) || !Number.isFinite(o.x) || !Number.isFinite(o.y)) continue
         let p = `1,${o.id},2,${o.x},3,${o.y}`
         if (o.flip) p += ",4,1"
@@ -81,6 +141,7 @@ export async function exportLevel(format: "gdlvl" | "gmd") {
         if (o.group) p += `,57,${o.group}`
         if (o.editorLayer) p += `,20,${o.editorLayer}`
         if (o.text) p += `,31,${b64url(new TextEncoder().encode(o.text))}`
+        p += triggerKeys(o, spawnTargets)
         p += `,21,${channelOf(o.mainColor)},22,${channelOf(o.detailColor)}`
         parts.push(p)
     }
