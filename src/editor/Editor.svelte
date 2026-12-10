@@ -351,6 +351,11 @@
     OBJECT_SETTINGS.forEach((x) => {
         if (!categoryList.includes(x.category)) categoryList.push(x.category)
     })
+    // the real GD row: no secret-coin tab ("orbs"), and the tabs in GD's order
+    const TAB_ORDER = ["blocks", "outlines", "slopes", "spikes", "wd_deco", "utilities", "portals", "grounddeco", "pixel", "deco", "pulsing", "sawblades", "particles"]
+    categoryList = categoryList
+        .filter((c) => c !== "orbs")
+        .sort((a, b) => (TAB_ORDER.indexOf(a) + 1 || 99) - (TAB_ORDER.indexOf(b) + 1 || 99))
 
     // admin-only objects (Start Pos, End trigger) are hidden from everybody else
     $: isAdminUser = !!$currentUserData?.data?.admin
