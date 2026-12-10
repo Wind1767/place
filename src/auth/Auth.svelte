@@ -580,7 +580,7 @@
         overflow: visible;
         border: 0;
         border-radius: 8px;
-        background: #2b2f3b;
+        background: #5b3220;
         color: #fff;
         text-align: center;
         font-family: Pusab, Cabin, sans-serif;

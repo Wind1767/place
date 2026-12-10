@@ -11,11 +11,11 @@
     export let w: number | null = null
     export let h: number | null = null
     export let noScroll = false
-    // Web Dashers popup frame (GJ_square67) for every window, like its Options popup
-    $: src = "/ui/panel/GJ_square67.png"
+    // Web Dashers popup frame (GJ_square67) for windows, GJ_square01 (brown) for the login popups
+    $: src = variant === "brown" ? "/ui/panel/GJ_square01.png" : "/ui/panel/GJ_square67.png"
     // solid colour under the sprite (same trick as GDBrowser): if a hairline gap ever appears between two slices, the
     // panel colour shows through instead of the page behind it
-    $: fill = "#3f4452"
+    $: fill = variant === "brown" ? "#995533" : "#3f4452"
 </script>
 
 <div

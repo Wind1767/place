@@ -244,7 +244,7 @@ html body .corner_btn { top: calc(2 * var(--u)); width: calc(76 * var(--u)); hei
 /* top-left row after the trash button: music, update log, admin */
 html body .corner_btn.left:not(.keep) { left: calc(92 * var(--u) + var(--row, 0) * 80 * var(--u)); }
 /* top-right: settings in WD's pause slot, profile in WD's settings slot */
-html body .corner_btn.right { right: calc(2 * var(--u) + var(--col, 0) * 87 * var(--u)); }
+html body .corner_btn.right { right: calc(8 * var(--u) + var(--col, 0) * 87 * var(--u)); }
 /* playtest buttons: WD column at (48, H/2 - 110) and the stop button 90 units right of it */
-html body .corner_btn.left.keep { left: calc(10 * var(--u)); top: calc(172 * var(--u)); width: calc(83.6 * var(--u)); height: calc(87 * var(--u)); }
-html body .corner_btn.left.keep.second { left: calc(100 * var(--u)); }
+html body .corner_btn.left.keep { left: calc(8 * var(--u)); top: calc(172 * var(--u)); width: calc(83.6 * var(--u)); height: calc(87 * var(--u)); }
+html body .corner_btn.left.keep.second { left: calc(98 * var(--u)); }

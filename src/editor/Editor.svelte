@@ -4087,7 +4087,7 @@
     /* page arrows at W/2 +- 330, scale 0.7 of 65x80 */
     .menu .page_arrow {
         position: absolute;
-        top: calc(100 * var(--u) - 28 * var(--u));
+        top: calc(108 * var(--u) - 28 * var(--u));
         width: calc(45.5 * var(--u));
         height: calc(56 * var(--u));
         transform: none;
@@ -4207,10 +4207,10 @@
         grid-column: auto;
     }
     .tool_col .tool_btn img { width: 100%; height: 100%; object-fit: contain; }
-    .tool_col .tool_btn:nth-of-type(1) { right: calc(13 * var(--u)); top: calc(85 * var(--u)); }
-    .tool_col .tool_btn:nth-of-type(2) { right: calc(88 * var(--u)); top: calc(160 * var(--u)); }
-    .tool_col .tool_btn:nth-of-type(3) { right: calc(13 * var(--u)); top: calc(160 * var(--u)); }
-    .tool_col .tool_btn:nth-of-type(4) { right: calc(13 * var(--u)); top: calc(235 * var(--u)); }
+    .tool_col .tool_btn:nth-of-type(1) { right: calc(8 * var(--u)); top: calc(85 * var(--u)); }
+    .tool_col .tool_btn:nth-of-type(2) { right: calc(83 * var(--u)); top: calc(160 * var(--u)); }
+    .tool_col .tool_btn:nth-of-type(3) { right: calc(8 * var(--u)); top: calc(160 * var(--u)); }
+    .tool_col .tool_btn:nth-of-type(4) { right: calc(8 * var(--u)); top: calc(235 * var(--u)); }
     .layer_selector {
         right: calc(123 * var(--u) - 110 * var(--u)) !important;
         bottom: auto !important;
@@ -4232,9 +4232,9 @@
         padding: 0;
     }
     .zoom_col .zoom_btn img { width: 100%; height: 100%; object-fit: contain; }
-    .zoom_col .zoom_btn:nth-child(1) { left: calc(14 * var(--u)); top: calc(264 * var(--u)); }
-    .zoom_col .zoom_btn:nth-child(2) { left: calc(14 * var(--u)); top: calc(339 * var(--u)); }
-    .zoom_col .zoom_btn:nth-child(3) { left: calc(94 * var(--u)); top: calc(264 * var(--u)); }
+    .zoom_col .zoom_btn:nth-child(1) { left: calc(16 * var(--u)); top: calc(264 * var(--u)); }
+    .zoom_col .zoom_btn:nth-child(2) { left: calc(16 * var(--u)); top: calc(339 * var(--u)); }
+    .zoom_col .zoom_btn:nth-child(3) { left: calc(96 * var(--u)); top: calc(264 * var(--u)); }
     .zoom_col .zoom_btn:nth-child(4) { left: calc(94 * var(--u)); top: calc(339 * var(--u)); }
     /* top bar: trash at (50, 40) */
     .wd_trash {
