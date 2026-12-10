@@ -4085,6 +4085,7 @@
         padding: 0 !important;
         background: rgba(0, 0, 0, 0.75);
     }
+    :global(body.playtesting) .menu, :global(body.playtesting) .tray_wrap { display: none !important; }
     /* separators (edit_vLine_001 from the sheet) */
     .menu::before,
     .menu::after {

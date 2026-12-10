@@ -222,7 +222,16 @@ body.playtesting .obj_info,
 body.playtesting .livestream_link,
 body.playtesting .scrubber,
 body.playtesting .username_display,
-body.playtesting .corner_btn:not(.keep) {
+body.playtesting .corner_btn:not(.keep),
+body.playtesting .menu,
+body.playtesting .tool_btn,
+body.playtesting .zoom_btn,
+body.playtesting .wd_trash,
+body.playtesting .top_tools,
+body.playtesting .fs_btn,
+body.playtesting .place_button,
+body.playtesting .cancel_pending,
+body.playtesting .layer_selector {
     display: none !important;
 }
 

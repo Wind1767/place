@@ -914,7 +914,7 @@ export class Playtest {
 			b.s.x += b.vx * dt
 			b.s.y += b.vy * dt
 			b.s.rotation += b.spin * dt
-			b.s.alpha = 1 - t * t
+			b.s.alpha = 1 - t
 			b.s.scale.set(b.s0 * (1 + (b.endScale - 1) * t))
 		}
 		for (let i = this.booms.length - 1; i >= 0; i--) {
@@ -930,37 +930,41 @@ export class Playtest {
 		}
 	}
 
+	// Particle numbers are Web Dashers' own (player.js _initParticles), halved because a Web Dashers block is 60 units and
+	// ours is 30: 16px "square" sprite at scale 0.5 -> 4 units, speeds 110-190 -> 55-95, gravity 600 -> 300, a spawn every 1/30 s.
+	private static readonly WD_K = 0.5
 	private trail(dt: number) {
 		if (this.dead > 0) return
 		if (this.onGround && !this.wasGround) this.puff(4) // landing
 		this.wasGround = this.onGround
 		this.trailAcc += dt
-		const moving = Math.abs(this.vx) > 1 || !this.onGround || this.mode === "ship"
-		while (this.trailAcc > 0.02) {
-			this.trailAcc -= 0.02
-			if (!moving) continue
+		const K = Playtest.WD_K
+		while (this.trailAcc > 1 / 30) {
+			this.trailAcc -= 1 / 30
 			const k = this.mini ? 0.6 : 1
 			const back = -this.facing
-			const jitter = (Math.random() - 0.5) * 10 * k
+			const life = 0.15 + Math.random() * 0.3
 			if (this.mode === "ship" || this.mode === "ufo") {
-				// exhaust: orange core + coloured sparks, shrinking while they drift back
-				this.bit(this.x + back * 20 * k, this.y - 5 * this.gdir * k + jitter, back * (90 + Math.random() * 40), jitter * 3, 14 * k, 0.35, 0xffa000, 0, 0, 0, 0.1)
-				if (Math.random() < 0.5) this.bit(this.x + back * 18 * k, this.y - 5 * this.gdir * k, back * 120, jitter * 5, 8 * k, 0.3, P1, 0, 0, 0, 0.1)
+				// flying exhaust: 22-38 speed, orange -> red, same 8px square
+				const a = ((225 + Math.random() * 90) * Math.PI) / 180
+				const v = (22 + Math.random() * 16) * K
+				this.bit(this.x + back * 12 * k, this.y - 5 * this.gdir * k, Math.cos(a) * v, -Math.sin(a) * v * this.gdir, 8 * K, life, Math.random() < 0.5 ? 0xff8000 : 0xff3000, 0, 0, -300 * this.gdir, 0)
 			} else if (this.onGround && this.mode !== "ball") {
-				// dust kicked up by the feet: drifts up, slows down, shrinks
-				this.bit(this.x + back * 10 * k, this.y - this.gdir * (this.half - 2), back * (30 + Math.random() * 40), this.gdir * (20 + Math.random() * 30), 11 * k, 0.45, P1, 0, 0, this.gdir * -40, 0.1)
-			} else if (!this.onGround) {
-				this.bit(this.x + back * 8 * k, this.y + jitter, back * 20, 0, 12 * k, 0.35, P1, 0, 0, 0, 0.1)
+				// feet dust: up and a little sideways, falling back under gravity
+				const a = ((225 + Math.random() * 90) * Math.PI) / 180
+				const v = (110 + Math.random() * 80) * K
+				this.bit(this.x + back * 10 * k, this.y - this.gdir * (this.half - 2), Math.cos(a) * v, -Math.sin(a) * v * this.gdir, 8 * K, life, P1, 0, 0, -600 * K * this.gdir, 0)
 			}
 		}
 	}
 
-	/** puff of dust when the cube leaves or touches the floor */
+	/** landing burst: 250-350 speed, 210-330 degrees, 10px squares, gravity 1000 (scaled like the rest) */
 	private puff(n: number) {
-		const k = this.mini ? 0.6 : 1
-		for (let i = 0; i < n; i++) {
-			const dir = i % 2 ? 1 : -1
-			this.bit(this.x + dir * 6 * k, this.y - this.gdir * (this.half - 2), dir * (40 + Math.random() * 90), this.gdir * (10 + Math.random() * 40), 12 * k, 0.4 + Math.random() * 0.2, P1, 0, 0, this.gdir * -60, 0.1)
+		const K = Playtest.WD_K
+		for (let i = 0; i < n * 3; i++) {
+			const a = ((210 + Math.random() * 120) * Math.PI) / 180
+			const v = (250 + Math.random() * 100) * K
+			this.bit(this.x, this.y - this.gdir * (this.half - 2), Math.cos(a) * v, -Math.sin(a) * v * this.gdir, 10 * K, 0.05 + Math.random() * 0.55, P1, 0, 0, -1000 * K * this.gdir, 0)
 		}
 	}
 
@@ -968,7 +972,7 @@ export class Playtest {
 		if (!this.fx) return
 		const s = new PIXI.Sprite(PIXI.Texture.from(`/gd/fx/${(BOOM as any)[0].f}`))
 		s.anchor.set(0.5)
-		s.scale.set(0.5, -0.5)
+		s.scale.set(0.3, -0.3)
 		s.tint = P1
 		s.blendMode = PIXI.BLEND_MODES.ADD
 		s.position.set(this.x, this.y)
@@ -977,13 +981,13 @@ export class Playtest {
 		// radial burst of round particles, like the GD death explosion: fast, slowed by drag, shrinking away
 		for (let i = 0; i < 26; i++) {
 			const a = (i / 26) * Math.PI * 2 + Math.random() * 0.4
-			const v = 160 + Math.random() * 340
-			this.bit(this.x, this.y, Math.cos(a) * v, Math.sin(a) * v, 14 + Math.random() * 14, 0.5 + Math.random() * 0.4, i % 3 ? P1 : P2, 0, 0, 0, 0.05)
+			const v = 80 + Math.random() * 170
+			this.bit(this.x, this.y, Math.cos(a) * v, Math.sin(a) * v, 7 + Math.random() * 7, 0.5 + Math.random() * 0.4, i % 3 ? P1 : P2, 0, 0, 0, 0.05)
 		}
 		for (let i = 0; i < 10; i++) {
 			const a = Math.random() * Math.PI * 2
-			const v = 60 + Math.random() * 120
-			this.bit(this.x, this.y, Math.cos(a) * v, Math.sin(a) * v, 30 + Math.random() * 20, 0.35, 0xffffff, 0, 0, 0, 0.2)
+			const v = 30 + Math.random() * 60
+			this.bit(this.x, this.y, Math.cos(a) * v, Math.sin(a) * v, 14 + Math.random() * 10, 0.35, 0xffffff, 0, 0, 0, 0.2)
 		}
 	}
 
