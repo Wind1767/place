@@ -71,6 +71,8 @@ export class EditorNode extends PIXI.Container {
     public objectPreview: GDObject | null = null
     public objectPreviewNode: ObjectNode | null = null
     public pendingObjects: GDObject[] = []
+    // objects taken back by undo, newest last; any new staging clears it
+    private redoStack: GDObject[] = []
     public pendingObjectNodes: ObjectNode[] = []
     // how many objects can be staged before pressing Place (swipe players get more)
     public maxPending: number = 99
@@ -307,6 +309,12 @@ export class EditorNode extends PIXI.Container {
                 `You can stage up to ${this.maxPending + 1} objects per placement`
             )
         }
+        this.redoStack = []
+        this.addStaged(obj)
+        if (redraw) this.redrawPendingBoxes()
+    }
+
+    private addStaged(obj: GDObject) {
         const copy = obj.clone()
         this.pendingObjects.push(copy)
 
@@ -318,7 +326,33 @@ export class EditorNode extends PIXI.Container {
         node.detailSprite().alpha = 1
         this.pendingObjectNodes.push(node)
         this.addChild(node)
-        if (redraw) this.redrawPendingBoxes()
+    }
+
+    canUndo(): boolean {
+        return this.pendingObjects.length > 0
+    }
+
+    canRedo(): boolean {
+        return this.redoStack.length > 0
+    }
+
+    // take back the last staged object
+    undoPending(): boolean {
+        const obj = this.pendingObjects.pop()
+        const node = this.pendingObjectNodes.pop()
+        if (!obj || !node) return false
+        node.destroy({ children: true })
+        this.redoStack.push(obj)
+        this.redrawPendingBoxes()
+        return true
+    }
+
+    redoPending(): boolean {
+        const obj = this.redoStack.pop()
+        if (!obj) return false
+        this.addStaged(obj)
+        this.redrawPendingBoxes()
+        return true
     }
 
     redrawPendingBoxes() {
@@ -337,6 +371,7 @@ export class EditorNode extends PIXI.Container {
         }
         this.pendingObjectNodes = []
         this.pendingObjects = []
+        this.redoStack = []
         this.redrawPendingBoxes()
     }
 
@@ -344,6 +379,7 @@ export class EditorNode extends PIXI.Container {
     shiftPendingObjects(n: number) {
         const nodes = this.pendingObjectNodes.splice(0, n)
         this.pendingObjects.splice(0, n)
+        this.redoStack = []
         for (const node of nodes) node.destroy({ children: true })
         this.redrawPendingBoxes()
     }

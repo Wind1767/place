@@ -998,6 +998,40 @@
         pendingObjectCount = n.pendingObjects.length
     }
 
+    // Undo / Redo (from the GD Level Viewer editor): takes back / restores staged objects before Place
+    const undoStaged = () => {
+        const n = pixiApp?.editorNode
+        if (!n) return
+        if (n.undoPending()) pendingObjectCount = n.pendingObjects.length
+        rev++
+    }
+    const redoStaged = () => {
+        const n = pixiApp?.editorNode
+        if (!n) return
+        if (n.pendingObjects.length >= n.maxPending + 1) return
+        if (n.redoPending()) pendingObjectCount = n.pendingObjects.length
+        rev++
+    }
+    // arrow keys nudge the object you are holding: one block, or one pixel with Shift
+    const nudgePreview = (dx: number, dy: number, fine: boolean) => {
+        const n = pixiApp?.editorNode
+        const o = n?.objectPreview
+        if (!n || !o) return false
+        const step = fine ? 1 : 30
+        o.x += dx * step
+        o.y += dy * step
+        lastPreviewCell = { x: Math.floor(o.x / 30), y: Math.floor(o.y / 30) }
+        n.updateObjectPreview()
+        rev++
+        return true
+    }
+
+    const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
+    const nudgeKey = (e: KeyboardEvent): boolean => {
+        const a = ARROWS[e.key]
+        return !!a && nudgePreview(a[0], a[1], e.shiftKey)
+    }
+
     const doDelete = () => {
         const n = pixiApp?.editorNode
         if (!n || deleteTimeLeft != 0 || deleteButtonDisabled) return
@@ -1065,8 +1099,15 @@
                 ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName))
         )
             return
+        if ((e.ctrlKey || e.metaKey) && $canEdit && pixiApp?.editorNode) {
+            const k = e.key.toLowerCase()
+            if (k === "z" && !e.shiftKey) { e.preventDefault(); undoStaged(); return }
+            if (k === "y" || (k === "z" && e.shiftKey)) { e.preventDefault(); redoStaged(); return }
+            if (k === "d") { e.preventDefault(); duplicateObject(); return }
+        }
         if (e.ctrlKey || e.metaKey) return
         if ($canEdit && pixiApp?.editorNode) {
+            if (nudgeKey(e)) { e.preventDefault(); return }
             if (e.code == "Digit1") {
                 e.preventDefault()
                 switchMenu(EditorMenu.Build)
@@ -1522,6 +1563,12 @@
             </button>
             <button class="zoom_btn invis_button wiggle_button" aria-label="View" title="Hide / show the build menu" on:click={() => (viewMode = !viewMode)}>
                 <img draggable="false" src={"/gd/editor/btn/viewBtn" + (viewMode ? "On" : "Off") + ".png"} alt="" />
+            </button>
+            <button class="zoom_btn invis_button wiggle_button" class:dim={pendingObjectCount === 0} aria-label="Undo" title="Undo (Ctrl+Z): take back the last staged object" on:click={undoStaged}>
+                <img draggable="false" src="/gd/editor/btn/GJ_undoBtn_001.png" alt="" />
+            </button>
+            <button class="zoom_btn invis_button wiggle_button" aria-label="Redo" title="Redo (Ctrl+Y)" on:click={redoStaged}>
+                <img draggable="false" src="/gd/editor/btn/GJ_redoBtn_001.png" alt="" />
             </button>
             <button class="zoom_btn wd_square invis_button wiggle_button" class:tool_on={$settings_writable.freeMode?.enabled} aria-label="Free Mode" aria-pressed={!!$settings_writable.freeMode?.enabled} title="Free Mode: steer every gamemode freely in the playtest" on:click={toggleFreeMode}>
                 <span class="wd_label">Free<br />Mode</span>
@@ -4172,6 +4219,19 @@
         font-size: calc(22 * var(--u)) !important;
     }
     .menu .delete_button { background-image: url(/wd/ui-graphics/sprites/GJ_button_06.png) !important; }
+    /* staged-objects Cancel sits left of Place */
+    .cancel_pending {
+        position: fixed !important;
+        right: calc(142 * var(--u)) !important;
+        left: auto !important;
+        top: calc(318 * var(--u)) !important;
+        bottom: auto !important;
+        width: calc(126 * var(--u)) !important;
+        height: calc(52 * var(--u)) !important;
+        font-size: calc(18 * var(--u)) !important;
+        white-space: nowrap;
+        z-index: 16;
+    }
     .menu .place_button::before { display: none !important; }
     .wd_label {
         font-family: Pusab, Helvetica, sans-serif;
@@ -4235,7 +4295,9 @@
     .zoom_col .zoom_btn:nth-child(1) { left: calc(16 * var(--u)); top: calc(264 * var(--u)); }
     .zoom_col .zoom_btn:nth-child(2) { left: calc(16 * var(--u)); top: calc(339 * var(--u)); }
     .zoom_col .zoom_btn:nth-child(3) { left: calc(96 * var(--u)); top: calc(264 * var(--u)); }
-    .zoom_col .zoom_btn:nth-child(4) { left: calc(94 * var(--u)); top: calc(339 * var(--u)); }
+    .zoom_col .zoom_btn:nth-child(4) { left: calc(176 * var(--u)); top: calc(264 * var(--u)); }
+    .zoom_col .zoom_btn:nth-child(5) { left: calc(176 * var(--u)); top: calc(339 * var(--u)); }
+    .zoom_col .zoom_btn:nth-child(6) { left: calc(96 * var(--u)); top: calc(339 * var(--u)); }
     /* top bar: trash at (50, 40) */
     .wd_trash {
         position: fixed;
