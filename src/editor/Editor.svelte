@@ -59,6 +59,7 @@
     import { ready as stateReady, levelSize, reloadHook } from "../backend/state"
     import { clamp } from "../utils/math"
     import MapScrubber from "../ui/MapScrubber.svelte"
+    import TriggerPopup from "../ui/TriggerPopup.svelte"
     import StartPosPopup from "../ui/StartPosPopup.svelte"
     import GDButton from "../ui/GDButton.svelte"
     import LevelSettingsPopup from "../ui/LevelSettingsPopup.svelte"
@@ -246,6 +247,7 @@
     const previewId = (_rev: number, _sel: number) => pixiApp?.editorNode?.objectPreview?.id
     $: startPosSelected = previewId(rev, selId) === 31
     $: textSelected = previewId(rev, selId) === 914
+    $: triggerSelected = OBJECT_SETTINGS.find((x) => x.id === previewId(rev, selId))?.category === "triggers"
     // editor layers (0-5): the layer new objects go on, and which layer is shown at full strength (-1 = all)
     const previewLayer = (_rev: number) => pixiApp?.editorNode?.objectPreview?.editorLayer
     let viewLayer = -1
@@ -296,6 +298,7 @@
     }
     let timelineOpen = false // the Timeline popup (events of the level, left to right)
     let levelSettingsOpen = false // the Level settings popup (admins)
+    let triggerOpen = false // the options popup of the trigger that is about to be placed
     let startPosOpen = false // the Start Pos popup (gamemode + speed buttons)
     // ---- GD-style Transform tab ----
     let moveStep = 30
@@ -2076,6 +2079,11 @@
                                         <GDButton color="purple" label="Level settings" textSize={22} on:click={() => (levelSettingsOpen = true)} />
                                     </div>
                                 {/if}
+                                {#if triggerSelected}
+                                    <div class="start_pos_open">
+                                        <GDButton color="purple" label="Trigger" textSize={22} on:click={() => (triggerOpen = true)} />
+                                    </div>
+                                {/if}
                                 {#if startPosSelected}
                                     <div class="start_pos_open">
                                         <GDButton color="purple" label="Start Pos" textSize={22} on:click={() => (startPosOpen = true)} />
@@ -2316,6 +2324,21 @@
     {/if}
     {#if levelSettingsOpen && isAdminUser}
         <LevelSettingsPopup on:close={() => (levelSettingsOpen = false)} />
+    {/if}
+    {#if triggerOpen && triggerSelected && pixiApp.editorNode?.objectPreview}
+        <TriggerPopup
+            id={pixiApp.editorNode.objectPreview.id}
+            mode={pixiApp.editorNode.objectPreview.startMode}
+            speed={pixiApp.editorNode.objectPreview.startSpeed}
+            on:change={(e) => {
+                const o = pixiApp.editorNode.objectPreview
+                if (!o) return
+                o.startMode = e.detail.mode
+                o.startSpeed = e.detail.speed
+                pixiApp.editorNode.updateObjectPreview()
+            }}
+            on:close={() => (triggerOpen = false)}
+        />
     {/if}
     {#if startPosOpen && pixiApp.editorNode?.objectPreview?.id === 31}
         <StartPosPopup
