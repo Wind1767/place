@@ -352,7 +352,7 @@
         if (!categoryList.includes(x.category)) categoryList.push(x.category)
     })
     // the real GD row: no secret-coin tab ("orbs"), and the tabs in GD's order
-    const TAB_ORDER = ["blocks", "outlines", "slopes", "spikes", "wd_deco", "utilities", "portals", "grounddeco", "pixel", "deco", "pulsing", "sawblades", "particles"]
+    const TAB_ORDER = ["blocks", "outlines", "slopes", "spikes", "wd_deco", "utilities", "portals", "grounddeco", "pixel", "deco", "pulsing", "sawblades", "particles", "triggers"]
     categoryList = categoryList
         .filter((c) => c !== "orbs")
         .sort((a, b) => (TAB_ORDER.indexOf(a) + 1 || 99) - (TAB_ORDER.indexOf(b) + 1 || 99))
@@ -360,6 +360,8 @@
     // admin-only objects (Start Pos, End trigger) are hidden from everybody else
     $: isAdminUser = !!$currentUserData?.data?.admin
     $: menuObjects = OBJECT_SETTINGS.filter((x) => !x.adminOnly || isAdminUser)
+    // tabs with nothing to show (Triggers for non-admins) are hidden
+    $: tabList = categoryList.filter((c) => menuObjects.some((x) => x.category === c))
 
     let lastPlaced = 0
     let lastDeleted = 0
@@ -1798,9 +1800,9 @@
                 {#if currentMenu == EditorMenu.Build}
                     <div
                         class="tabs"
-                        style="--tab-n: {categoryList.length}"
+                        style="--tab-n: {tabList.length}"
                     >
-                        {#each categoryList as objectTab}
+                        {#each tabList as objectTab}
                             <button
                                 class="obj_tab_button tab_button invis_button {currentObjectTab == objectTab ? 'active' : ''}"
                                 aria-label={objectTab}
