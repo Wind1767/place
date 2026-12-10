@@ -1555,7 +1555,7 @@
     {/if}
 
     {#if $canEdit && !settings.hideMenu.enabled}
-        <div class="menu" style="--cell: {trayCell}px; --rows: {trayRows}">
+        <div class="menu" style="--rows: {trayRows}">
             <div
                 class="side_panel menu_panel"
                 class:gd_grid={!mobileScreen}
@@ -1694,7 +1694,7 @@
                 {#if currentMenu == EditorMenu.Build}
                     <div
                         class="tabs"
-                        style="--tab-size: {tabSize}px; --tab-n: {categoryList.length}"
+                        style="--tab-n: {categoryList.length}"
                     >
                         {#each categoryList as objectTab}
                             <button
@@ -1733,7 +1733,7 @@
                         <div
                             class="tray"
                             bind:clientHeight={trayH}
-                            style="--cell: {trayCell}px; --rows: {trayRows}"
+                            style="--rows: {trayRows}"
                         >
                         <div class="objects_grid" id="objects_list">
                             <div class="obj_buttons_container grid_padding">
@@ -4121,6 +4121,28 @@
         width: auto;
     }
     /* category strip sits right above the bar (WD: 218 units from the bottom) */
+    .menu .side_panel { min-width: 0 !important; min-height: 0 !important; }
+    /* mobile Build / Edit / Delete switcher: one button in the first Build/Edit slot, sized in units like the rest */
+    .menu .portrait_button_container {
+        display: block !important;
+        position: absolute !important;
+        left: calc(50% - 565.4 * var(--u));
+        top: calc(5.3 * var(--u));
+        width: calc(89.7 * var(--u));
+        height: calc(89.7 * var(--u));
+    }
+    .menu .portrait_button_container .portrait_button {
+        position: absolute !important;
+        inset: 0;
+        width: 100% !important;
+        height: 100% !important;
+        padding: 0 !important;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .menu .dots { position: absolute; left: calc(50% - 565.4 * var(--u)); top: calc(98 * var(--u)); width: calc(89.7 * var(--u)); justify-content: center; margin: 0; }
+    .menu .portrait_button_container .side_panel_button_icon { width: 70% !important; height: auto; }
     .menu .tabs {
         position: absolute !important;
         left: 50% !important;
@@ -4140,6 +4162,8 @@
         left: auto !important;
         top: calc(318 * var(--u)) !important;
         width: calc(126 * var(--u)) !important;
+        min-width: 0 !important;
+        max-width: none !important;
         height: calc(52 * var(--u)) !important;
         background: url(/wd/ui-graphics/sprites/GJ_button_01.png) center / 100% 100% no-repeat !important;
         border: 0 !important;
