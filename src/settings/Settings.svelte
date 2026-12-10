@@ -126,6 +126,7 @@
         pointer-events: auto;
     }
     .overlay {
+        --ui-zoom: 0.75; /* the window already scales with the screen (--g) */
         position: fixed;
         inset: 0;
         width: 100%;

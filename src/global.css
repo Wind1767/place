@@ -110,6 +110,17 @@ height: 100%;
         --ui-zoom: 0.75;
     }
 }
+/* short landscape phones: popups would otherwise be taller than the screen */
+@media (max-height: 420px) {
+    :root {
+        --ui-zoom: 0.5;
+    }
+}
+@media (max-height: 300px) {
+    :root {
+        --ui-zoom: 0.38;
+    }
+}
 
 /* no blue flash / focus ring when clicking or tapping things */
 * {
