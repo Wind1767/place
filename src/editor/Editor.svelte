@@ -4184,11 +4184,13 @@
         left: 50% !important;
         right: auto !important;
         top: auto !important;
-        bottom: calc(100% + 2 * var(--u)) !important;
+        bottom: 100% !important;
         transform: translateX(-50%) !important;
         margin: 0 !important;
         max-width: calc(100% - 420 * var(--u)) !important;
-        --tab-size: calc(58 * var(--u));
+        gap: 0 !important;
+        /* every category fits in one row, like GD: shrink the tabs instead of scrolling */
+        --tab-size: calc(min(58 * var(--u), (100vw - 420 * var(--u)) / (1.6 * var(--tab-n, 9))));
     }
     /* Place / Delete use the same sprites (Place: green, Delete: red), text only is ours */
     .menu .place_button,
