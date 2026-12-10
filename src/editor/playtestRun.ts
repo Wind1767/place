@@ -351,7 +351,7 @@ export class Playtest {
 			this.poseRig(0)
 		}
 		if (mode === "cube") (part("cube_1", G), part("cube_2", C))
-		else if (mode === "ship") (part("cube_1", G, 3, 7, 0.27), part("cube_2", C, 3, 7, 0.27), part("ship_1", G, 0, -3))
+		else if (mode === "ship") (part("cube_1", G, 2, 6, 0.25), part("cube_2", C, 2, 6, 0.25), part("jet_1", G, 0, -1, 0.2), part("jet_2", C, 0, -1, 0.2))
 		else if (mode === "ball") (part("ball_1", G, 0, 0, 0.43), part("ball_2", C, 0, 0, 0.43)) // 71px art -> 30 units, like the hitbox
 		else if (mode === "ufo") {
 			// the little cube sits BEHIND the saucer (a bit lower), the glass dome goes over everything
@@ -620,8 +620,7 @@ export class Playtest {
 		this.updateGroups(dt)
 		if (this.gOff.size || this.gHidden.size || this.gAlpha.size || this.gPulse.size || this.gDirty) this.applyGroups()
 		let dirIn = (this.right ? 1 : 0) - (this.left ? 1 : 0)
-		// the cube always walks with A / D; the other gamemodes run forward on their own like in Geometry Dash, unless Free Mode is on
-		if (this.mode !== "cube" && this.mode !== "spider" && !settings.freeMode?.enabled) dirIn = 1
+		// every gamemode moves only with A / D
 		if (dirIn) this.facing = dirIn
 		this.vx = dirIn * this.speed
 		if (this.dash > 0) {
