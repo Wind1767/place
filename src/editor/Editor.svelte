@@ -810,6 +810,15 @@
     }
 
     const toggleSwipe = () => {
+        if (!swipeAllowed) {
+            toast.push(
+                $currentUserData?.data?.banned
+                    ? "Swipe is not available while you are banned."
+                    : "Swipe is available once your place timer has finished. Try again in a moment.",
+                toastErrorTheme
+            )
+            return
+        }
         swipeOn = !swipeOn
         toast.push(
             swipeOn
@@ -1030,6 +1039,22 @@
     const nudgeKey = (e: KeyboardEvent): boolean => {
         const a = ARROWS[e.key]
         return !!a && nudgePreview(a[0], a[1], e.shiftKey)
+    }
+
+    // the trash button in the top corner is the only Delete action (like the real editor): it deletes the selection
+    const trashTap = () => {
+        const n = pixiApp?.editorNode
+        if (!n) return
+        if (deleteTimeLeft > 0) {
+            toast.push(`You can delete again in ${new Date(deleteTimeLeft * 1000).toISOString().substring(14, 19)}`, toastErrorTheme)
+            return
+        }
+        if (n.selectedObjectNode == null && n.multiCount() === 0) {
+            if (currentMenu !== EditorMenu.Delete) switchMenu(EditorMenu.Delete)
+            toast.push("Select the objects you want to delete (tap them, or turn Swipe on and drag), then press the trash button.")
+            return
+        }
+        doDelete()
     }
 
     const doDelete = () => {
@@ -1542,7 +1567,7 @@
 
     {#if $appReady && $canEdit && !settings.hideMenu.enabled}
         <!-- small zoom buttons in the left column, right under the playtest button (row 3 / 4 like the playtest button) -->
-        <button class="wd_trash invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Delete" title="Delete objects" on:click={() => switchMenu(EditorMenu.Delete)}>
+        <button class="wd_trash invis_button wiggle_button" class:dim={(selId === 0 && multiCount === 0) || deleteTimeLeft > 0} aria-label="Delete" title="Delete the selected objects" on:click={trashTap}>
             <img draggable="false" src="/wd/frames/GJ_GameSheet03/GJ_trashBtn_001.png" alt="" />
         </button>
         {#if canFullscreen}
@@ -1561,7 +1586,7 @@
             <button class="zoom_btn invis_button wiggle_button" aria-label="Zoom out" on:click={() => zoomBy(-6)}>
                 <img draggable="false" src="/gd/editor/btn/GJ_zoomOutBtn_001.png" alt="" />
             </button>
-            <button class="zoom_btn invis_button wiggle_button" aria-label="View" title="Hide / show the build menu" on:click={() => (viewMode = !viewMode)}>
+            <button class="zoom_btn invis_button wiggle_button" aria-label="View" style:display={viewMode ? "" : "none"} title="Show the build menu again" on:click={() => (viewMode = !viewMode)}>
                 <img draggable="false" src={"/gd/editor/btn/viewBtn" + (viewMode ? "On" : "Off") + ".png"} alt="" />
             </button>
             <button class="zoom_btn invis_button wiggle_button" class:dim={pendingObjectCount === 0} aria-label="Undo" title="Undo (Ctrl+Z): take back the last staged object" on:click={undoStaged}>
@@ -1733,6 +1758,14 @@
                                 style:background={gradientFunc(1 - deleteTimeLeft / deleteTimerMax)}
                             />
                         {/if}
+                    </button>
+                    <button
+                        class="gd_tab wiggle_button"
+                        class:active={viewMode}
+                        title="View: hide the build menu to look at the whole level (the eye button on the left brings it back)"
+                        on:click={() => (viewMode = !viewMode)}
+                    >
+                        <img draggable="false" src={"/gd/editor/btn/viewBtn" + (viewMode ? "On" : "Off") + ".png"} alt="View" class="gd_tab_icon" />
                     </button>
                 {/if}
             </div>
@@ -2235,7 +2268,7 @@
             </div>
 
             <div class="wd_modes">
-                <button class="wd_mode invis_button wiggle_button" class:on={swipeOn} class:off_state={!swipeAllowed} disabled={!swipeAllowed} title={swipeAllowed ? "Swipe: drag to select many objects" : "Swipe is not available for your account"} aria-pressed={swipeOn} on:click={toggleSwipe}><span class="wd_label">swipe</span></button>
+                <button class="wd_mode invis_button wiggle_button" class:on={swipeOn} class:off_state={!swipeAllowed} title={swipeAllowed ? "Swipe: drag to select many objects" : "Swipe is not available for your account"} aria-pressed={swipeOn} on:click={toggleSwipe}><span class="wd_label">swipe</span></button>
                 <button class="wd_mode invis_button wiggle_button" class:off_state={!pixiApp?.editorNode?.objectPreview} title="Rotate the object 90 degrees" on:click={rotateTap}><span class="wd_label">rotate</span></button>
                 <button class="wd_mode invis_button wiggle_button" class:on={freeMove} title="Free move: place objects anywhere, not only on the grid" aria-pressed={freeMove} on:click={() => (freeMove = !freeMove)}><span class="wd_label">free<br />move</span></button>
                 <button class="wd_mode invis_button wiggle_button" class:on={snapOn} title="Snap to grid" aria-pressed={snapOn} on:click={() => (snapOn = !snapOn)}><span class="wd_label">snap</span></button>
@@ -2276,33 +2309,6 @@
                             : 'var(--timer-font)'} !important;transition: ease-in-out 0.4s; text-align: center"
                     >
                         {new Date(placeTimeLeft * 1000)
-                            .toISOString()
-                            .substring(14, 19)}
-                    </div>
-                </button>
-            {:else}
-                <button
-                    class="delete_button invis_button wiggle_button"
-                    disabled={deleteButtonDisabled || deleteTimeLeft > 0}
-                    on:click={doDelete}
-                >
-                    <div
-                        style="opacity: {deleteTimeLeft == 0
-                            ? 1
-                            : 0.5}; transform: scale({deleteTimeLeft == 0
-                            ? 1.0
-                            : 0.7});transition: ease-in-out 0.4s;"
-                    >
-                        Delete{multiCount > 1 ? ` (${multiCount})` : ""}
-                    </div>
-
-                    <div
-                        class="timer"
-                        style="font-size:{deleteTimeLeft == 0
-                            ? 0
-                            : 'var(--timer-font)'} !important;transition: ease-in-out 0.4s;"
-                    >
-                        {new Date(deleteTimeLeft * 1000)
                             .toISOString()
                             .substring(14, 19)}
                     </div>
@@ -4130,6 +4136,7 @@
     .menu .gd_tab .gd_tab_icon { width: 100% !important; height: 100% !important; object-fit: contain; }
     .menu .side_panel > .gd_tab:nth-of-type(1) { left: calc(50% - 565.4 * var(--u)); top: calc(5.3 * var(--u)); }
     .menu .side_panel > .gd_tab:nth-of-type(2) { left: calc(50% - 473.4 * var(--u)); top: calc(5.3 * var(--u)); }
+    .menu .side_panel > .gd_tab:nth-of-type(4) { left: calc(50% - 473.4 * var(--u)); top: calc(106.3 * var(--u)); }
     .menu .side_panel > .gd_tab:nth-of-type(3) { left: calc(50% - 565.4 * var(--u)); top: calc(106.3 * var(--u)); }
     /* page arrows at W/2 +- 330, scale 0.7 of 65x80 */
     .menu .page_arrow {
