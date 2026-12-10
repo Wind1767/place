@@ -9,6 +9,9 @@ CREATE TABLE IF NOT EXISTS users (
   created_at  INTEGER NOT NULL
 );
 
+-- name lookups are case-insensitive (lower(username) = lower(?)): index that exact expression, or every lookup scans the whole table
+CREATE INDEX IF NOT EXISTS idx_users_lower_name ON users(lower(username));
+
 CREATE TABLE IF NOT EXISTS sessions (
   token_hash  TEXT PRIMARY KEY,             -- sha256(token)
   account_id  INTEGER NOT NULL REFERENCES users(account_id),

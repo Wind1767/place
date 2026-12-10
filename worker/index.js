@@ -458,8 +458,9 @@ async function userColor(url, env) {
   const name = (url.searchParams.get("u") || "").slice(0, 32);
   if (!name) return json({ color: null });
   const r = await env.DB.prepare(
-    `SELECT p.display_color c, (SELECT badge FROM badges b WHERE b.account_id = u.account_id) badge
+    `SELECT p.display_color c, b.badge badge
        FROM users u LEFT JOIN profiles p ON p.account_id = u.account_id
+                    LEFT JOIN badges b ON b.account_id = u.account_id
       WHERE lower(u.username) = lower(?)`
   )
     .bind(name)

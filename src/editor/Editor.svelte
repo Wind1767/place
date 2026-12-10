@@ -1588,8 +1588,7 @@
                             class="username_display"
                             style={nameCss(nameStyle)}
                         >
-                            {username}
-                            {#await getUsernameBadge(username) then badge}<UserBadge {badge} />{/await}
+                            {#await getUsernameBadge(username) then badge}<UserBadge {badge} />{/await}{username}
                         </div>
                     </div>
                 {/await}
