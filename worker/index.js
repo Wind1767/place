@@ -458,12 +458,13 @@ async function userColor(url, env) {
   const name = (url.searchParams.get("u") || "").slice(0, 32);
   if (!name) return json({ color: null });
   const r = await env.DB.prepare(
-    `SELECT p.display_color c FROM users u JOIN profiles p ON p.account_id = u.account_id
+    `SELECT p.display_color c, (SELECT badge FROM badges b WHERE b.account_id = u.account_id) badge
+       FROM users u LEFT JOIN profiles p ON p.account_id = u.account_id
       WHERE lower(u.username) = lower(?)`
   )
     .bind(name)
     .first();
-  return json({ color: r ? r.c : null });
+  return json({ color: r ? r.c : null, badge: r && r.badge ? r.badge : 0 });
 }
 
 // ---------- object validation (ported from cloudfunctions/functions/src/index.ts) ----------
@@ -1120,6 +1121,16 @@ async function admin(req, env) {
       const badColor = validateNameStyle(c);
       if (badColor) return err(400, badColor);
       await env.DB.prepare("UPDATE profiles SET display_color = ? WHERE account_id = ?").bind(c || null, id).run();
+      return json({ ok: true });
+    }
+    case "badge": {
+      // 0 = none, 1 moderator, 2 elder moderator, 3 leaderboard moderator, 4 rate advisor
+      const id = await findAccount(env, b.username);
+      if (!id) return err(404, "User not found");
+      const n = Math.floor(+b.badge);
+      if (!Number.isInteger(n) || n < 0 || n > 4) return err(400, "Invalid badge");
+      if (n === 0) await env.DB.prepare("DELETE FROM badges WHERE account_id = ?").bind(id).run();
+      else await env.DB.prepare("INSERT INTO badges (account_id, badge) VALUES (?, ?) ON CONFLICT(account_id) DO UPDATE SET badge = excluded.badge").bind(id, n).run();
       return json({ ok: true });
     }
     case "userTimer": {

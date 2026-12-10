@@ -620,6 +620,21 @@
                             />
                         </div>
 
+                        <div class="field">
+                            <GDText font="chat" text="Badge next to the name" size={22} />
+                        </div>
+                        <div class="btns">
+                            {#each [{ label: "None", n: 0 }, { label: "Moderator", n: 1 }, { label: "Elder Mod", n: 2 }, { label: "Leaderboard Mod", n: 3 }, { label: "Rate Advisor", n: 4 }] as { label, n }}
+                                <GDButton
+                                    {label}
+                                    color={n === 0 ? "red" : "purple"}
+                                    width={n === 3 ? 230 : 180}
+                                    textSize={20}
+                                    on:click={() => call({ action: "badge", username: target, badge: n }, n ? `${label} badge given` : "Badge removed")}
+                                />
+                            {/each}
+                        </div>
+
                         <label class="field">
                             <GDText
                                 font="chat"

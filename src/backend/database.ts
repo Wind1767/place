@@ -47,22 +47,33 @@ export async function getHistory() {
 
 // name style cache: short lived, so a colour an admin just changed shows up within a minute
 const STYLE_TTL = 60_000
-const userStyleCache: Record<string, { at: number; raw: string | null }> = {}
+const userStyleCache: Record<string, { at: number; raw: string | null; badge: number }> = {}
 export async function getUsernameStyle(username: string): Promise<NameStyle | null> {
     if (!username) return null
     const hit = userStyleCache[username]
     if (hit && Date.now() - hit.at < STYLE_TTL) return parseNameStyle(hit.raw)
+    return parseNameStyle((await loadUserLook(username)).raw)
+}
+
+// the badge an admin gave the player (0 none, 1 moderator, 2 elder mod, 3 leaderboard mod, 4 rate advisor)
+export async function getUsernameBadge(username: string): Promise<number> {
+    if (!username) return 0
+    const hit = userStyleCache[username]
+    if (hit && Date.now() - hit.at < STYLE_TTL) return hit.badge
+    return (await loadUserLook(username)).badge
+}
+
+async function loadUserLook(username: string) {
     let raw: string | null = null
+    let badge = 0
     try {
-        const r = await api<{ color: string | null }>(
-            `color?u=${encodeURIComponent(username)}`
-        )
+        const r = await api<{ color: string | null; badge?: number }>(`color?u=${encodeURIComponent(username)}`)
         raw = r.color || null
+        badge = r.badge || 0
     } catch {
         raw = null
     }
-    userStyleCache[username] = { at: Date.now(), raw }
-    return parseNameStyle(raw)
+    return (userStyleCache[username] = { at: Date.now(), raw, badge })
 }
 
 // kept for older callers: the stop colours as numbers (white when the player has no colour)

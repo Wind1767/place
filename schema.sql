@@ -69,3 +69,9 @@ CREATE TABLE IF NOT EXISTS settings (
   v TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_sessions_exp ON sessions(expires_at);
+
+-- badge shown next to a player's name (given by admins): 1 moderator, 2 elder moderator, 3 leaderboard moderator, 4 rate advisor
+CREATE TABLE IF NOT EXISTS badges (
+  account_id INTEGER PRIMARY KEY,
+  badge      INTEGER NOT NULL
+);

@@ -36,6 +36,7 @@
         updateObjectsInLevel,
         deleteTimerMaxCommon,
         getUsernameStyle,
+        getUsernameBadge,
         placeTimerMaxCommon,
         streamLink,
         userCount,
@@ -59,6 +60,7 @@
     import { ready as stateReady, levelSize, reloadHook } from "../backend/state"
     import { clamp } from "../utils/math"
     import MapScrubber from "../ui/MapScrubber.svelte"
+    import UserBadge from "../ui/UserBadge.svelte"
     import TriggerPopup from "../ui/TriggerPopup.svelte"
     import StartPosPopup from "../ui/StartPosPopup.svelte"
     import GDButton from "../ui/GDButton.svelte"
@@ -355,7 +357,7 @@
         if (!categoryList.includes(x.category)) categoryList.push(x.category)
     })
     // the real GD row: no secret-coin tab ("orbs"), and the tabs in GD's order
-    const TAB_ORDER = ["blocks", "outlines", "slopes", "spikes", "wd_deco", "utilities", "portals", "grounddeco", "pixel", "deco", "pulsing", "sawblades", "particles", "triggers"]
+    const TAB_ORDER = ["blocks", "outlines", "slopes", "spikes", "wd_deco", "utilities", "portals", "grounddeco", "pixel", "deco", "pulsing", "sawblades", "particles", "triggers", "admin"]
     categoryList = categoryList
         .filter((c) => c !== "orbs")
         .sort((a, b) => (TAB_ORDER.indexOf(a) + 1 || 99) - (TAB_ORDER.indexOf(b) + 1 || 99))
@@ -1587,6 +1589,7 @@
                             style={nameCss(nameStyle)}
                         >
                             {username}
+                            {#await getUsernameBadge(username) then badge}<UserBadge {badge} />{/await}
                         </div>
                     </div>
                 {/await}
@@ -1818,6 +1821,10 @@
                                     objectSearch = ""
                                 }}
                             >
+                                {#if objectTab === "admin"}
+                                    <!-- the objects only admins can place: the moderator badge -->
+                                    <img draggable="false" alt="" class="obj_tab_icon" src="/ui/badge/mod.png" />
+                                {:else}
                                 <img
                                     draggable="false"
                                     alt=""
@@ -1830,6 +1837,7 @@
                                         )?.id || 1607
                                     }.png`}
                                 />
+                                {/if}
                             </button>
                         {/each}
                     </div>

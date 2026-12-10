@@ -8,7 +8,8 @@
         signIn,
         currentUserData,
     } from "../backend/auth"
-    import { getUsernameStyle } from "../backend/database"
+    import { getUsernameStyle, getUsernameBadge } from "../backend/database"
+    import UserBadge from "../ui/UserBadge.svelte"
     import { nameCss, styleColors } from "../utils/nameStyle"
 
     import GDText from "../ui/GDText.svelte"
@@ -145,6 +146,7 @@
                 )};"
             >
                 {loadedUserData.data.username}
+                {#await getUsernameBadge($currentUserData?.data?.username) then badge}<UserBadge {badge} />{/await}
             </div>
         {/await}
     {/if}
