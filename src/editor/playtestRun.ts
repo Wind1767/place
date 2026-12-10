@@ -116,6 +116,20 @@ export class Playtest {
 	private mode: Mode = "cube"
 	private gdir = 1 // 1 = gravity pulls down, -1 = up
 	private mini = false
+	private hb: PIXI.Graphics | null = null
+	private hbKey = ""
+	// the two player hitboxes, always the size the simulation really uses: outer (solid blocks, red) and inner (hazards, blue)
+	private drawHitbox() {
+		if (!this.hb) return
+		const key = `${this.half}|${this.hurt}|${this.mini}`
+		if (key === this.hbKey) return
+		this.hbKey = key
+		const k = 1 / (this.mini ? 0.6 : 1) // the cube container is scaled for mini: undo it
+		const h = this.half * k, u = this.hurt * k
+		this.hb.clear()
+		this.hb.lineStyle(1.5, 0xff0000, 1).beginFill(0xff0000, 0.12).drawRect(-h, -h, h * 2, h * 2).endFill()
+		this.hb.lineStyle(1.5, 0x0000ff, 1).beginFill(0x0000ff, 0.18).drawRect(-u, -u, u * 2, u * 2).endFill()
+	}
 	private rig: { kind: "robot" | "spider"; holders: PIXI.Container[]; time: number; anim: string } | null = null
 	private fx: PIXI.Container | null = null
 	private bits: { s: PIXI.Sprite; vx: number; vy: number; life: number; max: number; spin: number; grow: number; g: number; s0: number; endScale: number }[] = []
@@ -338,7 +352,7 @@ export class Playtest {
 		}
 		if (mode === "cube") (part("cube_1", G), part("cube_2", C))
 		else if (mode === "ship") (part("cube_1", G, 3, 7, 0.27), part("cube_2", C, 3, 7, 0.27), part("ship_1", G, 0, -3))
-		else if (mode === "ball") (part("ball_1", G), part("ball_2", C))
+		else if (mode === "ball") (part("ball_1", G, 0, 0, 0.43), part("ball_2", C, 0, 0, 0.43)) // 71px art -> 30 units, like the hitbox
 		else if (mode === "ufo") {
 			// the little cube sits BEHIND the saucer (a bit lower), the glass dome goes over everything
 			part("cube_1", G, 0, 10, 0.26)
@@ -349,11 +363,13 @@ export class Playtest {
 		} else if (mode === "wave") (part("dart_1", G, 0, 0, 0.5), part("dart_2", C, 0, 0, 0.5))
 		else if (mode === "swing") (part("swing_1", G), part("swing_2", C), part("swing_3", 0xffffff, 0, 0, 0.5, 0.8))
 		else rig(mode === "robot" ? "robot" : "spider")
+		this.hbKey = ""
+		this.hb = null
 		if (settings.showHitboxes?.enabled) {
-			const hb = new PIXI.Graphics()
-			hb.lineStyle(1, 0xff0000, 1).drawRect(-HALF, -HALF, HALF * 2, HALF * 2)
-			hb.lineStyle(1, 0x0000ff, 1).drawRect(-HURT, -HURT, HURT * 2, HURT * 2)
-			this.cube.addChild(hb)
+			this.hb = new PIXI.Graphics()
+			this.hb.zIndex = 1000
+			this.cube.addChild(this.hb)
+			this.drawHitbox()
 		}
 	}
 
@@ -605,7 +621,7 @@ export class Playtest {
 		if (this.gOff.size || this.gHidden.size || this.gAlpha.size || this.gPulse.size || this.gDirty) this.applyGroups()
 		let dirIn = (this.right ? 1 : 0) - (this.left ? 1 : 0)
 		// the cube always walks with A / D; the other gamemodes run forward on their own like in Geometry Dash, unless Free Mode is on
-		if (this.mode !== "cube" && !settings.freeMode?.enabled) dirIn = 1
+		if (this.mode !== "cube" && this.mode !== "spider" && !settings.freeMode?.enabled) dirIn = 1
 		if (dirIn) this.facing = dirIn
 		this.vx = dirIn * this.speed
 		if (this.dash > 0) {
@@ -1011,6 +1027,7 @@ export class Playtest {
 		const k = this.mini ? 0.6 : 1
 		this.cube.scale.x = k * this.facing // face the way we are moving (also when going backwards)
 		this.cube.scale.y = (m === "ball" ? 1 : this.gdir) * k // mirror vertically when gravity is flipped
+		this.drawHitbox()
 		if (m === "ship") this.cube.rotation = Math.atan2(this.vy, 300) * 0.8 * this.facing
 		else if (m === "wave") this.cube.rotation = Math.atan2(this.vy, this.speed) * this.facing
 		else if (m === "cube") {
