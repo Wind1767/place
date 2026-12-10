@@ -24,7 +24,7 @@ const SPEED = 311.58 // units per second (GD normal speed)
 const GRAVITY = P * ACC
 const FALL_MAX = 30 * V // terminal velocity of the cube, ball, robot and spider
 const HALF = 15 // the cube is 30 x 30
-const HURT = 12 // smaller box used against hazards
+const HURT = 4.5 // inner box used against hazards (WD: 18 of 60-unit blocks -> 9 here)
 const VIEW_HEIGHT = 360 // world units visible from top to bottom
 // gravity and jump start speed depend on the speed portal (_gdSpeedConsts in player.js); `speed` is in units per second
 const speedConsts = (speed: number) => {
@@ -68,12 +68,12 @@ export class Playtest {
 	jump = false
 
 	private get half() {
-		if (this.mode === "wave") return this.mini ? 6 : 9 // the wave is a small dart
+		if (this.mode === "wave") return this.mini ? 3 : 4.5 // WD: wave box 9 (mini 6) in 60-unit blocks
 		return this.mini ? 9 : HALF
 	}
 	private get hurt() {
-		if (this.mode === "wave") return this.mini ? 5 : 7
-		return this.mini ? 7 : HURT
+		if (this.mode === "wave") return this.mini ? 1 : 1.5 // WD: a third of the wave box
+		return HURT // WD: the inner 18x18 box does not shrink with mini
 	}
 	private x = 0
 	private y = HALF
@@ -119,16 +119,30 @@ export class Playtest {
 	private hb: PIXI.Graphics | null = null
 	private hbKey = ""
 	// the two player hitboxes, always the size the simulation really uses: outer (solid blocks, red) and inner (hazards, blue)
+	private hbSpin: PIXI.Graphics | null = null
 	private drawHitbox() {
-		if (!this.hb) return
-		const key = `${this.half}|${this.hurt}|${this.mini}`
+		if (!this.hb || !this.cube) return
+		// keep the axis-aligned boxes upright while the icon spins (the spinning one follows the icon)
+		const c = this.cube
+		this.hb.rotation = -c.rotation * Math.sign(c.scale.x * c.scale.y || 1)
+		const key = `${this.half}|${this.hurt}|${this.mini}|${this.mode}`
 		if (key === this.hbKey) return
 		this.hbKey = key
 		const k = 1 / (this.mini ? 0.6 : 1) // the cube container is scaled for mini: undo it
 		const h = this.half * k, u = this.hurt * k
 		this.hb.clear()
-		this.hb.lineStyle(1.5, 0xff0000, 1).beginFill(0xff0000, 0.12).drawRect(-h, -h, h * 2, h * 2).endFill()
-		this.hb.lineStyle(1.5, 0x0000ff, 1).beginFill(0x0000ff, 0.18).drawRect(-u, -u, u * 2, u * 2).endFill()
+		this.hb.lineStyle(1.5, 0xff0000, 1).beginFill(0xff0000, 0.1).drawRect(-h, -h, h * 2, h * 2).endFill()
+		this.hb.lineStyle(1.5, 0x0000ff, 1).beginFill(0x0000ff, 0.25).drawRect(-u, -u, u * 2, u * 2).endFill()
+		if (!this.hbSpin) {
+			this.hbSpin = new PIXI.Graphics()
+			this.hbSpin.zIndex = 1000
+			c.addChild(this.hbSpin)
+		}
+		this.hbSpin.clear()
+		if (this.mode !== "wave") {
+			// WD also shows the dark-red circle and the box that turns with the icon
+			this.hbSpin.lineStyle(1.5, 0xb30001, 1).drawCircle(0, 0, h).drawRect(-h, -h, h * 2, h * 2)
+		}
 	}
 	private rig: { kind: "robot" | "spider"; holders: PIXI.Container[]; time: number; anim: string } | null = null
 	private fx: PIXI.Container | null = null
@@ -365,6 +379,7 @@ export class Playtest {
 		else rig(mode === "robot" ? "robot" : "spider")
 		this.hbKey = ""
 		this.hb = null
+		this.hbSpin = null
 		if (settings.showHitboxes?.enabled) {
 			this.hb = new PIXI.Graphics()
 			this.hb.zIndex = 1000
