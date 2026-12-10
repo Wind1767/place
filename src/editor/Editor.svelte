@@ -809,23 +809,10 @@
         syncMulti()
     }
 
+    // no popup notices here: the button lighting up is the feedback
     const toggleSwipe = () => {
-        if (!swipeAllowed) {
-            toast.push(
-                $currentUserData?.data?.banned
-                    ? "Swipe is not available while you are banned."
-                    : "Swipe is available once your place timer has finished. Try again in a moment.",
-                toastErrorTheme
-            )
-            return
-        }
+        if (!swipeAllowed) return
         swipeOn = !swipeOn
-        toast.push(
-            swipeOn
-                ? "Swipe ON: drag to place many. Tap the chosen object again to select many instead."
-                : "Swipe OFF",
-            toastSuccessTheme
-        )
     }
 
     // ---------- colours: edit the preview, or the whole multi-selection at once ----------
@@ -1044,14 +1031,9 @@
     // the trash button in the top corner is the only Delete action (like the real editor): it deletes the selection
     const trashTap = () => {
         const n = pixiApp?.editorNode
-        if (!n) return
-        if (deleteTimeLeft > 0) {
-            toast.push(`You can delete again in ${new Date(deleteTimeLeft * 1000).toISOString().substring(14, 19)}`, toastErrorTheme)
-            return
-        }
+        if (!n || deleteTimeLeft > 0) return
         if (n.selectedObjectNode == null && n.multiCount() === 0) {
             if (currentMenu !== EditorMenu.Delete) switchMenu(EditorMenu.Delete)
-            toast.push("Select the objects you want to delete (tap them, or turn Swipe on and drag), then press the trash button.")
             return
         }
         doDelete()
