@@ -297,6 +297,43 @@
     let timelineOpen = false // the Timeline popup (events of the level, left to right)
     let levelSettingsOpen = false // the Level settings popup (admins)
     let startPosOpen = false // the Start Pos popup (gamemode + speed buttons)
+    // ---- GD-style Transform tab ----
+    let moveStep = 30
+    // (units per press) 9 presets: chevrons = big steps, outlined = medium, yellow = fine
+    const MOVE_STEPS = [
+        { units: 60, icon: "edit_upBtn3", scale: 0.75 },
+        { units: 30, icon: "edit_upBtn3", scale: 0.75 },
+        { units: 15, icon: "edit_upBtn3", scale: 0.75 },
+        { units: 10, icon: "edit_upBtn2", scale: 0.75 },
+        { units: 6, icon: "edit_upBtn2", scale: 0.75 },
+        { units: 4, icon: "edit_upBtn2", scale: 0.75 },
+        { units: 3, icon: "edit_upBtn", scale: 0.8 },
+        { units: 2, icon: "edit_upBtn", scale: 0.6 },
+        { units: 1, icon: "edit_upBtn", scale: 0.4 },
+    ]
+    const stepLabel = (u: number) => String(Math.round((u / 30) * 100) / 100)
+    const applyEdit = (cb: ((o: GDObject) => void) | null) => {
+        const o = pixiApp?.editorNode?.objectPreview
+        if (!o || !cb) return
+        cb(o)
+        pixiApp.editorNode.updateObjectPreview()
+    }
+    const moveBy = (dx: number, dy: number) => applyEdit((o) => { o.x += dx * moveStep; o.y += dy * moveStep })
+    type GeTool = { icon: string; title: string; cb: ((o: GDObject) => void) | null; free?: boolean; mark?: string }
+    const GE_TOOLS: GeTool[] = [
+        { icon: "edit_flipXBtn", title: "Flip horizontally", cb: (o) => o.transform(0, true, false, true) },
+        { icon: "edit_flipYBtn", title: "Flip vertically", cb: (o) => o.transform(0, false, true, true) },
+        { icon: "edit_cwBtn", title: "Rotate 90° clockwise", cb: (o) => o.transform(90, false, false, true) },
+        { icon: "edit_ccwBtn", title: "Rotate 90° counter-clockwise", cb: (o) => o.transform(-90, false, false, true) },
+        { icon: "edit_rotate45lBtn", title: "Rotate 45° counter-clockwise", free: true, cb: (o) => o.transform(-45, false, false, false) },
+        { icon: "edit_rotate45rBtn", title: "Rotate 45° clockwise", free: true, cb: (o) => o.transform(45, false, false, false) },
+        { icon: "edit_freeRotateBtn", title: "Free rotate (not available)", cb: null },
+        { icon: "edit_rotateSnapBtn", title: "Rotate snap (not available)", cb: null },
+        { icon: "edit_scaleBtn", title: "Scale up", mark: "+", cb: (o) => (o.scale += 0.1) },
+        { icon: "edit_scaleBtn", title: "Scale down", mark: "−", cb: (o) => (o.scale -= 0.1) },
+        { icon: "edit_warpBtn", title: "Warp (not available)", cb: null },
+    ]
+
     let transformPage = 0 // the Transform tab shows 12 buttons per page, like the Geometry Dash / Web Dashers edit tab
     const PAGE_SIZE = 12
     const TRANSFORM_PAGES = Math.ceil(WD_EDIT_ITEMS.length / PAGE_SIZE)
@@ -1879,68 +1916,30 @@
                     <div class="objects_grid_container">
                         <div class="objects_grid">
                             {#if currentEditTab === EditTab.Transform}
-                                <div class="obj_buttons_container grid_padding">
-                                    {#each WD_EDIT_ITEMS.slice(transformPage * PAGE_SIZE, transformPage * PAGE_SIZE + PAGE_SIZE) as item, i (transformPage * PAGE_SIZE + i)}
-                                        <button
-                                            class="wd_btn invis_button wiggle_button"
-                                            title={item.title}
-                                            aria-label={item.title}
-                                            disabled={pixiApp.editorNode.objectPreview == null ||
-                                                (item.needsFreeRotation && getObjSettings(pixiApp.editorNode.objectPreview?.id).solid)}
-                                            on:click={() => {
-                                                const o = pixiApp.editorNode.objectPreview
-                                                if (o) {
-                                                    item.cb(o)
-                                                    pixiApp.editorNode.updateObjectPreview()
-                                                }
-                                            }}
-                                        >
-                                            <img class="wd_bg" draggable="false" src="/gd/editor/wd/GJ_button_01.png" alt="" />
-                                            <img class="wd_icon" draggable="false" src={item.icon} alt="" style="transform: translate(-50%, -50%) rotate({item.angle}deg) scaleX({item.flipX ? -1 : 1}) scale({item.scale})" />
-                                        </button>
-                                    {/each}
-                                    <!-- page arrows + dots like the Web Dashers / GD edit tab (12 buttons per page) -->
-                                    <div class="page_nav">
-                                        <button class="page_arrow invis_button wiggle_button" aria-label="Previous page" on:click={() => (transformPage = (transformPage + TRANSFORM_PAGES - 1) % TRANSFORM_PAGES)}>
-                                            <img draggable="false" src="/gd/editor/btn/GJ_arrow_02_001.png" alt="" />
-                                        </button>
-                                        {#each Array(TRANSFORM_PAGES) as _, d}
-                                            <span class="page_dot" class:on={d === transformPage}></span>
-                                        {/each}
-                                        <button class="page_arrow flip invis_button wiggle_button" aria-label="Next page" on:click={() => (transformPage = (transformPage + 1) % TRANSFORM_PAGES)}>
-                                            <img draggable="false" src="/gd/editor/btn/GJ_arrow_02_001.png" alt="" />
-                                        </button>
+                                <!-- layout of the real Geometry Dash edit tab: move arrows + step presets, then flip / rotate / scale -->
+                                <div class="gd_edit" class:no_obj={pixiApp.editorNode.objectPreview == null}>
+                                    <div class="ge_move">
+                                        <button class="ge_arrow up" aria-label="Move up" title="Move up" on:click={() => moveBy(0, 1)}></button>
+                                        <button class="ge_arrow left" aria-label="Move left" title="Move left" on:click={() => moveBy(-1, 0)}></button>
+                                        <div class="ge_step" title="Move step, in blocks">{stepLabel(moveStep)}</div>
+                                        <button class="ge_arrow right" aria-label="Move right" title="Move right" on:click={() => moveBy(1, 0)}></button>
+                                        <button class="ge_arrow down" aria-label="Move down" title="Move down" on:click={() => moveBy(0, -1)}></button>
                                     </div>
-                                    {#if transformPage === TRANSFORM_PAGES - 1}
-                                    <button
-                                        class="edit_button invis_button wiggle_button duplicate_button"
-                                        title="Duplicate (C)"
-                                        aria-label="Duplicate"
-                                        disabled={pixiApp.editorNode.objectPreview == null}
-                                        on:click={duplicateObject}
-                                    >
-                                        <span class="duplicate_label">Copy</span>
-                                    </button>
-                                    {#if swipeAllowed}
-                                        <!-- secret swipe toggle: only exists for players with personal place timer 0 -->
-                                        <button
-                                            class="edit_button swipe_button invis_button wiggle_button"
-                                            class:on={swipeOn}
-                                            title="Swipe"
-                                            aria-label="Swipe to place many objects"
-                                            aria-pressed={swipeOn}
-                                            on:click={toggleSwipe}
-                                        ><span class="wd_label">swipe</span>
-                                        </button>
-                                        <button
-                                        class="edit_button swipe_button invis_button wiggle_button"
-                                        title="Deselect"
-                                        aria-label="Deselect"
-                                        on:click={deselectAll}
-                            ><span class="wd_label">deselect</span>
-                            </button>
-                                    {/if}
-                                    {/if}
+                                    <div class="ge_steps">
+                                        {#each MOVE_STEPS as st}
+                                            <button class="ge_tile gray invis_button wiggle_button" class:sel={moveStep === st.units} title={"Move step: " + stepLabel(st.units) + " block" + (st.units === 30 ? "" : "s")} aria-label={"Move step " + stepLabel(st.units)} on:click={() => (moveStep = st.units)}>
+                                                <img draggable="false" src={"/gd/editor/edit/" + st.icon + ".png"} alt="" style="width: {70 * st.scale}%; height: {70 * st.scale}%" />
+                                            </button>
+                                        {/each}
+                                    </div>
+                                    <div class="ge_tools">
+                                        {#each GE_TOOLS as t}
+                                            <button class="ge_tile invis_button wiggle_button" class:dark={!t.cb} disabled={!t.cb || pixiApp.editorNode.objectPreview == null || (t.free && getObjSettings(pixiApp.editorNode.objectPreview?.id).solid)} title={t.title} aria-label={t.title} on:click={() => applyEdit(t.cb)}>
+                                                <img draggable="false" src={"/gd/editor/edit/" + t.icon + ".png"} alt="" />
+                                                {#if t.mark}<span class="ge_mark">{t.mark}</span>{/if}
+                                            </button>
+                                        {/each}
+                                    </div>
                                 </div>
                             {/if}
 
@@ -4339,4 +4338,30 @@
     .wd_mode.on { background-image: url(/wd/ui-graphics/sprites/GJ_button_02.png); }
     .wd_mode.off_state { opacity: 0.5; }
     .wd_mode .wd_label { font-size: calc(14 * var(--u)); }
+
+    /* ---- GD-style Transform tab (positions in stage units, like the rest of the bar) ---- */
+    .gd_edit { position: absolute; inset: 0; }
+    .gd_edit.no_obj .ge_arrow, .gd_edit.no_obj .ge_tile { opacity: 0.55; }
+    .ge_move { position: absolute; left: calc(50% - 345 * var(--u)); top: calc(14 * var(--u)); width: calc(190 * var(--u)); height: calc(172 * var(--u)); }
+    .ge_arrow {
+        position: absolute; width: calc(72 * var(--u)); height: calc(72 * var(--u)); padding: 0; border: 0; cursor: pointer;
+        background: linear-gradient(#9cff4a, #2fae00); -webkit-mask: var(--spr) center / contain no-repeat; mask: var(--spr) center / contain no-repeat;
+        filter: drop-shadow(0 0 calc(1.5 * var(--u)) #fff) drop-shadow(0 0 calc(1 * var(--u)) #fff);
+        transition: transform 0.1s;
+    }
+    .ge_arrow:active { transform: scale(1.12); }
+    .ge_arrow.up { --spr: url(/gd/editor/edit/edit_upBtn.png); left: calc(59 * var(--u)); top: 0; }
+    .ge_arrow.down { --spr: url(/gd/editor/edit/edit_downBtn.png); left: calc(59 * var(--u)); bottom: 0; }
+    .ge_arrow.left { --spr: url(/gd/editor/edit/edit_leftBtn.png); left: 0; top: calc(54 * var(--u)); }
+    .ge_arrow.right { --spr: url(/gd/editor/edit/edit_rightBtn.png); right: 0; top: calc(54 * var(--u)); }
+    .ge_step { position: absolute; left: calc(70 * var(--u)); top: calc(70 * var(--u)); width: calc(50 * var(--u)); height: calc(40 * var(--u)); display: flex; align-items: center; justify-content: center; font-family: Pusab, Cabin, sans-serif; font-size: calc(34 * var(--u)); color: #fff; text-shadow: 0 0 calc(3 * var(--u)) #000, calc(2 * var(--u)) calc(2 * var(--u)) 0 #000; }
+    .ge_steps { position: absolute; left: calc(50% - 120 * var(--u)); top: calc(14 * var(--u)); display: grid; grid-template-columns: repeat(3, calc(56 * var(--u))); grid-auto-rows: calc(56 * var(--u)); gap: calc(8 * var(--u)); }
+    .ge_tools { position: absolute; left: calc(50% + 70 * var(--u)); top: calc(14 * var(--u)); display: grid; grid-template-columns: repeat(4, calc(56 * var(--u))); grid-auto-rows: calc(56 * var(--u)); gap: calc(8 * var(--u)); }
+    .ge_tile { position: relative; width: 100%; height: 100%; padding: 0; background: url(/wd/ui-graphics/sprites/GJ_button_01.png) center / 100% 100% no-repeat; }
+    .ge_tile.gray { background-image: url(/wd/ui-graphics/sprites/GJ_button_04.png); }
+    .ge_tile.gray.sel { background-image: url(/wd/ui-graphics/sprites/GJ_button_02.png); }
+    .ge_tile.dark, .ge_tile:disabled { filter: brightness(0.6) saturate(0.8); cursor: default; }
+    .ge_tile img { position: absolute; left: 50%; top: 50%; width: 70%; height: 70%; object-fit: contain; transform: translate(-50%, -50%); pointer-events: none; }
+    .ge_tile.gray img { transform: translate(-50%, -50%) rotate(0deg); }
+    .ge_mark { position: absolute; right: calc(5 * var(--u)); top: calc(2 * var(--u)); font-family: Pusab, Cabin, sans-serif; font-size: calc(20 * var(--u)); color: #fff; text-shadow: 0 0 calc(2 * var(--u)) #000; }
 </style>
