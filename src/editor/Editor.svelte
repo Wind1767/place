@@ -2257,16 +2257,6 @@
                 <button class="wd_mode invis_button wiggle_button" class:on={freeMove} title="Free move: place objects anywhere, not only on the grid" aria-pressed={freeMove} on:click={() => (freeMove = !freeMove)}><span class="wd_label">free<br />move</span></button>
                 <button class="wd_mode invis_button wiggle_button" class:on={snapOn} title="Snap to grid" aria-pressed={snapOn} on:click={() => (snapOn = !snapOn)}><span class="wd_label">snap</span></button>
             </div>
-            {#if pendingObjectCount > 0 && currentMenu != EditorMenu.Delete}
-                <button
-                    class="cancel_pending invis_button wiggle_button"
-                    aria-label="Cancel staged blocks"
-                    on:click={cancelPending}
-                    disabled={placeButtonDisabled}
-                >
-                    ✕ Cancel ({pendingObjectCount})
-                </button>
-            {/if}
 
             {#if currentMenu != EditorMenu.Delete}
                 <button
@@ -4280,8 +4270,8 @@
     .tool_col .tool_btn:nth-of-type(2) { right: calc(83 * var(--u)); top: calc(160 * var(--u)); }
     .tool_col .tool_btn:nth-of-type(3) { right: calc(8 * var(--u)); top: calc(160 * var(--u)); }
     .tool_col .tool_btn:nth-of-type(4) { right: calc(8 * var(--u)); top: calc(235 * var(--u)); }
-    .tool_grid { position: fixed; right: calc(8 * var(--u)); top: calc(85 * var(--u)); display: grid; grid-template-columns: repeat(4, calc(70 * var(--u))); gap: calc(5 * var(--u)); }
-    .tool_col .tool_grid .tool_btn:nth-of-type(n) { position: relative; right: auto; top: auto; width: 100%; height: calc(70 * var(--u)); }
+    .tool_grid { position: fixed; right: calc(8 * var(--u)); top: calc(82 * var(--u)); display: grid; grid-template-columns: repeat(3, calc(54 * var(--u))); gap: calc(4 * var(--u)); }
+    .tool_col .tool_grid .tool_btn:nth-of-type(n) { position: relative; right: auto; top: auto; width: 100%; height: calc(54 * var(--u)); }
     .layer_selector {
         right: calc(123 * var(--u) - 110 * var(--u)) !important;
         bottom: auto !important;
