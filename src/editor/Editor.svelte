@@ -856,7 +856,7 @@
         pixiApp.editorNode.updateObjectPreview()
         rev++
     }
-    let uiHidden = false
+    $: uiHidden = !!$settings_writable.hideUi?.enabled
     $: if (typeof document !== "undefined") document.body.classList.toggle("ui_hidden", uiHidden)
     const deselectAll = () => {
         const n = pixiApp?.editorNode
@@ -935,6 +935,43 @@
         hsv[i] = v
         setHex(hsvToHex(hsv[0], hsv[1], hsv[2]))
     }
+
+    // ---- WD colour wheel state ----
+    let wH = 0, wS = 0, wV = 1
+    let wheelMode: "hue" | "sv" | null = null
+    $: if (!wheelMode && colorObj) {
+        const [h, sat, val] = hexToHsv(channelColor(colorObj, currentChannel).hex)
+        if (val > 0 && sat > 0) wH = h
+        wS = sat
+        wV = val
+    }
+    const wheelPoint = (e: PointerEvent) => {
+        const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
+        return { dx: (e.clientX - r.left) / r.width - 0.5, dy: (e.clientY - r.top) / r.height - 0.5 }
+    }
+    const wheelApply = (e: PointerEvent) => {
+        const { dx, dy } = wheelPoint(e)
+        if (wheelMode === "hue") {
+            wH = (((180 - (Math.atan2(dy, dx) * 180) / Math.PI) % 360) + 360) % 360
+        } else {
+            const k = 0.366 // disc radius as a fraction of the wheel
+            let x = dx / k, y = dy / k
+            const l = Math.hypot(x, y)
+            if (l > 1) { x /= l; y /= l }
+            wS = (x + 1) / 2
+            wV = 1 - (y + 1) / 2
+        }
+        setHex(hsvToHex(wH, wS, wV))
+    }
+    const wheelDown = (e: PointerEvent) => {
+        if (!colorTintable || !colorObj) return
+        const { dx, dy } = wheelPoint(e)
+        wheelMode = Math.hypot(dx, dy) > 0.4 ? "hue" : "sv"
+        ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+        wheelApply(e)
+    }
+    const wheelMove = (e: PointerEvent) => { if (wheelMode) wheelApply(e) }
+    const wheelUp = () => { wheelMode = null }
 
     const channelColor = (o: GDObject, ch: ColorChannel) =>
         ch === ColorChannel.Main ? o.mainColor : o.detailColor
@@ -1636,14 +1673,8 @@
             <img draggable="false" src="/wd/frames/GJ_GameSheet03/GJ_trashBtn_001.png" alt="" />
         </button>
         {#if canFullscreen}
-            <button class="fs_btn wd_square invis_button wiggle_button" aria-label={isFullscreen ? "Exit full screen" : "Full screen"} on:click={toggleFullscreen}><span class="wd_label">{isFullscreen ? "Exit" : "Full"}</span></button>
+            <button class="fs_btn wd_square invis_button wiggle_button" aria-label={isFullscreen ? "Exit full screen" : "Full screen"} on:click={toggleFullscreen}><img draggable="false" src={"/gd/editor/btn/toggleFullscreen" + (isFullscreen ? "Off" : "On") + "_001.png"} alt="" /></button>
         {/if}
-        <div class="top_tools">
-            <button class="top_tool wd_square invis_button wiggle_button" aria-label="Grid" title="Show or hide the grid lines" class:off={!$settings_writable.showGrid.enabled} on:click={toggleGridLines}>GRID</button>
-            <button class="top_tool wd_square invis_button wiggle_button" aria-label="Hide UI" title="Hide or show the editor buttons" class:off={uiHidden} on:click={() => (uiHidden = !uiHidden)}>
-                UI
-            </button>
-        </div>
         <div class="zoom_col" style="--row: {isAdminUser ? 4 : 3}">
             <button class="zoom_btn invis_button wiggle_button" aria-label="Zoom in" on:click={() => zoomBy(6)}>
                 <img draggable="false" src="/gd/editor/btn/GJ_zoomInBtn_001.png" alt="" />
@@ -1659,9 +1690,6 @@
             </button>
             <button class="zoom_btn invis_button wiggle_button" aria-label="Redo" title="Redo (Ctrl+Y)" on:click={redoStaged}>
                 <img draggable="false" src="/gd/editor/btn/GJ_redoBtn_001.png" alt="" />
-            </button>
-            <button class="zoom_btn wd_square invis_button wiggle_button" class:tool_on={$settings_writable.freeMode?.enabled} aria-label="Free Mode" aria-pressed={!!$settings_writable.freeMode?.enabled} title="Free Mode: steer every gamemode freely in the playtest" on:click={toggleFreeMode}>
-                <span class="wd_label">Free<br />Mode</span>
             </button>
         </div>
 
@@ -1947,24 +1975,23 @@
                                                 }}
                                             />
                                         </div>
-                                        <!-- HSV picker + hex (from the Web Dashers colour picker) -->
+                                        <!-- WD colour wheel: hue ring + saturation / brightness disc, then the hex box -->
                                         <div class="hsv_picker">
-                                            {#each [["H", 360, 1], ["S", 1, 0.01], ["V", 1, 0.01]] as [label, max, step], i}
-                                                <label class="hsv_row">
-                                                    <span>{label}</span>
-                                                    <input
-                                                        type="range"
-                                                        min="0"
-                                                        max={max}
-                                                        step={step}
-                                                        value={colorObj
-                                                            ? hexToHsv(channelColor(colorObj, currentChannel).hex)[i]
-                                                            : 0}
-                                                        disabled={!colorTintable || colorObj == null}
-                                                        on:input={(e) => setHsv(i, parseFloat(e.currentTarget.value))}
-                                                    />
-                                                </label>
-                                            {/each}
+                                            <div
+                                                class="wd_wheel"
+                                                class:disabled={!colorTintable || colorObj == null}
+                                                on:pointerdown={wheelDown}
+                                                on:pointermove={wheelMove}
+                                                on:pointerup={wheelUp}
+                                                on:pointercancel={wheelUp}
+                                                role="presentation"
+                                            >
+                                                <img class="wheel_ring" draggable="false" src="/gd/editor/btn/huePickerBackground.png" alt="" />
+                                                <div class="wheel_disc" style="--hue: {wH}"></div>
+                                                <img class="wheel_bezel" draggable="false" src="/gd/editor/btn/colourPickerOverlay.png" alt="" />
+                                                <img class="wheel_handle" draggable="false" src="/gd/editor/btn/colourPicker.png" alt="" style="left: {50 + 45 * Math.cos(((180 - wH) * Math.PI) / 180)}%; top: {50 - 45 * Math.sin(((180 - wH) * Math.PI) / 180)}%" />
+                                                <img class="wheel_handle" draggable="false" src="/gd/editor/btn/colourPicker.png" alt="" style="left: {50 + (wS * 2 - 1) * 36.6}%; top: {50 + (1 - wV * 2) * 36.6}%" />
+                                            </div>
                                             <input
                                                 class="hex_input"
                                                 type="text"
@@ -4088,8 +4115,8 @@
         background: url(/wd/frames/GJ_GameSheet03/edit_vLine_001.png) center / 100% 100% no-repeat;
         pointer-events: none;
     }
-    .menu::before { left: calc(50% - 368.7 * var(--u)); }
-    .menu::after { left: calc(50% + 373.5 * var(--u)); }
+    .menu::before { left: calc(200 * var(--u)); }
+    .menu::after { right: calc(200 * var(--u)); left: auto; }
     .menu .menu_panel::after { display: none !important; }
     .menu .side_panel,
     .menu .portrait_button_container,
@@ -4107,10 +4134,10 @@
     }
     .menu .gd_tab img,
     .menu .gd_tab .gd_tab_icon { width: 100% !important; height: 100% !important; object-fit: contain; }
-    .menu .side_panel > .gd_tab:nth-of-type(1) { left: calc(50% - 565.4 * var(--u)); top: calc(5.3 * var(--u)); }
-    .menu .side_panel > .gd_tab:nth-of-type(2) { left: calc(50% - 473.4 * var(--u)); top: calc(5.3 * var(--u)); }
-    .menu .side_panel > .gd_tab:nth-of-type(4) { left: calc(50% - 473.4 * var(--u)); top: calc(106.3 * var(--u)); }
-    .menu .side_panel > .gd_tab:nth-of-type(3) { left: calc(50% - 565.4 * var(--u)); top: calc(106.3 * var(--u)); }
+    .menu .side_panel > .gd_tab:nth-of-type(1) { left: calc(8 * var(--u)); top: calc(5.3 * var(--u)); }
+    .menu .side_panel > .gd_tab:nth-of-type(2) { left: calc(100 * var(--u)); top: calc(5.3 * var(--u)); }
+    .menu .side_panel > .gd_tab:nth-of-type(4) { left: calc(100 * var(--u)); top: calc(106.3 * var(--u)); }
+    .menu .side_panel > .gd_tab:nth-of-type(3) { left: calc(8 * var(--u)); top: calc(106.3 * var(--u)); }
     /* page arrows at W/2 +- 330, scale 0.7 of 65x80 */
     .menu .page_arrow {
         position: absolute;
@@ -4121,14 +4148,14 @@
         opacity: 1;
         filter: none;
     }
-    .menu .page_arrow.left { left: calc(50% - 352.75 * var(--u)); }
-    .menu .page_arrow.right { left: calc(50% + 307.25 * var(--u)); right: auto; }
+    .menu .page_arrow.left { left: calc(207 * var(--u)); }
+    .menu .page_arrow.right { right: calc(207 * var(--u)); left: auto; }
     .menu .page_arrow img { width: 100%; height: 100%; }
     /* object list: 6 columns at a 90 x 80 pitch around W/2, two rows, scrolls sideways */
     .menu .tray {
         position: absolute;
-        left: calc(50% - 270 * var(--u));
-        width: calc(540 * var(--u));
+        left: calc(262 * var(--u));
+        width: calc(100% - 524 * var(--u));
         top: calc(22 * var(--u));
         height: calc(172 * var(--u));
         padding: 0 !important;
@@ -4279,14 +4306,14 @@
     .zoom_col .zoom_btn:nth-child(1) { left: calc(16 * var(--u)); top: calc(264 * var(--u)); }
     .zoom_col .zoom_btn:nth-child(2) { left: calc(16 * var(--u)); top: calc(339 * var(--u)); }
     .zoom_col .zoom_btn:nth-child(3) { left: calc(96 * var(--u)); top: calc(264 * var(--u)); }
-    .zoom_col .zoom_btn:nth-child(4) { left: calc(176 * var(--u)); top: calc(264 * var(--u)); }
-    .zoom_col .zoom_btn:nth-child(5) { left: calc(176 * var(--u)); top: calc(339 * var(--u)); }
+    .zoom_col .zoom_btn:nth-child(4) { left: calc(13 * var(--u)); top: calc(3 * var(--u)); width: calc(73.8 * var(--u)) !important; height: calc(76.5 * var(--u)) !important; }
+    .zoom_col .zoom_btn:nth-child(5) { left: calc(13 * var(--u)); top: calc(86 * var(--u)); width: calc(73.8 * var(--u)) !important; height: calc(76.5 * var(--u)) !important; }
     .zoom_col .zoom_btn:nth-child(6) { left: calc(96 * var(--u)); top: calc(339 * var(--u)); }
     /* top bar: trash at (50, 40) */
     .wd_trash {
         position: fixed;
         z-index: 15;
-        left: calc(13 * var(--u));
+        left: calc(93 * var(--u));
         top: calc(3 * var(--u));
         width: calc(73.8 * var(--u));
         height: calc(76.5 * var(--u));
@@ -4303,7 +4330,7 @@
         display: none;
         position: fixed;
         z-index: 15;
-        right: calc(324 * var(--u));
+        right: calc(176 * var(--u));
         top: calc(8 * var(--u));
         width: calc(66 * var(--u));
         height: calc(66 * var(--u));
@@ -4316,11 +4343,11 @@
     .wd_modes {
         position: absolute;
         right: calc(8 * var(--u));
-        top: calc(34 * var(--u));
+        top: calc(5.3 * var(--u));
         display: grid;
-        grid-template-columns: repeat(2, calc(56 * var(--u)));
-        grid-auto-rows: calc(56 * var(--u));
-        gap: calc(8 * var(--u));
+        grid-template-columns: repeat(2, calc(89.7 * var(--u)));
+        grid-auto-rows: calc(89.7 * var(--u));
+        gap: calc(11.3 * var(--u)) calc(2.3 * var(--u));
     }
     .wd_mode {
         width: 100%;
@@ -4333,7 +4360,7 @@
     }
     .wd_mode.on { background-image: url(/wd/ui-graphics/sprites/GJ_button_02.png); }
     .wd_mode.off_state { opacity: 0.5; }
-    .wd_mode .wd_label { font-size: calc(14 * var(--u)); }
+    .wd_mode .wd_label { font-size: calc(22 * var(--u)); }
 
     /* ---- GD-style Transform tab (positions in stage units, like the rest of the bar) ---- */
     .edit_pass { pointer-events: none; }
@@ -4361,7 +4388,7 @@
     .ge_tile img { position: absolute; left: 50%; top: 50%; width: 70%; height: 70%; object-fit: contain; transform: translate(-50%, -50%); pointer-events: none; }
     .ge_tile.gray img { transform: translate(-50%, -50%) rotate(0deg); }
     .ge_mark { position: absolute; right: calc(5 * var(--u)); top: calc(2 * var(--u)); font-family: Pusab, Cabin, sans-serif; font-size: calc(20 * var(--u)); color: #fff; text-shadow: 0 0 calc(2 * var(--u)) #000; }
-    .gd_edit { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: calc(34 * var(--u)); pointer-events: none; padding-left: calc(150 * var(--u)); padding-right: calc(150 * var(--u)); box-sizing: border-box; }
+    .gd_edit { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: calc(34 * var(--u)); pointer-events: none; padding-left: calc(206 * var(--u)); padding-right: calc(206 * var(--u)); box-sizing: border-box; }
     .gd_edit > * { pointer-events: auto; position: relative !important; left: auto !important; top: auto !important; flex: none; }
     .ge_move { width: calc(184 * var(--u)) !important; height: calc(184 * var(--u)) !important; }
     .ge_steps, .ge_tools { gap: calc(8 * var(--u)); grid-auto-rows: calc(56 * var(--u)) !important; }
@@ -4372,4 +4399,12 @@
     .em_tab.active { color: #fff; background: #0009; }
     .em_close { margin-left: auto; }
     .edit_modal_body { position: relative; overflow: auto; min-height: calc(260 * var(--u)); padding: 10px; }
+    .wd_wheel { position: relative; width: calc(250 * var(--u)); height: calc(250 * var(--u)); touch-action: none; flex: none; }
+    .wd_wheel.disabled { opacity: 0.45; pointer-events: none; }
+    .wd_wheel img { position: absolute; user-select: none; pointer-events: none; }
+    .wheel_ring, .wheel_bezel { inset: 0; width: 100%; height: 100%; }
+    .wheel_bezel { inset: 13.3%; width: 73.4%; height: 73.4%; }
+    .wheel_disc { position: absolute; inset: 13.3%; border-radius: 50%; background: linear-gradient(to bottom, transparent, #000), linear-gradient(to right, #fff, hsl(var(--hue), 100%, 50%)); }
+    .wheel_handle { width: 9%; height: 9%; transform: translate(-50%, -50%); }
+    .hsv_picker { display: flex; align-items: center; gap: calc(10 * var(--u)); }
 </style>

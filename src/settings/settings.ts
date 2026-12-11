@@ -107,6 +107,12 @@ const DEFAULT_SETTINGS = {
         info: "In the playtest every gamemode can be steered freely left and right with A / D. When off, only the cube walks freely and the other gamemodes run forward by themselves like in Geometry Dash.",
         cb: () => {},
     },
+    hideUi: {
+        group: "Editor",
+        enabled: false,
+        label: "Hide editor buttons",
+        info: "Hides the editor buttons (menu, zoom, copy, layers) to see the whole map. Turn it off here to get them back.",
+    },
     hideMenu: {
         group: "Editor",
         enabled: false,
