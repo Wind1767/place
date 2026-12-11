@@ -246,6 +246,7 @@
 
     let currentEditTab = EditTab.Transform
     let editPanelOpen = false
+    $: if (currentMenu !== undefined) editPanelOpen = false // switching tab always closes the popup
     // the arguments only make these statements re-run whenever the selection or the preview changes
     const previewId = (_rev: number, _sel: number) => pixiApp?.editorNode?.objectPreview?.id
     $: startPosSelected = previewId(rev, selId) === 31
@@ -1157,7 +1158,7 @@
     }
 </script>
 
-<svelte:window on:fullscreenchange={syncFullscreen} on:webkitfullscreenchange={syncFullscreen}
+<svelte:window on:keydown={(e) => { if (e.key === "Escape" && editPanelOpen) editPanelOpen = false }} on:fullscreenchange={syncFullscreen} on:webkitfullscreenchange={syncFullscreen}
     on:pointerup={(e) => {
         swipePointers.delete(e.pointerId)
         if (pixiApp) pixiApp.dragging = null
