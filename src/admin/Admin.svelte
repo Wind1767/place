@@ -328,8 +328,8 @@
 {#if $currentUserData?.data?.admin}
     <div class="all">
         <button
-            class="corner_btn left admin_button invis_button wiggle_button"
-            style="--row: 2"
+            class="corner_btn right admin_button invis_button wiggle_button"
+            style="--col: 2"
             aria-label="Admin panel"
             on:click={openPanel}
         >

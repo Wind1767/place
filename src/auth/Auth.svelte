@@ -141,6 +141,7 @@
         {#await getUsernameStyle($currentUserData?.data?.username) then nameStyle}
             <div
                 class="username_display pos_move"
+                class:with_admin={!!$currentUserData?.data?.admin}
                 style="{nameCss(nameStyle)}-webkit-text-stroke: {complement(
                     styleColors(nameStyle)
                 )};"
@@ -469,8 +470,12 @@
     /* the name sits right under the profile / settings buttons, never over the music button */
     .username_display {
         position: absolute;
-        top: calc(84 * var(--u));
-        right: calc(200 * var(--u));
+        top: calc(2 * var(--u));
+        height: calc(76 * var(--u));
+        display: flex !important;
+        align-items: center;
+        justify-content: flex-end;
+        right: calc(182 * var(--u));
         max-width: calc(100vw - var(--corner-gap) * 2);
         padding: 2px 4px;
         display: block;
@@ -484,6 +489,8 @@
         -webkit-filter: drop-shadow(1px 1px 3px rgba(0, 0, 0, 0.6));
         filter: drop-shadow(1px 1px 3px rgba(0, 0, 0, 0.6));
     }
+
+    .username_display.with_admin { right: calc(269 * var(--u)); }
 
     .loading_container {
         font-family: Cabin;
