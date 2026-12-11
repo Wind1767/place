@@ -249,9 +249,11 @@ body.playtesting .tool_col {
     --corner-size: calc(76 * var(--u));
     --corner-gap: calc(4 * var(--u));
 }
-html body .corner_btn { top: calc(2 * var(--u)); width: calc(76 * var(--u)); height: calc(76 * var(--u)); }
+html body .corner_btn { top: calc(8 * var(--u)); width: calc(76 * var(--u)); height: calc(76 * var(--u)); }
 /* top-left row after the trash button: music, update log, admin */
-html body .corner_btn.left:not(.keep) { left: calc(252 * var(--u) + var(--row, 0) * 80 * var(--u)); }
+html body .corner_btn.left:not(.keep) { left: calc(248 * var(--u) + var(--row, 0) * 80 * var(--u)); }
+/* the music button sits above the playtest button */
+html body .corner_btn.left.music_btn:not(.keep) { left: calc(8 * var(--u)); top: calc(90 * var(--u)); }
 /* top-right: settings in WD's pause slot, profile in WD's settings slot */
 html body .corner_btn.right { right: calc(8 * var(--u) + var(--col, 0) * 87 * var(--u)); }
 /* playtest buttons: WD column at (48, H/2 - 110) and the stop button 90 units right of it */

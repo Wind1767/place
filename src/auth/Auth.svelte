@@ -470,7 +470,7 @@
     /* the name sits right under the profile / settings buttons, never over the music button */
     .username_display {
         position: absolute;
-        top: calc(2 * var(--u));
+        top: calc(8 * var(--u));
         height: calc(76 * var(--u));
         display: flex !important;
         align-items: center;

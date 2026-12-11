@@ -37,7 +37,7 @@
     <div class="all">
         <button
             class="corner_btn left invis_button wiggle_button"
-            style="--row: 1"
+            style="--row: 0"
             aria-label="Update log"
             on:click={openLog}
         >

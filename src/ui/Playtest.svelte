@@ -131,9 +131,6 @@
 	.above {
 		z-index: 90;
 	}
-	.second {
-		margin-left: calc(var(--corner-size) + var(--corner-gap));
-	}
 	.move {
 		position: absolute;
 		bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
