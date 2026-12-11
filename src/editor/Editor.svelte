@@ -4124,10 +4124,10 @@
     }
     .menu .gd_tab img,
     .menu .gd_tab .gd_tab_icon { width: 100% !important; height: 100% !important; object-fit: contain; }
-    .menu .side_panel > .gd_tab:nth-of-type(1) { left: calc(8 * var(--u)); top: calc(5.3 * var(--u)); }
-    .menu .side_panel > .gd_tab:nth-of-type(2) { left: calc(100 * var(--u)); top: calc(5.3 * var(--u)); }
-    .menu .side_panel > .gd_tab:nth-of-type(4) { left: calc(100 * var(--u)); top: calc(106.3 * var(--u)); }
-    .menu .side_panel > .gd_tab:nth-of-type(3) { left: calc(8 * var(--u)); top: calc(106.3 * var(--u)); }
+    .menu .side_panel > .gd_tab:nth-of-type(1) { left: calc(8 * var(--u)); top: calc(8 * var(--u)); }
+    .menu .side_panel > .gd_tab:nth-of-type(2) { left: calc(102.3 * var(--u)); top: calc(8 * var(--u)); }
+    .menu .side_panel > .gd_tab:nth-of-type(4) { left: calc(102.3 * var(--u)); top: calc(102.3 * var(--u)); }
+    .menu .side_panel > .gd_tab:nth-of-type(3) { left: calc(8 * var(--u)); top: calc(102.3 * var(--u)); }
     /* page arrows at W/2 +- 330, scale 0.7 of 65x80 */
     .menu .page_arrow {
         position: absolute;
@@ -4337,11 +4337,11 @@
     .wd_modes {
         position: absolute;
         right: calc(8 * var(--u));
-        top: calc(5.3 * var(--u));
+        top: calc(8 * var(--u));
         display: grid;
         grid-template-columns: repeat(2, calc(89.7 * var(--u)));
         grid-auto-rows: calc(89.7 * var(--u));
-        gap: calc(11.3 * var(--u)) calc(2.3 * var(--u));
+        gap: calc(4.6 * var(--u));
     }
     .wd_mode {
         width: 100%;
