@@ -356,11 +356,26 @@
     OBJECT_SETTINGS.forEach((x) => {
         if (!categoryList.includes(x.category)) categoryList.push(x.category)
     })
-    // the real GD row: no secret-coin tab ("orbs"), and the tabs in GD's order
-    const TAB_ORDER = ["blocks", "outlines", "slopes", "spikes", "wd_deco", "utilities", "portals", "grounddeco", "pixel", "deco", "pulsing", "sawblades", "particles", "triggers", "admin"]
-    categoryList = categoryList
-        .filter((c) => c !== "orbs")
-        .sort((a, b) => (TAB_ORDER.indexOf(a) + 1 || 99) - (TAB_ORDER.indexOf(b) + 1 || 99))
+    // GD's own object tabs, in the order and with the names the real editor uses (lists: src/gdTabs.json, read from the game)
+    const TABS: { key: string; name: string; icon: number }[] = [
+        { key: "blocks", name: "Blocks", icon: 1 },
+        { key: "outlines", name: "Outlines", icon: 69 },
+        { key: "slopes", name: "Slopes", icon: 682 },
+        { key: "spikes", name: "Spikes", icon: 8 },
+        { key: "slabs", name: "Slabs and planks", icon: 506 },
+        { key: "gameplay", name: "Gameplay objects", icon: 36 },
+        { key: "animated", name: "Animated objects", icon: 918 },
+        { key: "pixel", name: "Pixel art", icon: 2070 },
+        { key: "items", name: "Items", icon: 1756 },
+        { key: "deco", name: "Decorations", icon: 3801 },
+        { key: "pulsing", name: "Pulsing objects", icon: 180 },
+        { key: "rotating", name: "Rotating objects", icon: 89 },
+        { key: "triggers", name: "Triggers", icon: 29 },
+        { key: "legacy", name: "Legacy and hidden", icon: 9 },
+        { key: "admin", name: "Admin objects", icon: 31 },
+    ]
+    categoryList = TABS.map((t) => t.key)
+    const TAB_BY_KEY = Object.fromEntries(TABS.map((t) => [t.key, t]))
 
     // admin-only objects (Start Pos, End trigger) are hidden from everybody else
     $: isAdminUser = !!$currentUserData?.data?.admin
@@ -1810,8 +1825,8 @@
                         {#each tabList as objectTab}
                             <button
                                 class="obj_tab_button tab_button invis_button {currentObjectTab == objectTab ? 'active' : ''}"
-                                aria-label={objectTab}
-                                title={objectTab}
+                                aria-label={TAB_BY_KEY[objectTab]?.name ?? objectTab}
+                                title={TAB_BY_KEY[objectTab]?.name ?? objectTab}
                                 aria-pressed={currentObjectTab == objectTab}
                                 on:click={() => {
                                     currentObjectTab = objectTab
@@ -1828,13 +1843,7 @@
                                     draggable="false"
                                     alt=""
                                     class="obj_tab_icon"
-                                    use:lazyLoad={`/gd/objects/main/${
-                                        OBJECT_SETTINGS.find(
-                                            (x) =>
-                                                x.category == objectTab &&
-                                                x.categoryIcon
-                                        )?.id || 1607
-                                    }.png`}
+                                    use:lazyLoad={`/gd/objects/main/${TAB_BY_KEY[objectTab]?.icon ?? 1607}.png`}
                                 />
                                 {/if}
                             </button>
