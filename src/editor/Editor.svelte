@@ -1,4 +1,5 @@
 <script lang="ts">
+    import GDPanel from "../ui/GDPanel.svelte"
 
     import { LazyHowl } from "../utils/audio"
     import { pinch } from "svelte-gestures"
@@ -1719,6 +1720,7 @@
     {#if $canEdit && editPanelOpen}
         <!-- object settings (colours, layers, triggers): opened from Edit object / Edit group, not part of the Edit tab -->
         <div class="edit_modal_back" on:click|self={() => (editPanelOpen = false)} role="presentation">
+            <GDPanel variant="blue" fit={true} width="min(94vw, 760px)">
             <div class="edit_modal">
                 <div class="edit_modal_tabs">
                     {#each EDIT_BUTTONS as editTab, i}
@@ -2008,6 +2010,7 @@
                     </div>
                 </div>
             </div>
+            </GDPanel>
         </div>
     {/if}
 
@@ -4363,10 +4366,10 @@
     .ge_move { width: calc(184 * var(--u)) !important; height: calc(184 * var(--u)) !important; }
     .ge_steps, .ge_tools { gap: calc(8 * var(--u)); grid-auto-rows: calc(56 * var(--u)) !important; }
     .edit_modal_back { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; }
-    .edit_modal { width: min(94vw, calc(760 * var(--u))); max-height: 92dvh; display: flex; flex-direction: column; background: #1b2a4a; border: 3px solid #fff3; border-radius: 10px; overflow: hidden; }
+    .edit_modal { width: min(94vw, calc(760 * var(--u))); max-height: 92dvh; display: flex; flex-direction: column; overflow: hidden; }
     .edit_modal_tabs { display: flex; gap: 6px; padding: 8px 10px 0; }
-    .em_tab { padding: 6px 14px; font-family: Pusab, Cabin, sans-serif; color: #fff9; font-size: calc(18 * var(--u)); border-radius: 8px 8px 0 0; background: #0003; }
-    .em_tab.active { color: #fff; background: #000; }
+    .em_tab { padding: 6px 14px; font-family: Pusab, Cabin, sans-serif; color: #fff9; font-size: calc(18 * var(--u)); border-radius: 8px 8px 0 0; background: #0004; }
+    .em_tab.active { color: #fff; background: #0009; }
     .em_close { margin-left: auto; }
     .edit_modal_body { position: relative; overflow: auto; min-height: calc(260 * var(--u)); padding: 10px; }
 </style>
