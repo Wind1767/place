@@ -415,24 +415,68 @@ export class EditorNode extends PIXI.Container {
 
     clearMulti() {
         if (!this.multiSelected.size) return
+        for (const { node } of this.multiSelected.values()) if (!node.destroyed && node !== this.selectedObjectNode) resetObjectColors(node)
         this.multiSelected.clear()
         this.redrawMulti()
     }
 
+    // GD style: a selected object is tinted green, exactly like the single selection (no box is drawn)
     redrawMulti() {
-        const g = this.multiLayer
-        if (!g) return
-        g.clear()
-        const list = this.multiList()
-        if (!list.length) return
-        // GD style: selected objects are covered by a green layer (no outline)
-        g.beginFill(0x00ff00, 0.55)
-        for (const { node } of list) {
-            const w = Math.max(30, Math.abs(node.mainSprite().width * node.scale.x))
-            const h = Math.max(30, Math.abs(node.mainSprite().height * node.scale.y))
-            g.drawRect(node.x - w / 2, node.y - h / 2, w, h)
+        this.multiLayer?.clear()
+        for (const { node } of this.multiList()) {
+            node.mainSprite().tint = 0x00ff00
+            node.detailSprite().tint = 0x00ff00
+            node.mainSprite().alpha = 1.0
+            node.detailSprite().alpha = 1.0
         }
-        g.endFill()
+    }
+
+    // add (or, when toggle is set, flip) one object in the selection
+    addToSelection(node: ObjectNode, chunk: string, max: number, toggle = false) {
+        const k = this.multiKey(chunk, node.name)
+        if (this.multiSelected.has(k)) {
+            if (toggle) {
+                this.multiSelected.delete(k)
+                resetObjectColors(node)
+                this.redrawMulti()
+            }
+            return false
+        }
+        // the single selection joins the group first, so nothing that was selected is dropped
+        if (this.selectedObjectNode && !this.selectedObjectNode.destroyed && this.selectedObjectChunk) {
+            if (this.selectedObjectNode === node) return false
+            this.multiSelected.set(this.multiKey(this.selectedObjectChunk, this.selectedObjectNode.name), { node: this.selectedObjectNode, chunk: this.selectedObjectChunk })
+            this.selectedObjectNode = null
+            this.selectedObjectChunk = null
+        }
+        if (this.multiSelected.size >= max) return false
+        this.multiSelected.set(k, { node, chunk })
+        this.redrawMulti()
+        return true
+    }
+
+    // swipe: select every object the finger passed over between two world points (added to the current selection)
+    selectAlong(a: Vector, b: Vector, max: number) {
+        const x1 = Math.min(a.x, b.x) - 40, x2 = Math.max(a.x, b.x) + 40
+        const y1 = Math.min(a.y, b.y) - 40, y2 = Math.max(a.y, b.y) + 40
+        const dx = b.x - a.x, dy = b.y - a.y
+        const len2 = dx * dx + dy * dy
+        let added = 0
+        for (const chunk of this.world.children) {
+            const cn = chunk as ChunkNode
+            if (!cn.loaded || !cn.visible) continue
+            for (const child of cn.children) {
+                const node = child as ObjectNode
+                if (!(node instanceof ObjectNode) || node.destroyed || !node.visible) continue
+                if (node.x < x1 || node.x > x2 || node.y < y1 || node.y > y2) continue
+                const t = len2 ? Math.max(0, Math.min(1, ((node.x - a.x) * dx + (node.y - a.y) * dy) / len2)) : 0
+                const hw = Math.max(15, Math.abs(node.mainSprite().width * node.scale.x) / 2)
+                const hh = Math.max(15, Math.abs(node.mainSprite().height * node.scale.y) / 2)
+                if (Math.abs(node.x - (a.x + dx * t)) > hw || Math.abs(node.y - (a.y + dy * t)) > hh) continue
+                if (this.addToSelection(node, cn.name, max)) added++
+            }
+        }
+        return added
     }
 
     // select every placed object whose centre is inside the rectangle (world coordinates)
@@ -447,7 +491,7 @@ export class EditorNode extends PIXI.Container {
         const y1 = Math.min(a.y, b.y)
         const y2 = Math.max(a.y, b.y)
         this.deselectObject()
-        if (!additive) this.multiSelected.clear()
+        if (!additive) this.clearMulti()
         let capped = false
         outer: for (const chunk of this.world.children) {
             const cn = chunk as ChunkNode
@@ -490,6 +534,7 @@ export class EditorNode extends PIXI.Container {
             })
             changed++
         }
+        this.redrawMulti()
         return changed
     }
 

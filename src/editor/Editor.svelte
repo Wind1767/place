@@ -245,6 +245,7 @@
     }
 
     let currentEditTab = EditTab.Transform
+    let editPanelOpen = false
     // the arguments only make these statements re-run whenever the selection or the preview changes
     const previewId = (_rev: number, _sel: number) => pixiApp?.editorNode?.objectPreview?.id
     $: startPosSelected = previewId(rev, selId) === 31
@@ -760,13 +761,15 @@
         const m = marqueeStroke
         if (m && e.pointerId === m.pointerId && swipePointers.size <= 1) {
             if (!m.started && Math.hypot(e.clientX - m.x0, e.clientY - m.y0) < 8) return
+            const n = pixiApp.editorNode
+            const a = n.toWorld(vec(m.started ? m.px0 : m.px0, m.started ? m.py0 : m.py0), pixiApp.canvasSize())
+            const b = n.toWorld(vec(e.pageX, e.pageY), pixiApp.canvasSize())
             m.started = true
-            marqueeBox = {
-                x: Math.min(m.x0, e.clientX),
-                y: Math.min(m.y0, e.clientY),
-                w: Math.abs(e.clientX - m.x0),
-                h: Math.abs(e.clientY - m.y0),
-            }
+            n.deselectObject()
+            n.selectAlong(a, b, MULTI_MAX)
+            m.px0 = e.pageX
+            m.py0 = e.pageY
+            syncMulti()
             return
         }
         const s = swipeStroke
@@ -801,21 +804,10 @@
             const n = pixiApp?.editorNode
             if (n && !cancelled) {
                 if (m.started) {
-                    const a = n.toWorld(vec(m.px0, m.py0), pixiApp.canvasSize())
-                    const b = n.toWorld(vec(e.pageX, e.pageY), pixiApp.canvasSize())
-                    const r = n.selectRect(a, b, MULTI_MAX)
                     // the map objects also get a "pointerup" from this same gesture: ignore it
                     n.suppressSelectUntil = performance.now() + 400
                     swipeJustDrew = true
                     syncMulti()
-                    if (r.count) {
-                        toast.push(
-                            r.capped
-                                ? `Selected ${r.count} (max ${MULTI_MAX}). Edit > Colors to recolor, or Delete.`
-                                : `Selected ${r.count}. Edit > Colors to recolor, or Delete.`,
-                            toastSuccessTheme
-                        )
-                    }
                 } else if (currentMenu != EditorMenu.Delete) {
                     // a plain tap on the empty map clears the selection
                     n.clearMulti()
@@ -1653,10 +1645,10 @@
             <button class="tool_btn invis_button wiggle_button col2" class:dim={selId === 0 && multiCount === 0} aria-label="Copy" title="Copy the selected object (C)" on:click={duplicateObject}>
                 <img draggable="false" src="/gd/editor/btn/GJ_duplicateObjectBtn2_001.png" alt="" />
             </button>
-            <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Edit group" title="Edit group: open the group settings" on:click={() => { switchMenu(EditorMenu.Edit); currentEditTab = EditTab.Start }}>
+            <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Edit group" title="Edit group: open the group settings" on:click={() => { currentEditTab = EditTab.Start; editPanelOpen = true }}>
                 <img draggable="false" src="/gd/editor/btn/GJ_groupIDBtn2_001.png" alt="" />
             </button>
-            <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Edit object" title="Edit object: open the object settings" on:click={() => { switchMenu(EditorMenu.Edit); currentEditTab = EditTab.Transform }}>
+            <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Edit object" title="Edit object: open the object settings" on:click={() => { currentEditTab = EditTab.Colors; editPanelOpen = true }}>
                 <img draggable="false" src="/gd/editor/btn/GJ_editObjBtn3_001.png" alt="" />
             </button>
             <button class="tool_btn invis_button wiggle_button col2" class:dim={selId === 0 && multiCount === 0} aria-label="Deselect" title="Deselect" on:click={deselectAll}>
@@ -1672,303 +1664,20 @@
         </div>
     {/if}
 
-    {#if $canEdit && !settings.hideMenu.enabled}
-        <div class="menu" style="--rows: {trayRows}">
-            <div
-                class="side_panel menu_panel"
-                class:gd_grid={!mobileScreen}
-                style={mobileScreen
-                    ? "justify-content: center; margin: 0;"
-                    : ""}
-            >
-                {#if mobileScreen}
-                    <!-- svelte-ignore a11y-click-events-have-key-events -->
-                    <div
-                        class="portrait_button_container"
-                        on:click={() => {
-                            switchMenu(nextMenu())
-                        }}
-                    >
-                        <button
-                            class="portrait_button invis_button wiggle_button"
-                            style:opacity={+(currentMenu == EditorMenu.Build)}
-                            style:transform="scale({1 -
-                                0.3 * +(currentMenu != EditorMenu.Build)})"
-                        >
-                            <img
-                                draggable="false"
-                                src="/gd/editor/side/build.svg"
-                                alt=""
-                                class="side_panel_button_icon"
-                            />
-                            {#if placeTimeLeft != 0}
-                                <div
-                                    class="radial_timer"
-                                    style:background={gradientFunc(
-                                        1 - placeTimeLeft / placeTimerMax
-                                    )}
-                                />
-                            {/if}
-                        </button>
-
-                        <button
-                            class="portrait_button invis_button wiggle_button"
-                            style:opacity={+(currentMenu == EditorMenu.Edit)}
-                            style:transform="scale({1 -
-                                0.3 * +(currentMenu != EditorMenu.Edit)})"
-                        >
-                            <img
-                                draggable="false"
-                                src="/gd/editor/side/edit.svg"
-                                alt=""
-                                class="side_panel_button_icon"
-                            />
-                        </button>
-
-                        <button
-                            class="portrait_button invis_button wiggle_button"
-                            style:opacity={+(currentMenu == EditorMenu.Delete)}
-                            style:transform="scale({1 -
-                                0.3 * +(currentMenu != EditorMenu.Delete)})"
-                        >
-                            <img
-                                draggable="false"
-                                src="/gd/editor/side/delete.svg"
-                                alt=""
-                                class="side_panel_button_icon"
-                            />
-
-                            {#if deleteTimeLeft != 0}
-                                <div
-                                    class="radial_timer"
-                                    style:background={gradientFunc(
-                                        1 - deleteTimeLeft / deleteTimerMax
-                                    )}
-                                />
-                            {/if}
-                        </button>
-                    </div>
-
-                    <div class="dots">
-                        <span
-                            class="dot"
-                            id={currentMenu == EditorMenu.Build ? "dot_on" : ""}
-                        />
-                        <span
-                            class="dot"
-                            id={currentMenu == EditorMenu.Edit ? "dot_on" : ""}
-                        />
-                        <span
-                            class="dot"
-                            id={currentMenu == EditorMenu.Delete
-                                ? "dot_on"
-                                : ""}
-                        />
-                    </div>
-                {:else}
-                    <button
-                        class="gd_tab wiggle_button"
-                        class:active={currentMenu == EditorMenu.Build}
-                        on:click={() => {
-                            switchMenu(EditorMenu.Build)
-                        }}
-                    >
-                        <img draggable="false" src={"/gd/editor/btn/buildBtn" + (currentMenu == EditorMenu.Build ? "On" : "Off") + ".png"} alt="Build" class="gd_tab_icon" />
-                        {#if placeTimeLeft != 0}
-                            <div
-                                class="radial_timer"
-                                style:background={gradientFunc(1 - placeTimeLeft / placeTimerMax)}
-                            />
+    {#if $canEdit && editPanelOpen}
+        <!-- object settings (colours, layers, triggers): opened from Edit object / Edit group, not part of the Edit tab -->
+        <div class="edit_modal_back" on:click|self={() => (editPanelOpen = false)} role="presentation">
+            <div class="edit_modal">
+                <div class="edit_modal_tabs">
+                    {#each EDIT_BUTTONS as editTab, i}
+                        {#if i !== EditTab.Transform}
+                            <button class="em_tab invis_button" class:active={currentEditTab === i} on:click={() => (currentEditTab = i)}>{editTab.tabName}</button>
                         {/if}
-                    </button>
-                    <button
-                        class="gd_tab wiggle_button"
-                        class:active={currentMenu == EditorMenu.Edit}
-                        on:click={() => {
-                            switchMenu(EditorMenu.Edit)
-                        }}
-                    >
-                        <img draggable="false" src={"/gd/editor/btn/editBtn" + (currentMenu == EditorMenu.Edit ? "On" : "Off") + ".png"} alt="Edit" class="gd_tab_icon" />
-                    </button>
-                    <button
-                        class="gd_tab wiggle_button"
-                        class:active={currentMenu == EditorMenu.Delete}
-                        on:click={() => {
-                            switchMenu(EditorMenu.Delete)
-                        }}
-                    >
-                        <img draggable="false" src={"/gd/editor/btn/deleteBtn" + (currentMenu == EditorMenu.Delete ? "On" : "Off") + ".png"} alt="Delete" class="gd_tab_icon" />
-                        {#if deleteTimeLeft != 0}
-                            <div
-                                class="radial_timer"
-                                style:background={gradientFunc(1 - deleteTimeLeft / deleteTimerMax)}
-                            />
-                        {/if}
-                    </button>
-                    <button
-                        class="gd_tab wiggle_button"
-                        class:active={viewMode}
-                        title="View: hide the build menu to look at the whole level (the eye button on the left brings it back)"
-                        on:click={() => (viewMode = !viewMode)}
-                    >
-                        <img draggable="false" src={"/gd/editor/btn/viewBtn" + (viewMode ? "On" : "Off") + ".png"} alt="View" class="gd_tab_icon" />
-                    </button>
-                {/if}
-            </div>
-
-            <div class="buttons_panel menu_panel">
-                {#if currentMenu == EditorMenu.Build}
-                    <div
-                        class="tabs"
-                        style="--tab-n: {tabList.length}"
-                    >
-                        {#each tabList as objectTab}
-                            <button
-                                class="obj_tab_button tab_button invis_button {currentObjectTab == objectTab ? 'active' : ''}"
-                                aria-label={TAB_BY_KEY[objectTab]?.name ?? objectTab}
-                                title={TAB_BY_KEY[objectTab]?.name ?? objectTab}
-                                aria-pressed={currentObjectTab == objectTab}
-                                on:click={() => {
-                                    currentObjectTab = objectTab
-                                    if (pixiApp?.editorNode)
-                                        pixiApp.editorNode.currentObjectTab = objectTab
-                                    objectSearch = ""
-                                }}
-                            >
-                                {#if objectTab === "admin"}
-                                    <!-- the objects only admins can place: the moderator badge -->
-                                    <img draggable="false" alt="" class="obj_tab_icon" src="/ui/badge/mod.png" />
-                                {:else}
-                                <img
-                                    draggable="false"
-                                    alt=""
-                                    class="obj_tab_icon"
-                                    use:lazyLoad={`/gd/objects/main/${TAB_BY_KEY[objectTab]?.icon ?? 1607}.png`}
-                                />
-                                {/if}
-                            </button>
-                        {/each}
-                    </div>
-                    <div class="objects_grid_container build_objects_grid">
-                        <div class="page_dots" use:trayDots>
-                            {#each Array(Math.min(trayPages, 24)) as _, i}<span class="page_dot" class:on={i === trayPage} />{/each}
-                        </div>
-                        <button class="page_arrow left invis_button wiggle_button" aria-label="Previous page" on:click={() => pageTray(-1)}><img draggable="false" src="/wd/frames/GJ_GameSheet03/GJ_arrow_02_001.png" alt="" /></button>
-                        <button class="page_arrow right invis_button wiggle_button" aria-label="Next page" on:click={() => pageTray(1)}><img draggable="false" src="/wd/frames/GJ_GameSheet03/GJ_arrow_02_001.png" alt="" /></button>
-                        <div
-                            class="tray"
-                            bind:clientHeight={trayH}
-                            style="--rows: {trayRows}"
-                        >
-                        <div class="objects_grid" id="objects_list">
-                            <div class="obj_buttons_container grid_padding">
-                                {#each menuObjects.filter((objectData) =>
-                                    currentObjectTab == objectData.category &&
-                                    (!objectSearch.trim() ||
-                                        String(objectData.id).includes(objectSearch.trim()) ||
-                                        String(objectData.comment ?? "").toLowerCase().includes(objectSearch.trim().toLowerCase()))
-                                ) as objectData (objectData.id)}
-                                    <button
-                                        class="obj_button invis_button wiggle_button"
-                                        data-category={objectData.category}
-                                        data-id={objectData.id}
-                                        on:mouseenter={(e) => showTip(e, objectData.id)}
-                                        on:mouseleave={() => (tip = null)}
-                                        on:blur={() => (tip = null)}
-                                        aria-label={`Select object ${objectData.id}`}
-                                        id={selId == objectData.id
-                                            ? "selected_obj_button"
-                                            : ""}
-                                        on:click={() => {
-                                            setSelectedObject(
-                                                swipeAllowed && selId == objectData.id
-                                                    ? 0
-                                                    : objectData.id
-                                            )
-                                        }}
-                                        disabled={$settings_writable
-                                            .hideDecoObjects.enabled &&
-                                            !(
-                                                objectData.nonDeco ||
-                                                objectData.solid
-                                            )}
-                                    >
-                                        <img
-                                            draggable="false"
-                                            alt=""
-                                            class="button_icon"
-                                            style={THUMB_FIX[objectData.id] ?? ""}
-                                            use:lazyLoad={`/gd/objects/main/${objectData.id}.png`}
-                                        />
-                                        {#if objectData.comment}
-                                            <p class="object_comment">
-                                                {objectData.comment}
-                                            </p>
-                                        {/if}
-                                        <p
-                                            class="debug_objectID object_comment"
-                                        >
-                                            {objectData.id}
-                                        </p>
-                                    </button>
-                                {/each}
-                                {#if !menuObjects.some((objectData) =>
-                                    currentObjectTab == objectData.category &&
-                                    (!objectSearch.trim() ||
-                                        String(objectData.id).includes(objectSearch.trim()) ||
-                                        String(objectData.comment ?? "").toLowerCase().includes(objectSearch.trim().toLowerCase()))
-                                )}
-                                    <p class="object_search_empty">No objects found</p>
-                                {/if}
-                            </div>
-                        </div>
-                        </div>
-                    </div>
-                {:else if currentMenu == EditorMenu.Edit}
-                    <div class="tabs">
-                        {#each EDIT_BUTTONS as editTab, i}
-                            <button
-                                class="tab_button edit_tab_button invis_button"
-                                class:active={currentEditTab === i}
-                                aria-pressed={currentEditTab === i}
-                                on:click={() => {
-                                    currentEditTab = i
-                                }}
-                            >
-                                {editTab.tabName}
-                            </button>
-                        {/each}
-                    </div>
-                    <div class="objects_grid_container">
-                        <div class="objects_grid">
-                            {#if currentEditTab === EditTab.Transform}
-                                <!-- layout of the real Geometry Dash edit tab: move arrows + step presets, then flip / rotate / scale -->
-                                <div class="gd_edit" class:no_obj={pixiApp.editorNode.objectPreview == null}>
-                                    <div class="ge_move">
-                                        <button class="ge_arrow up" aria-label="Move up" title="Move up" on:click={() => moveBy(0, 1)}></button>
-                                        <button class="ge_arrow left" aria-label="Move left" title="Move left" on:click={() => moveBy(-1, 0)}></button>
-                                        <div class="ge_step" title="Move step, in blocks">{stepLabel(moveStep)}</div>
-                                        <button class="ge_arrow right" aria-label="Move right" title="Move right" on:click={() => moveBy(1, 0)}></button>
-                                        <button class="ge_arrow down" aria-label="Move down" title="Move down" on:click={() => moveBy(0, -1)}></button>
-                                    </div>
-                                    <div class="ge_steps">
-                                        {#each MOVE_STEPS as st}
-                                            <button class="ge_tile gray invis_button wiggle_button" class:sel={moveStep === st.units} title={"Move step: " + stepLabel(st.units) + " block" + (st.units === 30 ? "" : "s")} aria-label={"Move step " + stepLabel(st.units)} on:click={() => (moveStep = st.units)}>
-                                                <img draggable="false" src={"/gd/editor/edit/" + st.icon + ".png"} alt="" style="width: {70 * st.scale}%; height: {70 * st.scale}%" />
-                                            </button>
-                                        {/each}
-                                    </div>
-                                    <div class="ge_tools">
-                                        {#each GE_TOOLS as t}
-                                            <button class="ge_tile invis_button wiggle_button" class:dark={!t.cb} disabled={!t.cb || pixiApp.editorNode.objectPreview == null || (t.free && getObjSettings(pixiApp.editorNode.objectPreview?.id).solid)} title={t.title} aria-label={t.title} on:click={() => applyEdit(t.cb)}>
-                                                <img draggable="false" src={"/gd/editor/edit/" + t.icon + ".png"} alt="" />
-                                                {#if t.mark}<span class="ge_mark">{t.mark}</span>{/if}
-                                            </button>
-                                        {/each}
-                                    </div>
-                                </div>
-                            {/if}
-
+                    {/each}
+                    <button class="em_tab invis_button em_close" aria-label="Close" on:click={() => (editPanelOpen = false)}>✕</button>
+                </div>
+                <div class="edit_modal_body">
+                    <div class="objects_grid">
                             {#if currentEditTab === EditTab.Layers}
                                 <div class="zlayers_container">
                                     <div
@@ -2244,6 +1953,205 @@
                                     </div>
                                 </div>
                             {/if}
+                    </div>
+                </div>
+            </div>
+        </div>
+    {/if}
+
+    {#if $canEdit && !settings.hideMenu.enabled}
+        <div class="menu" style="--rows: {trayRows}">
+            <div
+                class="side_panel menu_panel"
+                class:gd_grid={true}
+            >
+                    <button
+                        class="gd_tab wiggle_button"
+                        class:active={currentMenu == EditorMenu.Build}
+                        on:click={() => {
+                            switchMenu(EditorMenu.Build)
+                        }}
+                    >
+                        <img draggable="false" src={"/gd/editor/btn/buildBtn" + (currentMenu == EditorMenu.Build ? "On" : "Off") + ".png"} alt="Build" class="gd_tab_icon" />
+                        {#if placeTimeLeft != 0}
+                            <div
+                                class="radial_timer"
+                                style:background={gradientFunc(1 - placeTimeLeft / placeTimerMax)}
+                            />
+                        {/if}
+                    </button>
+                    <button
+                        class="gd_tab wiggle_button"
+                        class:active={currentMenu == EditorMenu.Edit}
+                        on:click={() => {
+                            switchMenu(EditorMenu.Edit)
+                        }}
+                    >
+                        <img draggable="false" src={"/gd/editor/btn/editBtn" + (currentMenu == EditorMenu.Edit ? "On" : "Off") + ".png"} alt="Edit" class="gd_tab_icon" />
+                    </button>
+                    <button
+                        class="gd_tab wiggle_button"
+                        class:active={currentMenu == EditorMenu.Delete}
+                        on:click={() => {
+                            switchMenu(EditorMenu.Delete)
+                        }}
+                    >
+                        <img draggable="false" src={"/gd/editor/btn/deleteBtn" + (currentMenu == EditorMenu.Delete ? "On" : "Off") + ".png"} alt="Delete" class="gd_tab_icon" />
+                        {#if deleteTimeLeft != 0}
+                            <div
+                                class="radial_timer"
+                                style:background={gradientFunc(1 - deleteTimeLeft / deleteTimerMax)}
+                            />
+                        {/if}
+                    </button>
+                    <button
+                        class="gd_tab wiggle_button"
+                        class:active={viewMode}
+                        title="View: hide the build menu to look at the whole level (the eye button on the left brings it back)"
+                        on:click={() => (viewMode = !viewMode)}
+                    >
+                        <img draggable="false" src={"/gd/editor/btn/viewBtn" + (viewMode ? "On" : "Off") + ".png"} alt="View" class="gd_tab_icon" />
+                    </button>
+            </div>
+
+            <div class="buttons_panel menu_panel">
+                {#if currentMenu == EditorMenu.Build}
+                    <div
+                        class="tabs"
+                        style="--tab-n: {tabList.length}"
+                    >
+                        {#each tabList as objectTab}
+                            <button
+                                class="obj_tab_button tab_button invis_button {currentObjectTab == objectTab ? 'active' : ''}"
+                                aria-label={TAB_BY_KEY[objectTab]?.name ?? objectTab}
+                                title={TAB_BY_KEY[objectTab]?.name ?? objectTab}
+                                aria-pressed={currentObjectTab == objectTab}
+                                on:click={() => {
+                                    currentObjectTab = objectTab
+                                    if (pixiApp?.editorNode)
+                                        pixiApp.editorNode.currentObjectTab = objectTab
+                                    objectSearch = ""
+                                }}
+                            >
+                                {#if objectTab === "admin"}
+                                    <!-- the objects only admins can place: the moderator badge -->
+                                    <img draggable="false" alt="" class="obj_tab_icon" src="/ui/badge/mod.png" />
+                                {:else}
+                                <img
+                                    draggable="false"
+                                    alt=""
+                                    class="obj_tab_icon"
+                                    use:lazyLoad={`/gd/objects/main/${TAB_BY_KEY[objectTab]?.icon ?? 1607}.png`}
+                                />
+                                {/if}
+                            </button>
+                        {/each}
+                    </div>
+                    <div class="objects_grid_container build_objects_grid">
+                        <div class="page_dots" use:trayDots>
+                            {#each Array(Math.min(trayPages, 24)) as _, i}<span class="page_dot" class:on={i === trayPage} />{/each}
+                        </div>
+                        <button class="page_arrow left invis_button wiggle_button" aria-label="Previous page" on:click={() => pageTray(-1)}><img draggable="false" src="/wd/frames/GJ_GameSheet03/GJ_arrow_02_001.png" alt="" /></button>
+                        <button class="page_arrow right invis_button wiggle_button" aria-label="Next page" on:click={() => pageTray(1)}><img draggable="false" src="/wd/frames/GJ_GameSheet03/GJ_arrow_02_001.png" alt="" /></button>
+                        <div
+                            class="tray"
+                            bind:clientHeight={trayH}
+                            style="--rows: {trayRows}"
+                        >
+                        <div class="objects_grid" id="objects_list">
+                            <div class="obj_buttons_container grid_padding">
+                                {#each menuObjects.filter((objectData) =>
+                                    currentObjectTab == objectData.category &&
+                                    (!objectSearch.trim() ||
+                                        String(objectData.id).includes(objectSearch.trim()) ||
+                                        String(objectData.comment ?? "").toLowerCase().includes(objectSearch.trim().toLowerCase()))
+                                ) as objectData (objectData.id)}
+                                    <button
+                                        class="obj_button invis_button wiggle_button"
+                                        data-category={objectData.category}
+                                        data-id={objectData.id}
+                                        on:mouseenter={(e) => showTip(e, objectData.id)}
+                                        on:mouseleave={() => (tip = null)}
+                                        on:blur={() => (tip = null)}
+                                        aria-label={`Select object ${objectData.id}`}
+                                        id={selId == objectData.id
+                                            ? "selected_obj_button"
+                                            : ""}
+                                        on:click={() => {
+                                            setSelectedObject(
+                                                swipeAllowed && selId == objectData.id
+                                                    ? 0
+                                                    : objectData.id
+                                            )
+                                        }}
+                                        disabled={$settings_writable
+                                            .hideDecoObjects.enabled &&
+                                            !(
+                                                objectData.nonDeco ||
+                                                objectData.solid
+                                            )}
+                                    >
+                                        <img
+                                            draggable="false"
+                                            alt=""
+                                            class="button_icon"
+                                            style={THUMB_FIX[objectData.id] ?? ""}
+                                            use:lazyLoad={`/gd/objects/main/${objectData.id}.png`}
+                                        />
+                                        {#if objectData.comment}
+                                            <p class="object_comment">
+                                                {objectData.comment}
+                                            </p>
+                                        {/if}
+                                        <p
+                                            class="debug_objectID object_comment"
+                                        >
+                                            {objectData.id}
+                                        </p>
+                                    </button>
+                                {/each}
+                                {#if !menuObjects.some((objectData) =>
+                                    currentObjectTab == objectData.category &&
+                                    (!objectSearch.trim() ||
+                                        String(objectData.id).includes(objectSearch.trim()) ||
+                                        String(objectData.comment ?? "").toLowerCase().includes(objectSearch.trim().toLowerCase()))
+                                )}
+                                    <p class="object_search_empty">No objects found</p>
+                                {/if}
+                            </div>
+                        </div>
+                        </div>
+                    </div>
+                {:else if currentMenu == EditorMenu.Edit}
+                    <div class="objects_grid_container edit_pass">
+                        <div class="objects_grid edit_pass">
+                            {#if currentEditTab === EditTab.Transform}
+                                <!-- layout of the real Geometry Dash edit tab: move arrows + step presets, then flip / rotate / scale -->
+                                <div class="gd_edit" class:no_obj={pixiApp.editorNode.objectPreview == null}>
+                                    <div class="ge_move">
+                                        <button class="ge_arrow up" aria-label="Move up" title="Move up" on:click={() => moveBy(0, 1)}></button>
+                                        <button class="ge_arrow left" aria-label="Move left" title="Move left" on:click={() => moveBy(-1, 0)}></button>
+                                        <div class="ge_step" title="Move step, in blocks">{stepLabel(moveStep)}</div>
+                                        <button class="ge_arrow right" aria-label="Move right" title="Move right" on:click={() => moveBy(1, 0)}></button>
+                                        <button class="ge_arrow down" aria-label="Move down" title="Move down" on:click={() => moveBy(0, -1)}></button>
+                                    </div>
+                                    <div class="ge_steps">
+                                        {#each MOVE_STEPS as st}
+                                            <button class="ge_tile gray invis_button wiggle_button" class:sel={moveStep === st.units} title={"Move step: " + stepLabel(st.units) + " block" + (st.units === 30 ? "" : "s")} aria-label={"Move step " + stepLabel(st.units)} on:click={() => (moveStep = st.units)}>
+                                                <img draggable="false" src={"/gd/editor/edit/" + st.icon + ".png"} alt="" style="width: {70 * st.scale}%; height: {70 * st.scale}%" />
+                                            </button>
+                                        {/each}
+                                    </div>
+                                    <div class="ge_tools">
+                                        {#each GE_TOOLS as t}
+                                            <button class="ge_tile invis_button wiggle_button" class:dark={!t.cb} disabled={!t.cb || pixiApp.editorNode.objectPreview == null || (t.free && getObjSettings(pixiApp.editorNode.objectPreview?.id).solid)} title={t.title} aria-label={t.title} on:click={() => applyEdit(t.cb)}>
+                                                <img draggable="false" src={"/gd/editor/edit/" + t.icon + ".png"} alt="" />
+                                                {#if t.mark}<span class="ge_mark">{t.mark}</span>{/if}
+                                            </button>
+                                        {/each}
+                                    </div>
+                                </div>
+                            {/if}
                         </div>
                     </div>
                 {:else}
@@ -2257,24 +2165,6 @@
                                 Select the object you want to delete!
                             {/if}
                         </div>
-                        {#if swipeAllowed}
-                            <button
-                                class="edit_button swipe_button invis_button wiggle_button"
-                                class:on={swipeOn}
-                                title="Swipe"
-                                aria-label="Swipe to select many objects"
-                                aria-pressed={swipeOn}
-                                on:click={toggleSwipe}
-                            ><span class="wd_label">swipe</span>
-                            </button>
-                            <button
-                                class="edit_button swipe_button invis_button wiggle_button"
-                                title="Deselect"
-                                aria-label="Deselect"
-                                on:click={deselectAll}
-                            ><span class="wd_label">deselect</span>
-                            </button>
-                        {/if}
                     </div>
                 {/if}
             </div>
@@ -4389,6 +4279,7 @@
     .wd_mode .wd_label { font-size: calc(14 * var(--u)); }
 
     /* ---- GD-style Transform tab (positions in stage units, like the rest of the bar) ---- */
+    .edit_pass { pointer-events: none; }
     .gd_edit { position: absolute; inset: 0; }
     .gd_edit.no_obj .ge_arrow, .gd_edit.no_obj .ge_tile { opacity: 0.55; }
     .ge_move { position: absolute; left: calc(50% - 345 * var(--u)); top: calc(14 * var(--u)); width: calc(190 * var(--u)); height: calc(172 * var(--u)); }
@@ -4413,4 +4304,15 @@
     .ge_tile img { position: absolute; left: 50%; top: 50%; width: 70%; height: 70%; object-fit: contain; transform: translate(-50%, -50%); pointer-events: none; }
     .ge_tile.gray img { transform: translate(-50%, -50%) rotate(0deg); }
     .ge_mark { position: absolute; right: calc(5 * var(--u)); top: calc(2 * var(--u)); font-family: Pusab, Cabin, sans-serif; font-size: calc(20 * var(--u)); color: #fff; text-shadow: 0 0 calc(2 * var(--u)) #000; }
+    .gd_edit { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: calc(34 * var(--u)); pointer-events: none; padding-left: calc(150 * var(--u)); padding-right: calc(150 * var(--u)); box-sizing: border-box; }
+    .gd_edit > * { pointer-events: auto; position: relative !important; left: auto !important; top: auto !important; flex: none; }
+    .ge_move { width: calc(184 * var(--u)) !important; height: calc(184 * var(--u)) !important; }
+    .ge_steps, .ge_tools { gap: calc(8 * var(--u)); grid-auto-rows: calc(56 * var(--u)) !important; }
+    .edit_modal_back { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; }
+    .edit_modal { width: min(94vw, calc(760 * var(--u))); max-height: 92dvh; display: flex; flex-direction: column; background: #1b2a4a; border: 3px solid #fff3; border-radius: 10px; overflow: hidden; }
+    .edit_modal_tabs { display: flex; gap: 6px; padding: 8px 10px 0; }
+    .em_tab { padding: 6px 14px; font-family: Pusab, Cabin, sans-serif; color: #fff9; font-size: calc(18 * var(--u)); border-radius: 8px 8px 0 0; background: #0003; }
+    .em_tab.active { color: #fff; background: #000; }
+    .em_close { margin-left: auto; }
+    .edit_modal_body { position: relative; overflow: auto; min-height: calc(260 * var(--u)); padding: 10px; }
 </style>

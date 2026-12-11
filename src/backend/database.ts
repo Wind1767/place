@@ -375,9 +375,17 @@ export class ChunkNode extends PIXI.Container {
                 if (canEditValue) {
                     // a marquee just ended on this object: that is not a tap
                     if (performance.now() < editorNode.suppressSelectUntil) return
-                    // tapping one object replaces any multi-selection
-                    editorNode.clearMulti()
-                    editorNode.deselectObject()
+                    // tapping another object ADDS it to what is already selected; tapping a selected one again drops it
+                    if (editorNode.multiCount() > 0 || editorNode.selectedObjectNode) {
+                        if (editorNode.selectedObjectNode === objectNode) {
+                            editorNode.deselectObject()
+                            return
+                        }
+                        const had = editorNode.multiSelected.has(editorNode.multiKey(chunkName, objectNode.name))
+                        editorNode.addToSelection(objectNode, chunkName, 300, true)
+                        selectedObject.set(had ? null : objectNode.getObjInfo())
+                        return
+                    }
                     objectNode.mainSprite().tint = 0x00ff00
                     objectNode.detailSprite().tint = 0x00ff00
                     objectNode.mainSprite().alpha = 1.0
@@ -401,7 +409,7 @@ export class ChunkNode extends PIXI.Container {
             if (!node || node.destroyed) return
             node.obj = obj
             node.update(obj)
-            if (editorNode.selectedObjectNode !== node) resetObjectColors(node)
+            if (editorNode.selectedObjectNode !== node && !editorNode.multiSelected.has(editorNode.multiKey(chunkName, key))) resetObjectColors(node)
         }
 
         this.removeObject = (key: string) => {
