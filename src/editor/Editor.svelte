@@ -1673,7 +1673,7 @@
             <img draggable="false" src="/wd/frames/GJ_GameSheet03/GJ_trashBtn_001.png" alt="" />
         </button>
         {#if canFullscreen}
-            <button class="fs_btn wd_square invis_button wiggle_button" aria-label={isFullscreen ? "Exit full screen" : "Full screen"} on:click={toggleFullscreen}><img draggable="false" src={"/gd/editor/btn/toggleFullscreen" + (isFullscreen ? "Off" : "On") + "_001.png"} alt="" /></button>
+            <button class="fs_btn invis_button" aria-label={isFullscreen ? "Exit full screen" : "Full screen"} on:click={toggleFullscreen}><img draggable="false" src={"/gd/editor/btn/toggleFullscreen" + (isFullscreen ? "Off" : "On") + "_001.png"} alt="" /></button>
         {/if}
         <div class="zoom_col" style="--row: {isAdminUser ? 4 : 3}">
             <button class="zoom_btn invis_button wiggle_button" aria-label="Zoom in" on:click={() => zoomBy(6)}>
@@ -4330,12 +4330,16 @@
         display: none;
         position: fixed;
         z-index: 15;
-        right: calc(176 * var(--u));
-        top: calc(8 * var(--u));
-        width: calc(66 * var(--u));
-        height: calc(66 * var(--u));
+        left: calc(100 * var(--u));
+        top: calc(355 * var(--u));
+        width: calc(40 * var(--u));
+        height: calc(40 * var(--u));
         padding: 0;
+        background: none;
+        border: 0;
+        opacity: 0.55;
     }
+    .fs_btn img { width: 100%; height: 100%; object-fit: contain; }
     @media (pointer: coarse) {
         .fs_btn { display: flex; }
     }
