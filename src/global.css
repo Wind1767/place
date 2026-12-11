@@ -74,7 +74,7 @@ height: 100%;
    left column:  --row 0, 1, 2 (top -> down)      right row: --col 0, 1 (right -> left) */
 .corner_btn {
     position: fixed;
-    z-index: 10; /* below every window (Settings 40, login 50, overlays 60) */
+    z-index: 8; /* below every window (Settings 40, login 50, overlays 60) */
     width: var(--corner-size);
     height: var(--corner-size);
     margin: 0;

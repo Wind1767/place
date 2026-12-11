@@ -247,6 +247,11 @@
 
     let currentEditTab = EditTab.Transform
     let editPanelOpen = false
+    // render the popup straight under <body> so it is above every other button of the page
+    const portal = (node: HTMLElement) => {
+        document.body.appendChild(node)
+        return { destroy: () => node.remove() }
+    }
     $: if (currentMenu !== undefined) editPanelOpen = false // switching tab always closes the popup
     // the arguments only make these statements re-run whenever the selection or the preview changes
     const previewId = (_rev: number, _sel: number) => pixiApp?.editorNode?.objectPreview?.id
@@ -1747,7 +1752,7 @@
 
     {#if $canEdit && editPanelOpen}
         <!-- object settings (colours, layers, triggers): opened from Edit object / Edit group, not part of the Edit tab -->
-        <div class="edit_modal_back" on:click|self={() => (editPanelOpen = false)} role="presentation">
+        <div class="edit_modal_back" use:portal on:click|self={() => (editPanelOpen = false)} role="presentation">
             <GDPanel variant="blue" fit={true} width="min(94vw, 760px)">
             <div class="edit_modal">
                 <div class="edit_modal_tabs">
@@ -3510,7 +3515,7 @@
     /* rectangle drawn while selecting many objects with swipe */
     .marquee {
         position: fixed;
-        z-index: 15;
+        z-index: 8;
         pointer-events: none;
         box-sizing: border-box;
         border: 1px solid #39ff4a;
@@ -3877,7 +3882,7 @@
     /* GD editor tool column (zoom in / out, copy, deselect, view) under the top-right corner buttons */
     .tool_col {
         position: fixed;
-        z-index: 15;
+        z-index: 8;
         right: calc(env(safe-area-inset-right, 0px) + var(--corner-gap));
         /* below the profile / settings buttons AND the player name that sits under them */
         top: calc(env(safe-area-inset-top, 0px) + var(--corner-gap) * 2 + var(--corner-size) + 34px);
@@ -3967,7 +3972,7 @@
     /* zoom in / out: small, left column, under the playtest button with a gap between each */
     .zoom_col {
         position: fixed;
-        z-index: 15;
+        z-index: 8;
         left: calc(env(safe-area-inset-left, 0px) + var(--corner-gap) + var(--corner-size) * 0.15);
         top: calc(env(safe-area-inset-top, 0px) + var(--corner-gap) + var(--row, 3) * (var(--corner-size) + var(--corner-gap)));
         display: flex;
@@ -4047,7 +4052,7 @@
 
     .top_tools {
         position: fixed;
-        z-index: 15;
+        z-index: 8;
         top: calc(env(safe-area-inset-top, 0px) + var(--corner-gap));
         right: calc(env(safe-area-inset-right, 0px) + var(--corner-gap) * 2 + var(--corner-size) * 2 + 14px);
         display: flex;
@@ -4302,7 +4307,7 @@
     /* top bar: trash at (50, 40) */
     .wd_trash {
         position: fixed;
-        z-index: 15;
+        z-index: 8;
         left: calc(168 * var(--u));
         top: calc(8 * var(--u));
         width: calc(73.8 * var(--u));
@@ -4319,7 +4324,7 @@
     .fs_btn {
         display: none;
         position: fixed;
-        z-index: 15;
+        z-index: 8;
         left: calc(100 * var(--u));
         top: calc(355 * var(--u));
         width: calc(40 * var(--u));
@@ -4386,13 +4391,13 @@
     .gd_edit > * { pointer-events: auto; position: relative !important; left: auto !important; top: auto !important; flex: none; }
     .ge_move { width: calc(184 * var(--u)) !important; height: calc(184 * var(--u)) !important; }
     .ge_steps, .ge_tools { gap: calc(8 * var(--u)); grid-auto-rows: calc(56 * var(--u)) !important; }
-    .edit_modal_back { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; }
-    .edit_modal { width: min(94vw, calc(760 * var(--u))); max-height: 92dvh; display: flex; flex-direction: column; overflow: hidden; }
+    .edit_modal_back { position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; }
+    .edit_modal { width: min(94vw, calc(760 * var(--u))); max-height: 96dvh; display: flex; flex-direction: column; overflow: hidden; }
     .edit_modal_tabs { display: flex; gap: 6px; padding: 8px 10px 0; }
     .em_tab { padding: 6px 14px; font-family: Pusab, Cabin, sans-serif; color: #fff9; font-size: calc(18 * var(--u)); border-radius: 8px 8px 0 0; background: #0004; }
     .em_tab.active { color: #fff; background: #0009; }
     .em_close { margin-left: auto; }
-    .edit_modal_body { position: relative; overflow: auto; min-height: calc(260 * var(--u)); padding: 10px; }
+    .edit_modal_body { position: relative; overflow: auto; min-height: calc(260 * var(--u)); max-height: calc(100dvh - 90px); padding: 10px; }
     .wd_wheel { position: relative; width: calc(250 * var(--u)); height: calc(250 * var(--u)); touch-action: none; flex: none; }
     .wd_wheel.disabled { opacity: 0.45; pointer-events: none; }
     .wd_wheel img { position: absolute; user-select: none; pointer-events: none; }
