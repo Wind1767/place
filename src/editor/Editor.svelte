@@ -1603,7 +1603,7 @@
                             class="username_display"
                             style={nameCss(nameStyle)}
                         >
-                            {#await getUsernameBadge(username) then badge}<UserBadge {badge} />{/await}{username}
+                            <span class="name_badge">{#await getUsernameBadge(username) then badge}<UserBadge {badge} />{/await}{username}</span>
                         </div>
                     </div>
                 {/await}

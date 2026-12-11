@@ -145,7 +145,7 @@
                     styleColors(nameStyle)
                 )};"
             >
-                {#await getUsernameBadge($currentUserData?.data?.username) then badge}<UserBadge {badge} />{/await}{loadedUserData.data.username}
+                <span class="name_badge">{#await getUsernameBadge($currentUserData?.data?.username) then badge}<UserBadge {badge} />{/await}{loadedUserData.data.username}</span>
             </div>
         {/await}
     {/if}

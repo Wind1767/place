@@ -3,6 +3,7 @@
     import { pixiApp } from "../editor/app"
     import { vec } from "../utils/vector"
     import { floaters, FLOAT_MS, type Floater } from "./floatText"
+    import UserBadge from "./UserBadge.svelte"
     import { settings_writable } from "../settings/settings"
 
     // screen position of every floating text, refreshed each frame while there is something to show
@@ -45,7 +46,7 @@
     {#if pos[f.id] && $settings_writable.showFloaters?.enabled !== false}
         <div class="spot" style="left:{pos[f.id].x}px; top:{pos[f.id].y + f.dy}px">
             <div class="float" style="animation-duration:{FLOAT_MS}ms">
-                <span class="verb">{label(f)}</span><span class="who" style={f.css}>{f.name}</span>
+                <span class="verb">{label(f)}</span><span class="name_badge"><UserBadge badge={f.badge} /><span class="who" style={f.css}>{f.name}</span></span>
             </div>
         </div>
     {/if}

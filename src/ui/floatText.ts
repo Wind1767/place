@@ -1,5 +1,6 @@
 import { get, writable } from "svelte/store"
 import { currentUserData } from "../backend/auth"
+import { getUsernameBadge } from "../backend/database"
 import { nameCss, parseNameStyle } from "../utils/nameStyle"
 
 // "Placed by <name>" / "Deleted by <name>": a short text that floats up from the spot where the
@@ -13,6 +14,7 @@ export type Floater = {
     verb: string
     count: number
     name: string
+    badge: number // moderator / elder mod / ... badge shown before the name (0 = none)
     css: string // inline style of the name (solid colour or gradient)
     dy: number // extra offset in px, so two texts on the same spot do not overlap
 }
@@ -22,7 +24,7 @@ export const FLOAT_MS = 2200
 export const floaters = writable<Floater[]>([])
 let nextId = 1
 
-export function floatAction(
+export async function floatAction(
     verb: "Placed" | "Deleted" | "Recolored",
     points: { x: number; y: number }[],
     dy = 0
@@ -35,6 +37,7 @@ export function floatAction(
         sy += p.y
     }
     const me = get(currentUserData)?.data
+    const badge = me?.username ? await getUsernameBadge(me.username).catch(() => 0) : 0
     const id = nextId++
     const f: Floater = {
         id,
@@ -43,6 +46,7 @@ export function floatAction(
         verb,
         count: points.length,
         name: me?.username ?? "you",
+        badge,
         css: nameCss(parseNameStyle(me?.displayColor)),
         dy,
     }

@@ -13,9 +13,8 @@
 
 <style>
 	.badge {
-		display: inline-block;
-		vertical-align: middle;
-		margin: 0 0.2em;
+		display: block;
+		flex: none;
 		width: auto;
 		pointer-events: auto;
 	}

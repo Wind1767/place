@@ -12,6 +12,7 @@ import {
     CHUNK_SIZE,
     ChunkNode,
     getUsernameColors,
+    getUsernameBadge,
 } from "../backend/database"
 import { clamp, wrap } from "../utils/math"
 
@@ -1201,6 +1202,7 @@ export class ObjectNode extends PIXI.Container {
 let userPlacedCache = {}
 
 class TooltipNode extends PIXI.Graphics {
+    badgeSp: PIXI.Sprite | null = null
     text: PIXI.Text
     nameText: PIXI.Text
     public zoom: number = 1
@@ -1285,20 +1287,31 @@ class TooltipNode extends PIXI.Graphics {
         getPlacedUsername(on.name).then(async (username) => {
             // check for color
             let color = await getUsernameColors(username)
+            const badge = await getUsernameBadge(username)
 
             this.nameText.text = username
             this.nameText.style.fill = color
 
             this.clear()
 
+            // the badge sits before the name, centred on it
+            this.badgeSp?.destroy()
+            this.badgeSp = badgeSprite(badge, this.nameText.height * 0.9)
+            if (this.badgeSp) this.addChild(this.badgeSp)
+
             const gap = 5
-            const w = this.text.width + gap + this.nameText.width
+            const bw0 = this.badgeSp ? this.badgeSp.width + 3 : 0
+            const w = this.text.width + gap + bw0 + this.nameText.width
             const h = Math.max(this.text.height, this.nameText.height) * 0.78 // the text boxes carry padding
             const px = 8,
                 py = 5,
                 r = 7
             this.text.x = 0
-            this.nameText.x = this.text.width + gap
+            if (this.badgeSp) {
+                this.badgeSp.x = this.text.width + gap
+                this.badgeSp.y = this.nameText.y
+            }
+            this.nameText.x = this.text.width + gap + bw0
             const left = -px,
                 top = -h / 2 - py,
                 bw = w + px * 2,
@@ -1342,6 +1355,21 @@ export class ObjectSelectionRect extends PIXI.Sprite {
     }
 }
 
+const BADGE_FILES = ["", "mod", "elder", "leaderboard", "rate"]
+// the badge an admin gave a player, as a sprite as tall as the name text; null when there is none
+function badgeSprite(badge: number, height: number): PIXI.Sprite | null {
+    if (!badge || !BADGE_FILES[badge]) return null
+    const sp = PIXI.Sprite.from(`/ui/badge/${BADGE_FILES[badge]}.png`)
+    sp.anchor.set(0, 0.5)
+    const fit = () => {
+        const k = height / (sp.texture.height || 1)
+        sp.scale.set(k)
+    }
+    if (sp.texture.baseTexture.valid) fit()
+    else sp.texture.baseTexture.once("loaded", fit)
+    return sp
+}
+
 const DLABEL_ANIM_TIME = 2000
 
 export class DeleteObjectLabel extends PIXI.Graphics {
@@ -1361,6 +1389,7 @@ export class DeleteObjectLabel extends PIXI.Graphics {
         this.spawn_time = Date.now()
 
         let color = await getUsernameColors(username)
+        const badge = await getUsernameBadge(username)
 
         this.text = new PIXI.Text("Deleted by ", {
             fontFamily: ["Cabin", "sans-serif"],
@@ -1389,10 +1418,16 @@ export class DeleteObjectLabel extends PIXI.Graphics {
 
         this.nameText.anchor.set(0, 0.5)
 
-        const full_width = this.text.width + this.nameText.width + 5
+        const badgeSp = badgeSprite(badge, this.nameText.height * 0.9)
+        const bw0 = badgeSp ? badgeSp.width + 3 : 0
+        const full_width = this.text.width + bw0 + this.nameText.width + 5
 
         this.text.x = -full_width / 2
-        this.nameText.x = this.text.width - full_width / 2
+        if (badgeSp) {
+            badgeSp.x = this.text.width - full_width / 2
+            this.addChild(badgeSp)
+        }
+        this.nameText.x = this.text.width + bw0 - full_width / 2
         this.x = this.spawnPos.x
         this.y = this.spawnPos.y
 
