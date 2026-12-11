@@ -470,7 +470,7 @@
     .username_display {
         position: absolute;
         top: calc(84 * var(--u));
-        right: calc(92 * var(--u));
+        right: calc(322 * var(--u));
         max-width: calc(100vw - var(--corner-gap) * 2);
         padding: 2px 4px;
         display: block;

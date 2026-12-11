@@ -1036,6 +1036,31 @@
 
     // Duplicate (from the Web Dashers editor): stamps a copy of the object you are holding on its cell and moves
     // the preview one block to the right so you can keep stamping. Nothing is sent until Place.
+    // ---- copy / paste of values (GD edit buttons) ----
+    let clip: GDObject | null = null
+    const copyValues = () => { const o = colorSource(); if (o) clip = o.clone() }
+    const copyObj = copyValues
+    const pasteObj = () => {
+        if (!clip) return
+        setSelectedObject(clip.id)
+        const o = pixiApp?.editorNode?.objectPreview
+        if (o) { pasteState(); pasteColor() }
+    }
+    const pasteColor = () => {
+        if (!clip) return
+        const c = clip
+        applyColorEdit((o) => {
+            if (!getObjSettings(o.id).tintable) return
+            o.mainColor = new GdColor(c.mainColor.hex, c.mainColor.blending, c.mainColor.opacity)
+            o.detailColor = new GdColor(c.detailColor.hex, c.detailColor.blending, c.detailColor.opacity)
+        })
+    }
+    const pasteState = () => {
+        if (!clip) return
+        const c = clip
+        applyEdit((o) => { o.rotation = c.rotation; o.flip = c.flip; o.scale = c.scale })
+    }
+
     const duplicateObject = () => {
         const n = pixiApp?.editorNode
         const o = n?.objectPreview
@@ -1642,18 +1667,44 @@
             <div class="obj_tip" style="left:{tip.x}px;top:{tip.y}px">{tip.text}</div>
         {/if}
         <div class="tool_col">
-            <button class="tool_btn invis_button wiggle_button col2" class:dim={selId === 0 && multiCount === 0} aria-label="Copy" title="Copy the selected object (C)" on:click={duplicateObject}>
-                <img draggable="false" src="/gd/editor/btn/GJ_duplicateObjectBtn2_001.png" alt="" />
-            </button>
-            <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Edit group" title="Edit group: open the group settings" on:click={() => { currentEditTab = EditTab.Start; editPanelOpen = true }}>
-                <img draggable="false" src="/gd/editor/btn/GJ_groupIDBtn2_001.png" alt="" />
-            </button>
-            <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Edit object" title="Edit object: open the object settings" on:click={() => { currentEditTab = EditTab.Colors; editPanelOpen = true }}>
-                <img draggable="false" src="/gd/editor/btn/GJ_editObjBtn3_001.png" alt="" />
-            </button>
-            <button class="tool_btn invis_button wiggle_button col2" class:dim={selId === 0 && multiCount === 0} aria-label="Deselect" title="Deselect" on:click={deselectAll}>
-                <img draggable="false" src="/gd/editor/btn/GJ_deSelBtn2_001.png" alt="" />
-            </button>
+            <div class="tool_grid">
+                <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Copy" title="Copy the selected object" on:click={copyObj}>
+                    <img draggable="false" src="/gd/editor/btn/GJ_copyBtn2_001.png" alt="" />
+                </button>
+                <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Paste" title="Paste the copied object" on:click={pasteObj}>
+                    <img draggable="false" src="/gd/editor/btn/GJ_pasteBtn2_001.png" alt="" />
+                </button>
+                <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Copy + Paste" title="Copy and paste the selected object (C)" on:click={duplicateObject}>
+                    <img draggable="false" src="/gd/editor/btn/GJ_duplicateObjectBtn2_001.png" alt="" />
+                </button>
+                <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Edit special" title="Edit special: layers" on:click={() => { currentEditTab = EditTab.Layers; editPanelOpen = true }}>
+                    <img draggable="false" src="/gd/editor/btn/GJ_editObjBtn4_001.png" alt="" />
+                </button>
+                <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Edit group" title="Edit group: triggers, timeline, settings" on:click={() => { currentEditTab = EditTab.Start; editPanelOpen = true }}>
+                    <img draggable="false" src="/gd/editor/btn/GJ_groupIDBtn2_001.png" alt="" />
+                </button>
+                <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Edit object" title="Edit object: colours" on:click={() => { currentEditTab = EditTab.Colors; editPanelOpen = true }}>
+                    <img draggable="false" src="/gd/editor/btn/GJ_editObjBtn3_001.png" alt="" />
+                </button>
+                <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Copy values" title="Copy the colours and the state of the selected object" on:click={copyValues}>
+                    <img draggable="false" src="/gd/editor/btn/GJ_copyStateBtn_001.png" alt="" />
+                </button>
+                <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Paste state" title="Paste the copied rotation, flip and scale" on:click={pasteState}>
+                    <img draggable="false" src="/gd/editor/btn/GJ_pasteStateBtn_001.png" alt="" />
+                </button>
+                <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Paste color" title="Paste the copied colours" on:click={pasteColor}>
+                    <img draggable="false" src="/gd/editor/btn/GJ_pasteColorBtn_001.png" alt="" />
+                </button>
+                <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Colors" title="Colours of the object" on:click={() => { currentEditTab = EditTab.Colors; editPanelOpen = true }}>
+                    <img draggable="false" src="/gd/editor/btn/GJ_colorBtn_001.png" alt="" />
+                </button>
+                <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Go to layer" title="Go to layer: editor layers" on:click={() => { currentEditTab = EditTab.Layers; editPanelOpen = true }}>
+                    <img draggable="false" src="/gd/editor/btn/GJ_goToLayerBtn_001.png" alt="" />
+                </button>
+                <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Deselect" title="Deselect" on:click={deselectAll}>
+                    <img draggable="false" src="/gd/editor/btn/GJ_deSelBtn2_001.png" alt="" />
+                </button>
+            </div>
             <div class="layer_selector" title="Editor layer">
                 <button class="layer_arrow invis_button wiggle_button faint" aria-label="First layer" on:click={() => setViewLayer(-1)}><img draggable="false" src="/wd/frames/GJ_GameSheet03/GJ_arrow_02_001.png" alt="" /></button>
                 <button class="layer_arrow invis_button wiggle_button" aria-label="Previous layer" on:click={() => setViewLayer(Math.max(-1, viewLayer - 1))}><img draggable="false" src="/wd/frames/GJ_GameSheet03/GJ_arrow_03_001.png" alt="" /></button>
@@ -4198,6 +4249,8 @@
     .tool_col .tool_btn:nth-of-type(2) { right: calc(83 * var(--u)); top: calc(160 * var(--u)); }
     .tool_col .tool_btn:nth-of-type(3) { right: calc(8 * var(--u)); top: calc(160 * var(--u)); }
     .tool_col .tool_btn:nth-of-type(4) { right: calc(8 * var(--u)); top: calc(235 * var(--u)); }
+    .tool_grid { position: fixed; right: calc(8 * var(--u)); top: calc(85 * var(--u)); display: grid; grid-template-columns: repeat(4, calc(70 * var(--u))); gap: calc(5 * var(--u)); }
+    .tool_col .tool_grid .tool_btn:nth-of-type(n) { position: relative; right: auto; top: auto; width: 100%; height: calc(70 * var(--u)); }
     .layer_selector {
         right: calc(123 * var(--u) - 110 * var(--u)) !important;
         bottom: auto !important;
