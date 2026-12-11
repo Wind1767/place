@@ -63,6 +63,11 @@ export async function getUsernameBadge(username: string): Promise<number> {
     return (await loadUserLook(username)).badge
 }
 
+// forget the cached name colour / badge of a player (after an admin changed it)
+export function forgetUserLook(username: string) {
+    delete userStyleCache[username]
+}
+
 async function loadUserLook(username: string) {
     let raw: string | null = null
     let badge = 0

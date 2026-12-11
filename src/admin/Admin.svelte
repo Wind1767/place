@@ -14,6 +14,8 @@
     import GDCheckbox from "../ui/GDCheckbox.svelte"
     import GDText from "../ui/GDText.svelte"
     import GDButton from "../ui/GDButton.svelte"
+    import UserBadge from "../ui/UserBadge.svelte"
+    import { getUsernameBadge, forgetUserLook } from "../backend/database"
     import GDPanel from "../ui/GDPanel.svelte"
     import { exportLevel } from "../editor/exportGmd"
     import { levelStringFromFile, parseLevelString } from "../editor/importLevel"
@@ -168,6 +170,33 @@
         importProgress = ""
     }
 
+    // badges an admin can give: the number is what the server stores (0 = none)
+    const BADGES = [
+        { n: 0, label: "None" },
+        { n: 1, label: "Moderator" },
+        { n: 2, label: "Elder Mod" },
+        { n: 3, label: "Leaderboard Mod" },
+        { n: 4, label: "Rate Advisor" },
+    ]
+    let targetBadge = -1 // the typed player's current badge (-1 = unknown)
+    let badgeFor = ""
+    $: if (target.trim() !== badgeFor) {
+        badgeFor = target.trim()
+        targetBadge = -1
+        if (badgeFor) {
+            const who = badgeFor
+            forgetUserLook(who)
+            getUsernameBadge(who).then((n) => {
+                if (who === badgeFor) targetBadge = n
+            })
+        }
+    }
+    async function giveBadge(bd: { n: number; label: string }) {
+        await call({ action: "badge", username: target, badge: bd.n }, "")
+        forgetUserLook(target.trim())
+        targetBadge = await getUsernameBadge(target.trim())
+    }
+
     async function call(body: any, okMsg: string) {
         // player actions need a name; dangerous ones ask first
         if ("username" in body && !String(body.username ?? "").trim()) {
@@ -181,7 +210,7 @@
             return
         try {
             await api("admin", body)
-            toast.push(okMsg, toastSuccessTheme)
+            if (okMsg) toast.push(okMsg, toastSuccessTheme) // no popup when there is no message (the badge buttons)
             await refreshState()
         } catch (err) {
             toast.push(`Failed! (${err?.message ?? "error"})`, toastErrorTheme)
@@ -310,27 +339,16 @@
         {#if open}
             <!-- svelte-ignore a11y-click-events-have-key-events -->
             <div class="overlay" on:click|self={() => (open = false)}>
-                <GDPanel variant="blue" fit={false} width="min(1000px, 100%)">
+                <GDPanel variant="blue" fit={true} width="min(760px, 100%)">
                     <div class="admin_panel">
-                        <button
-                            class="x_button invis_button wiggle_button"
-                            aria-label="Close"
-                            on:click={() => (open = false)}
-                        >
-                            <img draggable="false" src="/ui/Close.png" alt="close" />
-                        </button>
-                        <div class="title">
-                            <GDText font="gold" text="Admin" size={38} />
-                        </div>
-
-                        <div class="tabs" role="tablist">
+                        <div class="gd_tabs" role="tablist">
                             {#each TABS as t}
                                 <button
                                     type="button"
                                     role="tab"
                                     aria-selected={tab === t.id}
-                                    class="chip tab"
-                                    class:on={tab === t.id}
+                                    class="gd_tabbtn"
+                                    class:active={tab === t.id}
                                     on:click={() => (tab = t.id)}>{t.label}</button
                                 >
                             {/each}
@@ -621,18 +639,20 @@
                         </div>
 
                         <div class="field">
-                            <GDText font="chat" text="Badge next to the name" size={22} />
-                        </div>
-                        <div class="btns">
-                            {#each [{ label: "None", n: 0 }, { label: "Moderator", n: 1 }, { label: "Elder Mod", n: 2 }, { label: "Leaderboard Mod", n: 3 }, { label: "Rate Advisor", n: 4 }] as { label, n }}
-                                <GDButton
-                                    {label}
-                                    color={n === 0 ? "red" : "purple"}
-                                    width={n === 3 ? 230 : 180}
-                                    textSize={20}
-                                    on:click={() => call({ action: "badge", username: target, badge: n }, n ? `${label} badge given` : "Badge removed")}
-                                />
-                            {/each}
+                            <GDText font="chat" text="Badge next to the name (the green one is the player's current badge)" size={22} />
+                            <div class="badge_row">
+                                {#each BADGES as bd}
+                                    <button
+                                        type="button"
+                                        class="gd_tabbtn badge_btn"
+                                        class:active={targetBadge === bd.n}
+                                        aria-pressed={targetBadge === bd.n}
+                                        on:click={() => giveBadge(bd)}
+                                    >
+                                        {#if bd.n}<UserBadge badge={bd.n} size={1.6} />{/if}{bd.label}
+                                    </button>
+                                {/each}
+                            </div>
                         </div>
 
                         <label class="field">
@@ -810,6 +830,9 @@
                         {/if}
 
                     </div>
+                    <button slot="corner" class="gd_close invis_button wiggle_button" aria-label="Close" on:click={() => (open = false)}>
+                        <img draggable="false" src="/ui/Close.png" alt="" />
+                    </button>
                 </GDPanel>
             </div>
         {/if}
@@ -841,6 +864,7 @@
     }
 
     .overlay {
+        --ui-zoom: 0.75; /* like the Settings window: the content is a bit smaller than the frame's units */
         position: fixed;
         inset: 0;
         width: 100%;
@@ -853,32 +877,38 @@
         display: flex;
         justify-content: center;
         align-items: center;
-        padding: 12px;
+        padding: 36px 12px 12px; /* room above the window for the X on its corner */
+    }
+    .overlay :global(.gdpanel) {
+        max-height: calc(100dvh - 56px);
     }
     @media (max-width: 640px) {
         /* phones: the frame spans the whole screen width, only the black area stretches */
         .overlay {
-            padding: 0;
+            padding: 20px;
         }
     }
 
-    .x_button {
+    .gd_close {
+        --g: min(1dvh, 0.563vw);
         position: absolute;
-        top: 2px;
-        left: 6px;
-        width: 54px;
-        height: 56px;
-        z-index: 5;
+        top: calc(var(--bw, 24px) * -1 - 4.2 * var(--g));
+        left: calc(var(--bw, 24px) * -1 - 4.2 * var(--g));
+        width: calc(9.5 * var(--g));
+        height: calc(9.8 * var(--g));
+        z-index: 3;
+        cursor: pointer;
     }
-    .x_button > img {
+    .gd_close img {
         width: 100%;
         height: 100%;
         object-fit: contain;
     }
     .admin_panel {
+        --g: min(1dvh, 0.563vw);
         position: relative;
-        width: 100%;
-        max-width: 900px; /* inputs stay a readable width inside the wide frame */
+        width: calc(120 * var(--g)); /* only as wide as its content, like the Settings window */
+        max-width: 100%;
         margin: 0 auto;
         padding: 4px 10px 10px;
         box-sizing: border-box;
@@ -1024,38 +1054,51 @@
         color: #d7dfef;
         font: 14px ChatFont, sans-serif;
     }
-    .btns.small {
-        gap: 4px;
-        justify-content: flex-start;
-    }
-    .tabs {
-        width: 100%;
+    .badge_row {
         display: flex;
         flex-wrap: wrap;
         justify-content: center;
         gap: 6px;
-        margin-top: 4px;
     }
-    .chip.tab {
+    .badge_btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .btns.small {
+        gap: 4px;
+        justify-content: flex-start;
+    }
+    /* category buttons: the same 9-slice buttons as the Settings window */
+    .gd_tabs {
+        width: 100%;
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: calc(1.4 * var(--g));
+        padding: calc(0.6 * var(--g)) 0 calc(0.8 * var(--g));
+    }
+    .gd_tabbtn {
+        --bw: calc(2.4 * var(--g));
+        padding: calc(0.3 * var(--g)) calc(1.2 * var(--g)) 0;
+        min-height: calc(5.6 * var(--g));
         font-family: Pusab, Cabin, sans-serif;
-        font-size: 17px;
-        padding: 8px 16px 5px;
-        border: 3px solid #2c3040;
-        border-radius: 12px;
-        background: #5d647b;
+        font-size: max(11px, calc(2.7 * var(--g)));
+        line-height: 1.2;
         color: #fff;
-        text-shadow: -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000, 1.5px 1.5px 0 #000;
-        box-shadow: 0 0 0 2px #aab0c4, inset 0 3px 0 rgba(255, 255, 255, 0.18);
+        text-shadow: calc(-0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(-0.2 * var(--g)) 0 #000, calc(-0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000, calc(0.2 * var(--g)) calc(0.2 * var(--g)) 0 #000;
+        background: none;
+        border: var(--bw) solid transparent;
+        border-image: url(/ui/panel/GJ_button_05.png) 24 fill / var(--bw) stretch;
+        cursor: pointer;
         transition: transform 0.45s cubic-bezier(0.3, 1.9, 0.5, 0.95);
     }
-    .chip.tab:active {
+    .gd_tabbtn:active {
         transform: scale(1.12);
         transition: transform 0.1s ease-out;
     }
-    .chip.tab.on {
-        background: #22dcdc;
-        border-color: #0a8c8c;
-        box-shadow: 0 0 0 2px #fff, inset 0 3px 0 rgba(255, 255, 255, 0.45);
+    .gd_tabbtn.active {
+        border-image-source: url(/ui/panel/GJ_button_02.png);
     }
     .chip {
         min-width: 38px;

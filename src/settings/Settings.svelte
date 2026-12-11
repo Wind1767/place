@@ -46,7 +46,7 @@
     {#if settingsOpen}
         <!-- svelte-ignore a11y-click-events-have-key-events -->
         <div class="overlay" on:click|self={() => (settingsOpen = false)}>
-            <GDPanel variant="blue" w={400} h={278} noScroll>
+            <GDPanel variant="blue" fit={true} width="min(700px, 100%)">
                 <div class="gd_options">
                     <div class="gd_tabs">
                         {#each TABS as name}
@@ -143,7 +143,7 @@
     }
     @media (max-width: 640px) {
         .overlay {
-            padding: 0;
+            padding: 20px;
         }
         .body {
             flex-direction: column;
@@ -217,17 +217,20 @@
     .gd_options {
         --g: min(1dvh, 0.563vw); /* GD unit: portrait phones no longer blow the window up */
         position: relative;
-        height: 100%;
+        /* only as big as its content: the window used to be a fixed 400 x 278 with a lot of empty room */
+        width: calc(104 * var(--g));
+        max-width: 100%;
+        min-height: calc(56 * var(--g)); /* the tallest tab (Visual) fits without the window jumping between tabs */
         display: flex;
         flex-direction: column;
-        justify-content: space-between;
         gap: calc(1 * var(--g));
     }
     .gd_close {
         --g: min(1dvh, 0.563vw);
         position: absolute;
-        top: calc(var(--bw, 24px) * -1.2);
-        left: calc(var(--bw, 24px) * -1.2);
+        /* the centre of the X sits on the corner of the frame: half of it outside the window */
+        top: calc(var(--bw, 24px) * -1 - 4.2 * var(--g));
+        left: calc(var(--bw, 24px) * -1 - 4.2 * var(--g));
         width: calc(9.5 * var(--g));
         height: calc(9.8 * var(--g));
         z-index: 3;
