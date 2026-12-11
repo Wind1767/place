@@ -454,7 +454,20 @@ async function placedBy(url, env) {
   return json({ username: r ? r.username : null });
 }
 
+// The badges table is created on first use, so an existing database works without re-running schema.sql.
+let badgesReady = null;
+function ensureBadges(env) {
+  badgesReady ||= env.DB.prepare("CREATE TABLE IF NOT EXISTS badges (account_id INTEGER PRIMARY KEY, badge INTEGER NOT NULL)")
+    .run()
+    .catch((e) => {
+      badgesReady = null; // try again next time
+      throw e;
+    });
+  return badgesReady;
+}
+
 async function userColor(url, env) {
+  await ensureBadges(env);
   const name = (url.searchParams.get("u") || "").slice(0, 32);
   if (!name) return json({ color: null });
   const r = await env.DB.prepare(
@@ -1125,6 +1138,7 @@ async function admin(req, env) {
       return json({ ok: true });
     }
     case "badge": {
+      await ensureBadges(env);
       // 0 = none, 1 moderator, 2 elder moderator, 3 leaderboard moderator, 4 rate advisor
       const id = await findAccount(env, b.username);
       if (!id) return err(404, "User not found");
