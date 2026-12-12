@@ -4301,8 +4301,8 @@
     .zoom_col .zoom_btn:nth-child(1) { left: calc(16 * var(--u)); top: calc(264 * var(--u)); }
     .zoom_col .zoom_btn:nth-child(2) { left: calc(16 * var(--u)); top: calc(339 * var(--u)); }
     .zoom_col .zoom_btn:nth-child(3) { left: calc(96 * var(--u)); top: calc(264 * var(--u)); }
-    .zoom_col .zoom_btn:nth-child(4) { left: calc(8 * var(--u)); top: calc(8 * var(--u)); width: calc(73.8 * var(--u)) !important; height: calc(76.5 * var(--u)) !important; }
-    .zoom_col .zoom_btn:nth-child(5) { left: calc(88 * var(--u)); top: calc(8 * var(--u)); width: calc(73.8 * var(--u)) !important; height: calc(76.5 * var(--u)) !important; }
+    .zoom_col .zoom_btn:nth-child(4) { left: calc(8 * var(--u)); top: calc(8 * var(--u)); width: calc(76 * var(--u)) !important; height: calc(76 * var(--u)) !important; }
+    .zoom_col .zoom_btn:nth-child(5) { left: calc(88 * var(--u)); top: calc(8 * var(--u)); width: calc(76 * var(--u)) !important; height: calc(76 * var(--u)) !important; }
     .zoom_col .zoom_btn:nth-child(6) { left: calc(96 * var(--u)); top: calc(339 * var(--u)); }
     /* top bar: trash at (50, 40) */
     .wd_trash {
@@ -4310,8 +4310,8 @@
         z-index: 8;
         left: calc(168 * var(--u));
         top: calc(8 * var(--u));
-        width: calc(73.8 * var(--u));
-        height: calc(76.5 * var(--u));
+        width: calc(76 * var(--u));
+        height: calc(76 * var(--u));
         padding: 0;
     }
     .wd_trash img { width: 100%; height: 100%; object-fit: contain; }
