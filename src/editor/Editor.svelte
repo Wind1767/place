@@ -4295,16 +4295,19 @@
         position: fixed !important;
         right: calc(8 * var(--u)) !important;
         left: auto !important;
-        top: calc(318 * var(--u)) !important;
-        width: calc(126 * var(--u)) !important;
+        top: calc(327 * var(--u)) !important;
+        width: calc(170 * var(--u)) !important;
         min-width: 0 !important;
         max-width: none !important;
-        height: calc(52 * var(--u)) !important;
+        height: calc(50 * var(--u)) !important;
+        filter: drop-shadow(0 calc(2 * var(--u)) calc(3 * var(--u)) rgba(0, 0, 0, 0.5));
         background: url(/wd/ui-graphics/sprites/GJ_button_01.png) center / 100% 100% no-repeat !important;
         border: 0 !important;
         border-radius: 0 !important;
         box-shadow: none !important;
-        font-size: calc(22 * var(--u)) !important;
+        font-size: calc(26 * var(--u)) !important;
+        -webkit-text-stroke: calc(2 * var(--u)) #000;
+        paint-order: stroke fill;
     }
     .menu .delete_button { background-image: url(/wd/ui-graphics/sprites/GJ_button_06.png) !important; }
     /* staged-objects Cancel sits left of Place */
