@@ -4356,7 +4356,7 @@
     .tool_col .tool_btn:nth-of-type(2) { right: calc(83 * var(--u)); top: calc(160 * var(--u)); }
     .tool_col .tool_btn:nth-of-type(3) { right: calc(8 * var(--u)); top: calc(160 * var(--u)); }
     .tool_col .tool_btn:nth-of-type(4) { right: calc(8 * var(--u)); top: calc(235 * var(--u)); }
-    .tool_grid { position: fixed; right: calc(8 * var(--u)); top: calc(82 * var(--u)); display: grid; grid-template-columns: repeat(3, calc(54 * var(--u))); gap: calc(4 * var(--u)); }
+    .tool_grid { position: fixed; right: calc(8 * var(--u)); top: calc(94 * var(--u)); display: grid; grid-template-columns: repeat(3, calc(54 * var(--u))); gap: calc(4 * var(--u)); }
     .tool_col .tool_grid .tool_btn:nth-of-type(n) { position: relative; right: auto; top: auto; width: 100%; height: calc(54 * var(--u)); }
     .layer_selector {
         right: calc(123 * var(--u) - 110 * var(--u)) !important;
