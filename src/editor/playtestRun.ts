@@ -68,12 +68,15 @@ export class Playtest {
 	jump = false
 
 	private get half() {
-		if (this.mode === "wave") return this.mini ? 3 : 4.5 // WD: wave box 9 (mini 6) in 60-unit blocks
+		// boomlings.dev red box (normal / mini): wave 10 / 6, spider 27.5 / 16.5, everything else 30 / 18
+		if (this.mode === "wave") return this.mini ? 3 : 5
+		if (this.mode === "spider") return this.mini ? 8.25 : 13.75
 		return this.mini ? 9 : HALF
 	}
 	private get hurt() {
-		if (this.mode === "wave") return this.mini ? 1 : 1.5 // WD: a third of the wave box
-		return HURT // WD: the inner 18x18 box does not shrink with mini
+		// boomlings.dev blue box (normal / mini): wave 3 / 3, others 9 / 10
+		if (this.mode === "wave") return 1.5
+		return this.mini ? 5 : HURT
 	}
 	private x = 0
 	private y = HALF
