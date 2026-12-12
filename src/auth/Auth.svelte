@@ -481,7 +481,7 @@
         display: block;
         line-height: 1.1;
         font-family: Pusab;
-        font-size: clamp(14px, calc(var(--font-medium) * 0.75), 24px);
+        font-size: calc(34 * var(--u));
         text-align: right;
         white-space: nowrap;
         overflow: hidden;

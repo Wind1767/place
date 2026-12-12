@@ -4204,6 +4204,7 @@
     .menu .gd_tab {
         position: absolute !important;
         width: calc(89.7 * var(--u)) !important;
+        max-width: none !important;
         height: calc(89.7 * var(--u)) !important;
         padding: 0 !important;
         margin: 0 !important;
