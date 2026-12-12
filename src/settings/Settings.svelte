@@ -214,8 +214,8 @@
         gap: 4px;
     }
     .slider_row {
-        width: min(440px, 100%);
-        padding: 0 28px 0 0;
+        width: min(calc(68 * var(--g, 6.4px)), 100%);
+        padding: 0 calc(4.4 * var(--g, 6.4px)) 0 0;
         box-sizing: border-box;
     }
     .footer {
@@ -227,6 +227,8 @@
     /* ---------- GD options window: blue-grey panel, tabs on top, two columns of checkboxes ---------- */
     .gd_options {
         --g: min(1dvh, 0.563vw); /* GD unit: portrait phones no longer blow the window up */
+        --slider-h: calc(5 * var(--g));
+        --slider-w: calc(68 * var(--g));
         position: relative;
         /* only as big as its content: the window used to be a fixed 400 x 278 with a lot of empty room */
         width: calc(104 * var(--g));

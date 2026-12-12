@@ -1080,7 +1080,7 @@ export class ObjectNode extends PIXI.Container {
             this.isHovering = true
 
             let t = setTimeout(() => {
-                if (this.isHovering && tooltip) {
+                if (this.isHovering && tooltip && !document.body.classList.contains("playtesting")) {
                     tooltip.update(this)
                 }
 

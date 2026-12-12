@@ -40,7 +40,7 @@
 <div
     class="slider"
     class:disabled
-    style="--h: {height}px; --v: {value}"
+    style="--h: var(--slider-h, {height}px); --v: {value}"
     bind:this={groove}
     on:pointerdown={down}
     on:pointermove={move}
@@ -71,7 +71,7 @@
     .slider {
         position: relative;
         width: 100%;
-        max-width: 440px;
+        max-width: var(--slider-w, 440px);
         height: var(--h);
         touch-action: none;
         user-select: none;

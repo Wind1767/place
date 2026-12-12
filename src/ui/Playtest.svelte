@@ -131,10 +131,13 @@
 	.above {
 		z-index: 90;
 	}
+	.playtest_layer {
+		--mv: clamp(52px, calc(100 * var(--u)), 72px);
+	}
 	.move {
 		position: absolute;
-		bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
-		width: 96px;
+		bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+		width: var(--mv);
 		padding: 0;
 		border: 0;
 		background: none;
@@ -147,11 +150,11 @@
 		pointer-events: none;
 	}
 	.left_move {
-		left: calc(env(safe-area-inset-left, 0px) + 24px);
+		left: calc(env(safe-area-inset-left, 0px) + 16px);
 	}
 	/* the arrow in the file points left; the right button is the same arrow mirrored */
 	.right_move {
-		left: calc(env(safe-area-inset-left, 0px) + 24px + 96px + 16px);
+		left: calc(env(safe-area-inset-left, 0px) + 16px + var(--mv) + 12px);
 	}
 	.right_move img {
 		transform: scaleX(-1);

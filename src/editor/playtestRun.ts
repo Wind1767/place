@@ -242,6 +242,7 @@ export class Playtest {
 		const zoom = window.innerHeight / VIEW_HEIGHT
 		ed.zoomLevel = 8 * Math.log2(zoom)
 		document.body.classList.add("playtesting")
+		ed.tooltip.visible = false
 		// performance: nothing is clicked while playing, so skip hit-testing every sprite
 		ed.world.interactiveChildren = false
 		ed.selectableWorld.interactiveChildren = false
