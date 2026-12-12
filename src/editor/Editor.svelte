@@ -1732,7 +1732,7 @@
     {#if $appReady && $canEdit && !settings.hideMenu.enabled}
         <!-- small zoom buttons in the left column, right under the playtest button (row 3 / 4 like the playtest button) -->
         <button class="wd_trash invis_button wiggle_button" class:dim={(selId === 0 && !hasSelection) || deleteTimeLeft > 0} aria-label="Delete" title="Delete the selected objects" on:click={trashTap}>
-            <img draggable="false" src="/wd/frames/GJ_GameSheet03/GJ_trashBtn_001.png" alt="" />
+            <img draggable="false" src="/gd/frames/GJ_GameSheet03/GJ_trashBtn_001.png" alt="" />
         </button>
         {#if canFullscreen}
             <button class="fs_btn invis_button" aria-label={isFullscreen ? "Exit full screen" : "Full screen"} on:click={toggleFullscreen}><img draggable="false" src={"/gd/editor/btn/toggleFullscreen" + (isFullscreen ? "Off" : "On") + "_001.png"} alt="" /></button>
@@ -1798,11 +1798,11 @@
                 </button>
             </div>
             <div class="layer_selector" title="Editor layer">
-                <button class="layer_arrow invis_button wiggle_button faint" aria-label="First layer" on:click={() => setViewLayer(-1)}><img draggable="false" src="/wd/frames/GJ_GameSheet03/GJ_arrow_02_001.png" alt="" /></button>
-                <button class="layer_arrow invis_button wiggle_button" aria-label="Previous layer" on:click={() => setViewLayer(Math.max(-1, viewLayer - 1))}><img draggable="false" src="/wd/frames/GJ_GameSheet03/GJ_arrow_03_001.png" alt="" /></button>
+                <button class="layer_arrow invis_button wiggle_button faint" aria-label="First layer" on:click={() => setViewLayer(-1)}><img draggable="false" src="/gd/frames/GJ_GameSheet03/GJ_arrow_02_001.png" alt="" /></button>
+                <button class="layer_arrow invis_button wiggle_button" aria-label="Previous layer" on:click={() => setViewLayer(Math.max(-1, viewLayer - 1))}><img draggable="false" src="/gd/frames/GJ_GameSheet03/GJ_arrow_03_001.png" alt="" /></button>
                 <span class="layer_label">{viewLayer < 0 ? "All" : viewLayer}</span>
-                <button class="layer_arrow invis_button wiggle_button flip" aria-label="Next layer" on:click={() => setViewLayer(Math.min(5, viewLayer + 1))}><img draggable="false" src="/wd/frames/GJ_GameSheet03/GJ_arrow_03_001.png" alt="" /></button>
-                <button class="layer_arrow invis_button wiggle_button flip faint" aria-label="Last layer" on:click={() => setViewLayer(5)}><img draggable="false" src="/wd/frames/GJ_GameSheet03/GJ_arrow_02_001.png" alt="" /></button>
+                <button class="layer_arrow invis_button wiggle_button flip" aria-label="Next layer" on:click={() => setViewLayer(Math.min(5, viewLayer + 1))}><img draggable="false" src="/gd/frames/GJ_GameSheet03/GJ_arrow_03_001.png" alt="" /></button>
+                <button class="layer_arrow invis_button wiggle_button flip faint" aria-label="Last layer" on:click={() => setViewLayer(5)}><img draggable="false" src="/gd/frames/GJ_GameSheet03/GJ_arrow_02_001.png" alt="" /></button>
             </div>
         </div>
     {/if}
@@ -1828,7 +1828,7 @@
                 <div class="cp_hbar" use:track={(x) => { hS = Math.round(x * 200) / 100; applyHsv() }}><img class="cp_hknob" draggable="false" src="/gd/editor/btn/colourPicker.png" alt="" style="left: {(hS / 2) * 100}%" /></div>
                 <div class="cp_hrow">Brightness: x{hV.toFixed(2)}</div>
                 <div class="cp_hbar" use:track={(x) => { hV = Math.round(x * 200) / 100; applyHsv() }}><img class="cp_hknob" draggable="false" src="/gd/editor/btn/colourPicker.png" alt="" style="left: {(hV / 2) * 100}%" /></div>
-                <button class="cp_reset invis_button" aria-label="Reset HSV" on:click={hsvReset}><img draggable="false" src="/wd/frames/GJ_GameSheet03/GJ_trashBtn_001.png" alt="" /></button>
+                <button class="cp_reset invis_button" aria-label="Reset HSV" on:click={hsvReset}><img draggable="false" src="/gd/frames/GJ_GameSheet03/GJ_trashBtn_001.png" alt="" /></button>
             </div>
         {/if}
     {/if}
@@ -2221,8 +2221,8 @@
                         <div class="page_dots" use:trayDots>
                             {#each Array(Math.min(trayPages, 24)) as _, i}<span class="page_dot" class:on={i === trayPage} />{/each}
                         </div>
-                        <button class="page_arrow left invis_button wiggle_button" aria-label="Previous page" on:click={() => pageTray(-1)}><img draggable="false" src="/wd/frames/GJ_GameSheet03/GJ_arrow_02_001.png" alt="" /></button>
-                        <button class="page_arrow right invis_button wiggle_button" aria-label="Next page" on:click={() => pageTray(1)}><img draggable="false" src="/wd/frames/GJ_GameSheet03/GJ_arrow_02_001.png" alt="" /></button>
+                        <button class="page_arrow left invis_button wiggle_button" aria-label="Previous page" on:click={() => pageTray(-1)}><img draggable="false" src="/gd/frames/GJ_GameSheet03/GJ_arrow_02_001.png" alt="" /></button>
+                        <button class="page_arrow right invis_button wiggle_button" aria-label="Next page" on:click={() => pageTray(1)}><img draggable="false" src="/gd/frames/GJ_GameSheet03/GJ_arrow_02_001.png" alt="" /></button>
                         <div
                             class="tray"
                             bind:clientHeight={trayH}
@@ -2807,7 +2807,7 @@
         top: 8%;
         height: 84%;
         width: 6px;
-        background: url(/wd/frames/GJ_GameSheet03/edit_vLine_001.png) center / 100% 100% no-repeat;
+        background: url(/gd/frames/GJ_GameSheet03/edit_vLine_001.png) center / 100% 100% no-repeat;
         pointer-events: none;
     }
 
@@ -4190,7 +4190,7 @@
         top: calc(21 * var(--u));
         width: calc(3 * var(--u));
         height: calc(158 * var(--u));
-        background: url(/wd/frames/GJ_GameSheet03/edit_vLine_001.png) center / 100% 100% no-repeat;
+        background: url(/gd/frames/GJ_GameSheet03/edit_vLine_001.png) center / 100% 100% no-repeat;
         pointer-events: none;
     }
     .menu::before { left: calc(200 * var(--u)); }
@@ -4301,7 +4301,7 @@
         max-width: none !important;
         height: calc(50 * var(--u)) !important;
         filter: drop-shadow(0 calc(2 * var(--u)) calc(3 * var(--u)) rgba(0, 0, 0, 0.5));
-        background: url(/wd/ui-graphics/sprites/GJ_button_01.png) center / 100% 100% no-repeat !important;
+        background: url(/gd/ui-graphics/sprites/GJ_button_01.png) center / 100% 100% no-repeat !important;
         border: 0 !important;
         border-radius: 0 !important;
         box-shadow: none !important;
@@ -4309,7 +4309,7 @@
         -webkit-text-stroke: calc(2 * var(--u)) #000;
         paint-order: stroke fill;
     }
-    .menu .delete_button { background-image: url(/wd/ui-graphics/sprites/GJ_button_06.png) !important; }
+    .menu .delete_button { background-image: url(/gd/ui-graphics/sprites/GJ_button_06.png) !important; }
     /* staged-objects Cancel sits left of Place */
     .cancel_pending {
         position: fixed !important;
@@ -4335,7 +4335,7 @@
         pointer-events: none;
     }
     .wd_square {
-        background: url(/wd/ui-graphics/sprites/GJ_button_01.png) center / 100% 100% no-repeat !important;
+        background: url(/gd/ui-graphics/sprites/GJ_button_01.png) center / 100% 100% no-repeat !important;
         border: 0 !important;
         border-radius: 0 !important;
         box-shadow: none !important;
@@ -4345,8 +4345,8 @@
         -webkit-text-stroke: calc(2 * var(--u)) #000;
         paint-order: stroke fill;
     }
-    .wd_square.off { background-image: url(/wd/ui-graphics/sprites/GJ_button_04.png) !important; filter: none; }
-    .zoom_btn.wd_square.tool_on { background-image: url(/wd/ui-graphics/sprites/GJ_button_02.png) !important; filter: none; }
+    .wd_square.off { background-image: url(/gd/ui-graphics/sprites/GJ_button_04.png) !important; filter: none; }
+    .zoom_btn.wd_square.tool_on { background-image: url(/gd/ui-graphics/sprites/GJ_button_02.png) !important; filter: none; }
 
     /* side buttons: container at (W - 48, 120): copy, edit object, edit group, deselect, layer selector */
     .tool_col { display: contents; }
@@ -4442,9 +4442,9 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        background: url(/wd/ui-graphics/sprites/GJ_button_01.png) center / 100% 100% no-repeat;
+        background: url(/gd/ui-graphics/sprites/GJ_button_01.png) center / 100% 100% no-repeat;
     }
-    .wd_mode.on { background-image: url(/wd/ui-graphics/sprites/GJ_button_02.png); }
+    .wd_mode.on { background-image: url(/gd/ui-graphics/sprites/GJ_button_02.png); }
     .wd_mode.off_state { opacity: 0.5; }
     .wd_mode .wd_label { font-size: calc(22 * var(--u)); }
 
@@ -4467,9 +4467,9 @@
     .ge_step { position: absolute; left: calc(70 * var(--u)); top: calc(70 * var(--u)); width: calc(50 * var(--u)); height: calc(40 * var(--u)); display: flex; align-items: center; justify-content: center; font-family: Pusab, Cabin, sans-serif; font-size: calc(34 * var(--u)); color: #fff; text-shadow: 0 0 calc(3 * var(--u)) #000, calc(2 * var(--u)) calc(2 * var(--u)) 0 #000; }
     .ge_steps { position: absolute; left: calc(50% - 120 * var(--u)); top: calc(14 * var(--u)); display: grid; grid-template-columns: repeat(3, calc(56 * var(--u))); grid-auto-rows: calc(56 * var(--u)); gap: calc(8 * var(--u)); }
     .ge_tools { position: absolute; left: calc(50% + 70 * var(--u)); top: calc(14 * var(--u)); display: grid; grid-template-columns: repeat(4, calc(56 * var(--u))); grid-auto-rows: calc(56 * var(--u)); gap: calc(8 * var(--u)); }
-    .ge_tile { position: relative; width: 100%; height: 100%; padding: 0; background: url(/wd/ui-graphics/sprites/GJ_button_01.png) center / 100% 100% no-repeat; }
-    .ge_tile.gray { background-image: url(/wd/ui-graphics/sprites/GJ_button_04.png); }
-    .ge_tile.gray.sel { background-image: url(/wd/ui-graphics/sprites/GJ_button_02.png); }
+    .ge_tile { position: relative; width: 100%; height: 100%; padding: 0; background: url(/gd/ui-graphics/sprites/GJ_button_01.png) center / 100% 100% no-repeat; }
+    .ge_tile.gray { background-image: url(/gd/ui-graphics/sprites/GJ_button_04.png); }
+    .ge_tile.gray.sel { background-image: url(/gd/ui-graphics/sprites/GJ_button_02.png); }
     .ge_tile.dark, .ge_tile:disabled { filter: brightness(0.6) saturate(0.8); cursor: default; }
     .ge_tile img { position: absolute; left: 50%; top: 50%; width: 70%; height: 70%; object-fit: contain; transform: translate(-50%, -50%); pointer-events: none; }
     .ge_tile.gray img { transform: translate(-50%, -50%) rotate(0deg); }
