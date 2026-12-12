@@ -595,11 +595,13 @@
 
     // ---- multi-selection state (mirrors editorNode.multiSelected for the template) ----
     let multiCount = 0
+    let hasSelection = false
     let pendingUpdateCount = 0
     let rev = 0 // bumped when colours change so the Colors tab redraws
     const syncMulti = () => {
         const n = pixiApp?.editorNode
         multiCount = n ? n.multiCount() : 0
+        hasSelection = multiCount > 0 || !!n?.selectedObjectNode
         pendingUpdateCount = n ? n.pendingUpdates.size : 0
     }
     const bump = () => {
@@ -1729,7 +1731,7 @@
 
     {#if $appReady && $canEdit && !settings.hideMenu.enabled}
         <!-- small zoom buttons in the left column, right under the playtest button (row 3 / 4 like the playtest button) -->
-        <button class="wd_trash invis_button wiggle_button" class:dim={(selId === 0 && multiCount === 0) || deleteTimeLeft > 0} aria-label="Delete" title="Delete the selected objects" on:click={trashTap}>
+        <button class="wd_trash invis_button wiggle_button" class:dim={(selId === 0 && !hasSelection) || deleteTimeLeft > 0} aria-label="Delete" title="Delete the selected objects" on:click={trashTap}>
             <img draggable="false" src="/wd/frames/GJ_GameSheet03/GJ_trashBtn_001.png" alt="" />
         </button>
         {#if canFullscreen}
@@ -1758,40 +1760,40 @@
         {/if}
         <div class="tool_col">
             <div class="tool_grid">
-                <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Copy" title="Copy the selected object" on:click={copyObj}>
+                <button class="tool_btn invis_button wiggle_button" class:dim={!hasSelection && !colorObj} aria-label="Copy" title="Copy the selected object" on:click={copyObj}>
                     <img draggable="false" src="/gd/editor/btn/GJ_copyBtn2_001.png" alt="" />
                 </button>
-                <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Paste" title="Paste the copied object" on:click={pasteObj}>
+                <button class="tool_btn invis_button wiggle_button" class:dim={!hasSelection && !colorObj} aria-label="Paste" title="Paste the copied object" on:click={pasteObj}>
                     <img draggable="false" src="/gd/editor/btn/GJ_pasteBtn2_001.png" alt="" />
                 </button>
-                <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Copy + Paste" title="Copy and paste the selected object (C)" on:click={duplicateObject}>
+                <button class="tool_btn invis_button wiggle_button" class:dim={!hasSelection && !colorObj} aria-label="Copy + Paste" title="Copy and paste the selected object (C)" on:click={duplicateObject}>
                     <img draggable="false" src="/gd/editor/btn/GJ_duplicateObjectBtn2_001.png" alt="" />
                 </button>
-                <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Edit special" title="Edit special: layers" on:click={() => { currentEditTab = EditTab.Layers; editPanelOpen = true }}>
+                <button class="tool_btn invis_button wiggle_button" class:dim={!hasSelection && !colorObj} aria-label="Edit special" title="Edit special: layers" on:click={() => { currentEditTab = EditTab.Layers; editPanelOpen = true }}>
                     <img draggable="false" src="/gd/editor/btn/GJ_editObjBtn4_001.png" alt="" />
                 </button>
-                <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Edit group" title="Edit group: triggers, timeline, settings" on:click={() => { currentEditTab = EditTab.Start; editPanelOpen = true }}>
+                <button class="tool_btn invis_button wiggle_button" class:dim={!hasSelection && !colorObj} aria-label="Edit group" title="Edit group: triggers, timeline, settings" on:click={() => { currentEditTab = EditTab.Start; editPanelOpen = true }}>
                     <img draggable="false" src="/gd/editor/btn/GJ_groupIDBtn2_001.png" alt="" />
                 </button>
-                <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Edit object" title="Edit object: colours" on:click={() => { colorBtnClick() }}>
+                <button class="tool_btn invis_button wiggle_button" class:dim={!hasSelection && !colorObj} aria-label="Edit object" title="Edit object: colours" on:click={() => { colorBtnClick() }}>
                     <img draggable="false" src="/gd/editor/btn/GJ_editObjBtn3_001.png" alt="" />
                 </button>
-                <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Copy values" title="Copy the colours and the state of the selected object" on:click={copyValues}>
+                <button class="tool_btn invis_button wiggle_button" class:dim={!hasSelection && !colorObj} aria-label="Copy values" title="Copy the colours and the state of the selected object" on:click={copyValues}>
                     <img draggable="false" src="/gd/editor/btn/GJ_copyStateBtn_001.png" alt="" />
                 </button>
-                <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Paste state" title="Paste the copied rotation, flip and scale" on:click={pasteState}>
+                <button class="tool_btn invis_button wiggle_button" class:dim={!hasSelection && !colorObj} aria-label="Paste state" title="Paste the copied rotation, flip and scale" on:click={pasteState}>
                     <img draggable="false" src="/gd/editor/btn/GJ_pasteStateBtn_001.png" alt="" />
                 </button>
-                <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Paste color" title="Paste the copied colours" on:click={pasteColor}>
+                <button class="tool_btn invis_button wiggle_button" class:dim={!hasSelection && !colorObj} aria-label="Paste color" title="Paste the copied colours" on:click={pasteColor}>
                     <img draggable="false" src="/gd/editor/btn/GJ_pasteColorBtn_001.png" alt="" />
                 </button>
-                <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label={colorIcon === "hsv" ? "HSV" : "Colors"} title={colorIcon === "hsv" ? "HSV: shift hue, saturation and brightness" : "Colours of the object"} on:click={colorBtnClick}>
+                <button class="tool_btn invis_button wiggle_button" class:dim={!hasSelection && !colorObj} aria-label={colorIcon === "hsv" ? "HSV" : "Colors"} title={colorIcon === "hsv" ? "HSV: shift hue, saturation and brightness" : "Colours of the object"} on:click={colorBtnClick}>
                     <img draggable="false" src={colorIcon === "hsv" ? "/gd/editor/btn/GJ_hsvBtn_001.png" : "/gd/editor/btn/GJ_editHSVBtn2_001.png"} alt="" />
                 </button>
-                <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Go to layer" title="Go to layer: editor layers" on:click={() => { currentEditTab = EditTab.Layers; editPanelOpen = true }}>
+                <button class="tool_btn invis_button wiggle_button" class:dim={!hasSelection && !colorObj} aria-label="Go to layer" title="Go to layer: editor layers" on:click={() => { currentEditTab = EditTab.Layers; editPanelOpen = true }}>
                     <img draggable="false" src="/gd/editor/btn/GJ_goToLayerBtn_001.png" alt="" />
                 </button>
-                <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Deselect" title="Deselect" on:click={deselectAll}>
+                <button class="tool_btn invis_button wiggle_button" class:dim={!hasSelection && !colorObj} aria-label="Deselect" title="Deselect" on:click={deselectAll}>
                     <img draggable="false" src="/gd/editor/btn/GJ_deSelBtn2_001.png" alt="" />
                 </button>
             </div>
