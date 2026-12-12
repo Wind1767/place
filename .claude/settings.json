@@ -1,0 +1,21 @@
+{
+	"permissions": {
+		"defaultMode": "default",
+		"deny": [
+			"Bash(rm -rf *)",
+			"Bash(git reset --hard *)",
+			"Bash(git clean -fd *)",
+			"Bash(git push --force *)",
+			"Read(./.env)",
+			"Read(./.env.*)",
+			"Read(./.dev.vars)"
+		],
+		"ask": [
+			"Bash(wrangler deploy *)",
+			"Bash(npx wrangler deploy *)",
+			"Bash(npm run deploy *)",
+			"Bash(wrangler * --remote*)",
+			"Bash(npx wrangler * --remote*)"
+		]
+	}
+}

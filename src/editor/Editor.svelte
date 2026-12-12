@@ -109,6 +109,10 @@
             lastPreviewCell = null
             pixiApp.editorNode.setObjectsSelectable(true)
             pixiApp.editorNode.tooltip.show = false
+        } else if (currentMenu == EditorMenu.Edit) {
+            // Edit: a tap only selects objects, nothing is placed (a preview that is already there stays)
+            pixiApp.editorNode.setObjectsSelectable(true)
+            pixiApp.editorNode.tooltip.show = false
         } else {
             pixiApp.editorNode.setObjectsSelectable(false)
             pixiApp.editorNode.deselectObject()
@@ -616,10 +620,10 @@
         swipeAllowed &&
         $canEdit &&
         !!pixiApp?.editorNode &&
-        (currentMenu == EditorMenu.Delete || selId === 0)
+        (currentMenu == EditorMenu.Delete || currentMenu == EditorMenu.Edit || selId === 0)
 
     $: marqueeMode =
-        swipeOn && swipeAllowed && (currentMenu == EditorMenu.Delete || selId === 0)
+        swipeOn && swipeAllowed && (currentMenu == EditorMenu.Delete || currentMenu == EditorMenu.Edit || selId === 0)
 
     const swipeTemplate = (): GDObject | null => {
         const n = pixiApp?.editorNode
@@ -1429,7 +1433,7 @@
                 swipeJustDrew = false
                 return
             }
-            if (currentMenu == EditorMenu.Delete) {
+            if (currentMenu == EditorMenu.Delete || currentMenu == EditorMenu.Edit) {
                 return
             }
             if (pixiApp.editorNode.tooltip.visible) {
