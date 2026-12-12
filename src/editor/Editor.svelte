@@ -1105,6 +1105,57 @@
         applyEdit((o) => { o.rotation = c.rotation; o.flip = c.flip; o.scale = c.scale })
     }
 
+    // ---- colour / HSV panels (the RGB / HSV button toggles between them, like GD) ----
+    let colorPanel: "off" | "col" | "hsv" = "off"
+    // the button shows the mode a press switches to; an object that cannot be recoloured only offers HSV
+    $: colorIcon = colorPanel === "col" ? "hsv" : colorPanel === "hsv" ? "rgb" : colorTintable ? "rgb" : "hsv"
+    const colorBtnClick = () => {
+        if (selId === 0 && multiCount === 0 && !colorObj) return
+        colorPanel = colorIcon === "hsv" ? "hsv" : "col"
+        resetHsv()
+    }
+    $: if (selId === 0 && multiCount === 0 && !colorObj) colorPanel = "off"
+    let hsvBases = new WeakMap<GDObject, [string, string]>()
+    let hH = 0, hS = 1, hV = 1
+    const resetHsv = () => { hsvBases = new WeakMap(); hH = 0; hS = 1; hV = 1 }
+    const applyHsv = () => {
+        applyColorEdit((o) => {
+            if (!hsvBases.has(o)) hsvBases.set(o, [o.mainColor.hex, o.detailColor.hex])
+            const [m, d] = hsvBases.get(o)!
+            const f = (hex: string) => {
+                const [h, sat, val] = hexToHsv(hex)
+                return hsvToHex((h + hH + 360) % 360, Math.min(1, sat * hS), Math.min(1, val * hV))
+            }
+            if (!(o.mainColor.blending && f(m) === "000000")) o.mainColor.hex = f(m)
+            if (!(o.detailColor.blending && f(d) === "000000")) o.detailColor.hex = f(d)
+        })
+    }
+    const hsvReset = () => {
+        const old = hsvBases
+        hH = 0; hS = 1; hV = 1
+        applyColorEdit((o) => { const b = old.get(o); if (b) { o.mainColor.hex = b[0]; o.detailColor.hex = b[1] } })
+        resetHsv()
+    }
+    // drag helper: calls cb(x, y) in 0..1 (y = 1 at the top) while the pointer is down on the node
+    const track = (node: HTMLElement, cb: (x: number, y: number) => void) => {
+        let on = false
+        const f = (e: PointerEvent) => {
+            const r = node.getBoundingClientRect()
+            cb(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), Math.min(1, Math.max(0, 1 - (e.clientY - r.top) / r.height)))
+        }
+        const down = (e: PointerEvent) => { on = true; node.setPointerCapture(e.pointerId); e.stopPropagation(); f(e) }
+        const move = (e: PointerEvent) => { if (on) f(e) }
+        const up = () => { on = false }
+        node.addEventListener("pointerdown", down)
+        node.addEventListener("pointermove", move)
+        node.addEventListener("pointerup", up)
+        node.addEventListener("pointercancel", up)
+        return { update(n: (x: number, y: number) => void) { cb = n }, destroy() { node.removeEventListener("pointerdown", down); node.removeEventListener("pointermove", move); node.removeEventListener("pointerup", up); node.removeEventListener("pointercancel", up) } }
+    }
+    const setOpacityPct = (v: number) => applyColorEdit((o) => { channelColor(o, currentChannel).opacity = Math.round(v * 100) / 100 })
+    $: curOpacity = colorObj ? channelColor(colorObj, currentChannel).opacity : 1
+    $: curHex = colorObj ? channelColor(colorObj, currentChannel).hex : "ffffff"
+
     const duplicateObject = () => {
         const n = pixiApp?.editorNode
         const o = n?.objectPreview
@@ -1718,7 +1769,7 @@
                 <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Edit group" title="Edit group: triggers, timeline, settings" on:click={() => { currentEditTab = EditTab.Start; editPanelOpen = true }}>
                     <img draggable="false" src="/gd/editor/btn/GJ_groupIDBtn2_001.png" alt="" />
                 </button>
-                <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Edit object" title="Edit object: colours" on:click={() => { currentEditTab = EditTab.Colors; editPanelOpen = true }}>
+                <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Edit object" title="Edit object: colours" on:click={() => { colorBtnClick() }}>
                     <img draggable="false" src="/gd/editor/btn/GJ_editObjBtn3_001.png" alt="" />
                 </button>
                 <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Copy values" title="Copy the colours and the state of the selected object" on:click={copyValues}>
@@ -1730,8 +1781,8 @@
                 <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Paste color" title="Paste the copied colours" on:click={pasteColor}>
                     <img draggable="false" src="/gd/editor/btn/GJ_pasteColorBtn_001.png" alt="" />
                 </button>
-                <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Colors" title="Colours of the object" on:click={() => { currentEditTab = EditTab.Colors; editPanelOpen = true }}>
-                    <img draggable="false" src="/gd/editor/btn/GJ_colorBtn_001.png" alt="" />
+                <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label={colorIcon === "hsv" ? "HSV" : "Colors"} title={colorIcon === "hsv" ? "HSV: shift hue, saturation and brightness" : "Colours of the object"} on:click={colorBtnClick}>
+                    <img draggable="false" src={colorIcon === "hsv" ? "/gd/editor/btn/GJ_hsvBtn_001.png" : "/gd/editor/btn/GJ_editHSVBtn2_001.png"} alt="" />
                 </button>
                 <button class="tool_btn invis_button wiggle_button" class:dim={selId === 0 && multiCount === 0} aria-label="Go to layer" title="Go to layer: editor layers" on:click={() => { currentEditTab = EditTab.Layers; editPanelOpen = true }}>
                     <img draggable="false" src="/gd/editor/btn/GJ_goToLayerBtn_001.png" alt="" />
@@ -1750,6 +1801,32 @@
         </div>
     {/if}
 
+    {#if $canEdit && colorPanel !== "off" && (selId !== 0 || multiCount > 0 || colorObj)}
+        <button class="cp_close invis_button" aria-label="Close" on:click={() => (colorPanel = "off")}><img draggable="false" src="/ui/Close.png" alt="" /></button>
+        {#if colorPanel === "col"}
+            <div class="cp_label">{currentChannel === ColorChannel.Main ? "OBJ" : "DET"}</div>
+            <div class="cp_panel cp_col" class:cp_off={!colorTintable}>
+                {#if colorTintable}
+                    <div class="cp_bar cp_hue" use:track={(_x, y) => { wH = (1 - y) * 360; setHex(hsvToHex(wH, wS, wV)) }}><img class="cp_knob" draggable="false" src="/gd/editor/btn/colourPicker.png" alt="" style="top: {wH / 3.6}%" /></div>
+                    <div class="cp_bar" style="background: linear-gradient(to bottom, hsl({wH} 100% 50%), #fff)" use:track={(_x, y) => { wS = 1 - y; setHex(hsvToHex(wH, wS, wV)) }}><img class="cp_knob" draggable="false" src="/gd/editor/btn/colourPicker.png" alt="" style="top: {wS * 100}%" /></div>
+                    <div class="cp_bar" style="background: linear-gradient(to bottom, #fff, #000)" use:track={(_x, y) => { wV = y; setHex(hsvToHex(wH, wS, wV)) }}><img class="cp_knob" draggable="false" src="/gd/editor/btn/colourPicker.png" alt="" style="top: {(1 - wV) * 100}%" /></div>
+                    <div class="cp_bar" style="background: linear-gradient(to bottom, #{curHex}, #{curHex}00)" use:track={(_x, y) => setOpacityPct(y)}><img class="cp_knob" draggable="false" src="/gd/editor/btn/colourPicker.png" alt="" style="top: {(1 - curOpacity) * 100}%" /></div>
+                    <button class="cp_swatch invis_button" aria-label="Switch Main / Detail" style="background: #{curHex}" on:click={() => (currentChannel = currentChannel === ColorChannel.Main ? ColorChannel.Detail : ColorChannel.Main)}></button>
+                {/if}
+            </div>
+        {:else}
+            <div class="cp_panel cp_hsv">
+                <div class="cp_hrow">Hue: {Math.round(hH)}</div>
+                <div class="cp_hbar" use:track={(x) => { hH = Math.round((x * 360 - 180)); applyHsv() }}><img class="cp_hknob" draggable="false" src="/gd/editor/btn/colourPicker.png" alt="" style="left: {((hH + 180) / 360) * 100}%" /></div>
+                <div class="cp_hrow">Saturation: x{hS.toFixed(2)}</div>
+                <div class="cp_hbar" use:track={(x) => { hS = Math.round(x * 200) / 100; applyHsv() }}><img class="cp_hknob" draggable="false" src="/gd/editor/btn/colourPicker.png" alt="" style="left: {(hS / 2) * 100}%" /></div>
+                <div class="cp_hrow">Brightness: x{hV.toFixed(2)}</div>
+                <div class="cp_hbar" use:track={(x) => { hV = Math.round(x * 200) / 100; applyHsv() }}><img class="cp_hknob" draggable="false" src="/gd/editor/btn/colourPicker.png" alt="" style="left: {(hV / 2) * 100}%" /></div>
+                <button class="cp_reset invis_button" aria-label="Reset HSV" on:click={hsvReset}><img draggable="false" src="/wd/frames/GJ_GameSheet03/GJ_trashBtn_001.png" alt="" /></button>
+            </div>
+        {/if}
+    {/if}
+
     {#if $canEdit && editPanelOpen}
         <!-- object settings (colours, layers, triggers): opened from Edit object / Edit group, not part of the Edit tab -->
         <div class="edit_modal_back" use:portal on:click|self={() => (editPanelOpen = false)} role="presentation">
@@ -1757,7 +1834,7 @@
             <div class="edit_modal">
                 <div class="edit_modal_tabs">
                     {#each EDIT_BUTTONS as editTab, i}
-                        {#if i !== EditTab.Transform}
+                        {#if i !== EditTab.Transform && i !== EditTab.Colors}
                             <button class="em_tab invis_button" class:active={currentEditTab === i} on:click={() => (currentEditTab = i)}>{editTab.tabName}</button>
                         {/if}
                     {/each}
@@ -4406,4 +4483,20 @@
     .wheel_disc { position: absolute; inset: 13.3%; border-radius: 50%; background: linear-gradient(to bottom, transparent, #000), linear-gradient(to right, #fff, hsl(var(--hue), 100%, 50%)); }
     .wheel_handle { width: 9%; height: 9%; transform: translate(-50%, -50%); }
     .hsv_picker { display: flex; align-items: center; gap: calc(10 * var(--u)); }
+    .cp_close { position: fixed; z-index: 12; left: calc(196 * var(--u)); top: calc(140 * var(--u)); width: calc(44 * var(--u)); height: calc(44 * var(--u)); padding: 0; }
+    .cp_close img { width: 100%; height: 100%; }
+    .cp_label { position: fixed; z-index: 12; left: calc(290 * var(--u)); top: calc(108 * var(--u)); font-family: Pusab, Helvetica, sans-serif; color: #ffb62d; font-size: calc(26 * var(--u)); -webkit-text-stroke: calc(2 * var(--u)) #000; paint-order: stroke fill; }
+    .cp_panel { position: fixed; z-index: 11; left: calc(210 * var(--u)); top: calc(150 * var(--u)); width: calc(260 * var(--u)); height: calc(260 * var(--u)); box-sizing: border-box; padding: calc(16 * var(--u)); background: rgba(8, 26, 78, 0.82); border-radius: calc(14 * var(--u)); }
+    .cp_col { display: flex; gap: calc(18 * var(--u)); align-items: stretch; }
+    .cp_col.cp_off { opacity: 0.5; }
+    .cp_bar { position: relative; flex: 1; border-radius: calc(8 * var(--u)); border: 2px solid #fff6; touch-action: none; }
+    .cp_hue { background: linear-gradient(to bottom, #f00, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00); }
+    .cp_knob { position: absolute; left: 50%; width: calc(40 * var(--u)); transform: translate(-50%, -50%); pointer-events: none; }
+    .cp_swatch { position: absolute; right: calc(-40 * var(--u)); top: calc(10 * var(--u)); width: calc(48 * var(--u)); height: calc(48 * var(--u)); border: 3px solid #fff; border-radius: calc(4 * var(--u)); }
+    .cp_hsv { height: auto; width: calc(330 * var(--u)); }
+    .cp_hrow { font-family: Pusab, Helvetica, sans-serif; color: #fff; font-size: calc(20 * var(--u)); text-align: center; margin-top: calc(10 * var(--u)); -webkit-text-stroke: calc(1.5 * var(--u)) #000; paint-order: stroke fill; }
+    .cp_hbar { position: relative; height: calc(18 * var(--u)); margin: calc(8 * var(--u)) calc(14 * var(--u)); border-radius: calc(9 * var(--u)); background: #e8b83a; border: 2px solid #5a3b00; touch-action: none; }
+    .cp_hknob { position: absolute; top: 50%; width: calc(36 * var(--u)); transform: translate(-50%, -50%); pointer-events: none; }
+    .cp_reset { position: absolute; right: calc(10 * var(--u)); top: calc(10 * var(--u)); width: calc(40 * var(--u)); height: calc(40 * var(--u)); padding: 0; }
+    .cp_reset img { width: 100%; height: 100%; object-fit: contain; }
 </style>
