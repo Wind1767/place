@@ -6,6 +6,8 @@
         saveSettings,
         settings_writable,
         musicVolume,
+        guiScale,
+        GUI_SCALE_MIN,
         SETTING_GROUPS,
     } from "./settings"
     import GDSlider from "../ui/GDSlider.svelte"
@@ -86,6 +88,15 @@
                                     </div>
                                 {/each}
                             </div>
+                            {#if tab === "Visual"}
+                                <div class="gd_row_label">GUI scale: {Math.round($guiScale * 100)}%</div>
+                                <div class="slider_row">
+                                    <GDSlider
+                                        value={($guiScale - GUI_SCALE_MIN) / (1 - GUI_SCALE_MIN)}
+                                        on:input={(e) => ($guiScale = Math.round((GUI_SCALE_MIN + e.detail * (1 - GUI_SCALE_MIN)) * 20) / 20)}
+                                    />
+                                </div>
+                            {/if}
                         {/if}
                     </div>
 

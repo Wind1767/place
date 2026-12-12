@@ -4168,7 +4168,7 @@
        Same stage as Web Dashers (height 640 units, anchored to the screen edges), same sprites, same
        coordinates (level-editor.js _createEditorGui). 1 unit = var(--u). Only text is drawn by us. */
     .menu {
-        --u: calc(100dvh / 640);
+        --u: calc(100dvh / 640 * var(--gui-scale, 1));
         --cell: calc(76 * var(--u)) !important;
         --rows: 2 !important;
         position: fixed;

@@ -245,7 +245,8 @@ body.playtesting .tool_col {
 
 /* ---------- Web Dashers stage: 640 units high, anchored to the screen edges ---------- */
 :root {
-    --u: calc(100dvh / 640);
+    --gui-scale: 1;
+    --u: calc(100dvh / 640 * var(--gui-scale));
     --corner-size: calc(76 * var(--u));
     --corner-gap: calc(4 * var(--u));
 }

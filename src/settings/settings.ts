@@ -177,6 +177,22 @@ musicVolume.subscribe((v) => {
 })
 export const getMusicVolume = () => _musicVolume
 
+export const GUI_SCALE_MIN = 0.5
+const loadGuiScale = () => {
+	try {
+		const v = parseFloat(localStorage.getItem("editorGuiScale") ?? "")
+		if (Number.isFinite(v)) return Math.min(1, Math.max(GUI_SCALE_MIN, v))
+	} catch {}
+	return 1
+}
+export const guiScale = writable<number>(loadGuiScale())
+guiScale.subscribe((v) => {
+	try {
+		localStorage.setItem("editorGuiScale", String(v))
+	} catch {}
+	if (typeof document !== "undefined") document.documentElement.style.setProperty("--gui-scale", String(v))
+})
+
 // back to the factory values (the music volume is not touched)
 export function resetSettings() {
     for (const k of Object.keys(FACTORY)) {
